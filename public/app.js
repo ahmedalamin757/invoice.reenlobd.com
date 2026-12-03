@@ -39,6 +39,12 @@ const I = {
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
   wa: '<path d="M5 19l1.2-3.6A7.5 7.5 0 1112 19.5a7.4 7.4 0 01-3.4-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.5 9.5c.3 2 2 3.8 4 4.2l1-1 1.5.7-.5 1.4c-3 .3-6.3-2.8-6.3-6l1.4-.5.7 1.5z" fill="currentColor"/>',
   bill: '<rect x="3.5" y="6" width="17" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="15" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 10h4M7 13h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  card: '<rect x="3.5" y="6" width="17" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M14 14.5h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  sign: '<path d="M4 20l2.5-1L18 7.5 16.5 6 5 17.5zM14.5 8l1.5 1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 20h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  note: '<path d="M6 3h9l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12h7M9 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  clip: '<path d="M16.5 7.5l-7.8 7.8a2 2 0 002.8 2.8l8-8a4 4 0 00-5.6-5.6l-8 8a6 6 0 008.4 8.4l6.2-6.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  flag: '<path d="M6 21V4h11l-2 4 2 4H6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+  stamp: '<path d="M9 13V9a3 3 0 116 0v4M5 13h14v4H5zM7 21h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>',
   out: '<path d="M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4M15 8l4 4-4 4M19 12H9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
 };
 const ic = (k, extra = '') => `<svg viewBox="0 0 24 24" ${extra}>${I[k]}</svg>`;
@@ -188,7 +194,7 @@ const PAPER_CSS = `
 .paper .info{font-size:12px;color:#444;line-height:1.6}.paper .info .lb{margin:0 0 3px}.paper .info+.info{margin-top:16px}
 .paper .sig{margin-top:44px;text-align:right}.paper .sig img{max-height:56px;max-width:200px}.paper .sig div{border-top:1px solid #999;display:inline-block;padding-top:4px;min-width:180px;text-align:center;font-size:12px;color:#444}
 .paper .foot{position:absolute;left:60px;right:60px;bottom:26px;display:flex;justify-content:space-between;font-size:10.5px;color:#888;letter-spacing:.06em}
-.paper .stamp{position:absolute;right:70px;top:300px;transform:rotate(-14deg);border:4px solid #1E8E5A;color:#1E8E5A;font:900 40px Inter,Arial;padding:4px 18px;border-radius:10px;opacity:.75;letter-spacing:.08em}
+.paper .stamp{position:absolute;left:96px;bottom:120px;width:190px;height:190px;transform:rotate(-14deg);opacity:.85;mix-blend-mode:multiply;pointer-events:none}
 /* bold */
 .paper.bold{padding-top:0}
 .paper.bold .band{margin:0 -60px 34px;padding:36px 60px;background:#111;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:20px;border-bottom:6px solid var(--ac)}
@@ -226,19 +232,30 @@ function paperHTML(inv) {
   else head = `<div class="hd">${biz}<div class="ttl">${title}</div></div><hr>`;
   const dueLabel = est ? 'Valid until' : 'Due date';
   const dueVal = !est && inv.terms === 'receipt' ? 'On receipt' : fdate(inv.due_date);
-  const rows = lines.map(l => `<tr><td>${esc(l.name)}${l.desc ? `<small>${esc(l.desc)}</small>` : ''}</td><td class="c">${esc(l.qty)}</td><td class="n">${m(l.price)}</td><td class="n">${m(l.qty * l.price)}</td></tr>`).join('');
+  const rows = lines.map(l => `<tr><td>${esc(l.name)}${l.desc ? `<small>${esc(l.desc)}</small>` : ''}</td><td class="c">${esc(l.qty)}${l.unit ? ' ' + esc(l.unit) : ''}</td><td class="n">${m(l.price)}</td><td class="n">${m(l.qty * l.price)}</td></tr>`).join('');
   const tr = (a, b) => `<div class="tr"><b>${a}</b><span>${b}</span></div>`;
   const tots = tr('Subtotal', m(inv.subtotal)) + (inv.discount ? tr('Discount' + (inv.discount_type === 'percent' ? ` (${inv.discount_value}%)` : ''), '-' + m(inv.discount)) : '') + (inv.tax ? tr(`Tax (${inv.tax_rate}%)`, m(inv.tax)) : '') + (inv.shipping ? tr('Delivery charge', m(inv.shipping)) : '') + tr('Total', m(inv.total)) + (!est ? tr('Paid', m(inv.paid || 0)) : '');
   const due = est ? `<div class="due"><span>ESTIMATE TOTAL</span><span>${m(inv.total)}</span></div>` : `<div class="due"><span>BALANCE DUE</span><span>${m(inv.balance ?? inv.total)}</span></div>`;
-  const left = (IV.paymentInfo && !est ? `<div class="info"><div class="lb">Payment method</div>${nl(IV.paymentInfo)}</div>` : '') + (inv.notes ? `<div class="info"><div class="lb">Terms &amp; notes</div>${nl(inv.notes)}</div>` : '');
-  const sig = IV.signature || IV.signName ? `<div class="sig">${IV.signature ? `<img src="${esc(IV.signature)}" alt=""><br>` : ''}<div>${esc(IV.signName || 'Authorised signature')}</div></div>` : '';
+  const payInfo = inv.payment_info != null ? inv.payment_info : IV.paymentInfo;
+  const left = (payInfo && !est ? `<div class="info"><div class="lb">Payment method</div>${nl(payInfo)}</div>` : '') + (inv.notes ? `<div class="info"><div class="lb">Terms &amp; notes</div>${nl(inv.notes)}</div>` : '');
+  const sig = inv.show_signature !== 0 && (IV.signature || IV.signName) ? `<div class="sig">${IV.signature ? `<img src="${esc(IV.signature)}" alt=""><br>` : ''}<div>${esc(IV.signName || 'Authorised signature')}</div></div>` : '';
   const foot = tpl === 'ivory' ? `<div class="foot">${esc((B.tagline || '').toUpperCase())}</div>` : `<div class="foot"><span>${esc(B.name)}${B.tagline ? ' · ' + esc(B.tagline) : ''}</span><span>${esc(inv.number)}</span></div>`;
   return `<div class="paper ${esc(tpl)}" style="--ac:${esc(IV.accent || '#A60002')}">${head}
    <div class="mid"><div class="bill"><div class="lb">Bill to</div><b>${esc(cl.name || '—')}</b><div>${nl(cl.address)}${cl.phone ? '<br>' + esc(cl.phone) : ''}${cl.email ? '<br>' + esc(cl.email) : ''}</div></div>
    <div class="meta"><span>${est ? 'Estimate #' : 'Invoice #'}</span><em>${esc(inv.number)}</em><span>Date</span><em>${fdate(inv.date)}</em><span>${dueLabel}</span><em>${dueVal}</em></div></div>
    <table><thead><tr><th>Description</th><th class="c" style="width:70px">Qty</th><th class="n" style="width:130px">Price</th><th class="n" style="width:140px">Amount</th></tr></thead><tbody>${rows || '<tr><td colspan="4" style="color:#999">No items</td></tr>'}</tbody></table>
    <div class="low"><div>${left}</div><div class="tots">${tots}${due}${sig}</div></div>
-   ${!est && inv.status === 'paid' ? '<div class="stamp">PAID</div>' : ''}${foot}</div>`;
+   ${!est && inv.status === 'paid' && inv.show_stamp !== 0 ? stampSVG(B.name, (inv.payments && inv.payments.length ? inv.payments[inv.payments.length - 1].date : '') || inv.date) : ''}${foot}</div>`;
+}
+function stampSVG(name, date) {
+  const top = String(name || '').toUpperCase().slice(0, 22);
+  return `<svg class="stamp" viewBox="0 0 200 200" aria-label="Paid"><defs><path id="stT" d="M32.4,82 A70,70 0 0,1 167.6,82"/><path id="stB" d="M30.7,124 A73,73 0 0,0 169.3,124"/><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter></defs>
+   <g filter="url(#rough)" fill="none" stroke="#17804F"><circle cx="100" cy="100" r="93" stroke-width="5"/><circle cx="100" cy="100" r="84" stroke-width="1.6"/><circle cx="100" cy="100" r="56" stroke-width="1.6"/>
+   <g fill="#17804F" stroke="none" font-family="Inter,Arial,sans-serif" font-weight="800" letter-spacing="1.5">
+    <text font-size="14"><textPath href="#stT" startOffset="50%" text-anchor="middle">★ ${esc(top)} ★</textPath></text>
+    <text font-size="11.5"><textPath href="#stB" startOffset="50%" text-anchor="middle">PAYMENT RECEIVED</textPath></text></g>
+   <rect x="12" y="78" width="176" height="44" rx="5" fill="#fff" stroke-width="4.5"/><text x="100" y="112" text-anchor="middle" fill="#17804F" stroke="none" font-family="Inter,Arial,sans-serif" font-weight="900" font-size="36" letter-spacing="9">PAID</text>
+   <text x="100" y="139" text-anchor="middle" fill="#17804F" stroke="none" font-family="Inter,Arial,sans-serif" font-weight="700" font-size="11" letter-spacing="1">${esc(fdate(date))}</text></g></svg>`;
 }
 function ensurePaperCSS() { if (!$('#papercss')) { const s = document.createElement('style'); s.id = 'papercss'; s.textContent = PAPER_CSS; document.head.append(s); } }
 function mountPaper(host, inv) {
@@ -277,6 +294,7 @@ async function viewInvoice(kind, id) {
    ${kind === 'invoice' ? `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Payments</h3>${inv.balance > 0 ? '<button class="btn sm pri" id="pay">+ Record payment</button>' : ''}</div>
      ${inv.payments.length ? inv.payments.map(p => `<div class="line"><span class="t"><b class="num">${money(p.amount)}</b><span>${fdate(p.date)}${p.method ? ' · ' + esc(p.method) : ''}${p.by_name || p.by_email ? ' · ' + esc(p.by_name || p.by_email) : ''}${p.note ? ' · ' + esc(p.note) : ''}</span></span>${isMgr() ? `<button class="btn ghost sm danger" data-delpay="${p.id}">Remove</button>` : ''}</div>`).join('') : '<p style="color:var(--mut);margin:8px 0 0;font-size:14px">No payments yet.</p>'}</div>`
      : `<div class="card"><h3>Estimate status</h3><div class="seg" style="display:grid;grid-template-columns:repeat(3,1fr)">${['open', 'accepted', 'declined'].map(s => `<button data-es="${s}" class="${inv.status === s ? 'on' : ''}" ${inv.status === 'converted' ? 'disabled' : ''} style="text-transform:capitalize">${s}</button>`).join('')}</div>${inv.converted_to ? `<p style="margin:10px 0 0"><a href="#/invoices/${inv.converted_to}">Open the invoice →</a></p>` : ''}</div>`}
+   ${inv.attachments && inv.attachments.length ? `<div class="card"><h3>Attachments</h3>${inv.attachments.map(a => `<a class="line" href="/api/attachments/${a.id}" target="_blank" rel="noopener" style="text-decoration:none">${ic('clip', 'style="width:18px;height:18px;flex:none"')}<span class="t"><b>${esc(a.name)}</b><span>${Math.round(a.size / 1024)} KB</span></span><span style="color:var(--mut)">Open ›</span></a>`).join('')}</div>` : ''}
    ${isMgr() ? `<button class="btn ghost danger" id="del" style="width:100%;margin-top:12px">Delete ${kind}</button>` : ''}
   </div></div>`;
   mountPaper($('#paper'), inv);
@@ -305,15 +323,24 @@ function paymentDialog(inv, done) {
 
 /* ================= invoice editor ================= */
 const TERMS = [['receipt', 'Due on receipt', 0], ['7', 'Net 7 days', 7], ['15', 'Net 15 days', 15], ['30', 'Net 30 days', 30], ['45', 'Net 45 days', 45], ['custom', 'Pick a date', null]];
+const UNITS = ['', 'pcs', 'pair', 'set', 'box', 'dozen', 'carton', 'kg', 'meter'];
+const sw = (id, on, label) => `<button class="tg ${on ? 'on' : ''}" id="${id}" role="switch" aria-checked="${on ? 'true' : 'false'}" aria-label="${esc(label)}"><i></i></button>`;
+const srow = (id, icon, label, right, sub = '') => `<button class="srow" id="${id}">${ic(icon)}<span class="t"><b>${label}</b>${sub ? `<span>${sub}</span>` : ''}</span><span class="v">${right}</span><span class="chev">›</span></button>`;
+function textDialog(title, value, ph, cb) {
+  const d = modal(`<h2>${esc(title)}</h2><textarea class="fld" id="tx" style="min-height:150px;margin-top:10px" placeholder="${esc(ph)}">${esc(value)}</textarea><div class="acts"><button class="btn" data-x>Cancel</button><button class="btn pri" data-ok>Done</button></div>`);
+  $('[data-x]', d).onclick = d.close; $('[data-ok]', d).onclick = () => { cb($('#tx', d).value); d.close(); };
+}
+const readFile = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); });
 async function viewEditor(kind, id, presetClient) {
-  const base = kind === 'estimate' ? 'estimates' : 'invoices', word = kind === 'estimate' ? 'Estimate' : 'Invoice';
+  const base = kind === 'estimate' ? 'estimates' : 'invoices', word = kind === 'estimate' ? 'Estimate' : 'Invoice', isInv = kind === 'invoice';
   V().innerHTML = '<div class="empty">Loading…</div>';
   const [cls, its] = await Promise.all([clients(), items()]);
   let E;
-  if (id) { const x = await api('GET', '/api/invoices/' + id); E = { ...x }; }
+  if (id) { const x = await api('GET', '/api/invoices/' + id); E = { ...x, newAtt: [], delAtt: [], mark: '', mark_method: 'Cash' }; if (E.payment_info == null) E.payment_info = S.invoice.paymentInfo || ''; }
   else {
     const { number } = await api('GET', '/api/invoices/next-number?kind=' + kind), t = ymd(today());
-    E = { kind, number, date: t, terms: kind === 'estimate' ? '15' : (S.invoice.terms || 'receipt'), due_date: t, client_id: null, client: {}, lines: [], discount_type: 'flat', discount_value: 0, tax_rate: +S.invoice.taxRate || 0, shipping: 0, notes: S.invoice.notes || '', template: S.invoice.template, paid_now: 0, paid_method: 'Cash' };
+    E = { kind, number, date: t, terms: kind === 'estimate' ? '15' : (S.invoice.terms || 'receipt'), due_date: t, client_id: null, client: {}, lines: [], discount_type: 'flat', discount_value: 0, tax_rate: +S.invoice.taxRate || 0, shipping: 0,
+      notes: S.invoice.notes || '', template: S.invoice.template, paid_now: 0, paid_method: 'Cash', payment_info: S.invoice.paymentInfo || '', show_stamp: 1, show_signature: 1, attachments: [], payments: [], newAtt: [], delAtt: [], mark: '', mark_method: 'Cash' };
   }
   if (!id && presetClient) { const c = cls.find(x => x.id === +presetClient); if (c) { E.client_id = c.id; E.client = { name: c.name, phone: c.phone, email: c.email, address: c.address }; } }
   const setDue = () => { const t = TERMS.find(x => x[0] === E.terms); if (t && t[2] != null) E.due_date = ymd(addD(pd(E.date), t[2])); };
@@ -321,55 +348,118 @@ async function viewEditor(kind, id, presetClient) {
   const totals = () => {
     const sub = round2(E.lines.reduce((a, l) => a + (+l.qty || 0) * (+l.price || 0), 0));
     const dv = Math.max(0, +E.discount_value || 0), disc = round2(E.discount_type === 'percent' ? sub * Math.min(dv, 100) / 100 : Math.min(dv, sub));
-    const tax = round2((sub - disc) * (+E.tax_rate || 0) / 100), ship = Math.max(0, +E.shipping || 0);
-    return { sub, disc, tax, ship, total: round2(sub - disc + tax + ship) };
+    const tax = round2((sub - disc) * (+E.tax_rate || 0) / 100), ship = Math.max(0, +E.shipping || 0), total = round2(sub - disc + tax + ship);
+    let paid = id ? (+E.paid || 0) : (+E.paid_now || 0);
+    if (E.mark === 'paid') paid = Math.max(paid, total); if (E.mark === 'unpaid') paid = 0;
+    return { sub, disc, tax, ship, total, paid: round2(paid), due: round2(total - paid) };
   };
+  const preview = () => { const T = totals(); return { ...E, subtotal: T.sub, discount: T.disc, tax: T.tax, shipping: T.ship, total: T.total, paid: T.paid, balance: T.due, status: T.due <= 0 && T.total > 0 ? 'paid' : 'unpaid' }; };
   const draw = () => {
-    const T = totals();
+    const T = totals(), attCount = E.attachments.filter(a => !E.delAtt.includes(a.id)).length + E.newAtt.length;
+    const markLabel = E.mark === 'paid' ? 'Paid' : E.mark === 'unpaid' ? 'Unpaid' : (T.due <= 0 && T.total > 0 ? 'Paid' : T.paid > 0 ? 'Partly paid' : 'Unpaid');
+    const firstLine = s => esc(String(s || '').split('\n')[0].slice(0, 40)) || '<span style="color:var(--mut)">None</span>';
     V().innerHTML = topbar(id ? `Edit ${esc(E.number)}` : `New ${kind}`, '', id ? `#/${base}/${id}` : '#/' + base) + `
     <div class="edit"><div>
      <div class="card"><div class="g3"><div><label class="l" style="margin-top:0">${word} #</label><input class="fld" id="enum" value="${esc(E.number)}"></div>
       <div><label class="l" style="margin-top:0">Date</label><input type="date" class="fld" id="edate" value="${esc(E.date)}"></div>
-      <div><label class="l" style="margin-top:0">${kind === 'estimate' ? 'Valid for' : 'Payment terms'}</label><select class="fld" id="eterms">${TERMS.map(t => `<option value="${t[0]}" ${E.terms === t[0] ? 'selected' : ''}>${t[1]}</option>`).join('')}</select></div></div>
-      <div class="${E.terms === 'custom' ? '' : 'hidden'}"><label class="l">${kind === 'estimate' ? 'Valid until' : 'Due date'}</label><input type="date" class="fld" id="edue" value="${esc(E.due_date)}"></div></div>
+      <div><label class="l" style="margin-top:0">${isInv ? 'Payment terms' : 'Valid for'}</label><select class="fld" id="eterms">${TERMS.map(t => `<option value="${t[0]}" ${E.terms === t[0] ? 'selected' : ''}>${t[1]}</option>`).join('')}</select></div></div>
+      <div class="${E.terms === 'custom' ? '' : 'hidden'}"><label class="l">${isInv ? 'Due date' : 'Valid until'}</label><input type="date" class="fld" id="edue" value="${esc(E.due_date)}"></div></div>
      <div class="card"><button class="pick" id="eclient"><span class="ic" style="background:#FFF1E6;color:#c2620f">${ic('cli')}</span><span class="t"><span>Bill to</span><b>${esc(E.client.name || 'Choose client')}</b>${E.client.phone ? `<span>${esc(E.client.phone)}</span>` : ''}</span><span style="color:var(--mut)">›</span></button></div>
      <div class="card"><div style="display:flex;align-items:center;justify-content:space-between"><h3 style="margin:0">Items</h3><button class="btn sm pri" id="eadd">${ic('plus')}Add item</button></div>
-      <div>${E.lines.length ? E.lines.map((l, i) => `<button class="line" data-line="${i}"><span class="t"><b>${esc(l.name)}</b><span class="num">${esc(l.qty)} × ${money(l.price)}${l.desc ? ' · ' + esc(l.desc) : ''}</span></span><b class="num">${money((+l.qty || 0) * (+l.price || 0))}</b></button>`).join('') : '<p style="color:var(--mut);margin:12px 0 0">No items yet. Tap “Add item”.</p>'}</div>
+      <div>${E.lines.length ? E.lines.map((l, i) => `<button class="line" data-line="${i}"><span class="t"><b>${esc(l.name)}</b><span class="num">${esc(l.qty)}${l.unit ? ' ' + esc(l.unit) : ''} × ${money(l.price)}${l.desc ? ' · ' + esc(l.desc) : ''}</span></span><b class="num">${money((+l.qty || 0) * (+l.price || 0))}</b></button>`).join('') : '<p style="color:var(--mut);margin:12px 0 0">No items yet. Tap “Add item”.</p>'}</div>
       <div class="tot" style="border-top:1px solid var(--line);margin-top:10px;padding-top:12px"><b>Subtotal</b><b class="num">${money(T.sub)}</b></div></div>
      <div class="card"><h3>Adjustments</h3><div class="g3">
       <div><label class="l" style="margin-top:0">Discount</label><div style="display:flex;gap:6px"><input class="fld" id="edv" inputmode="decimal" value="${E.discount_value || ''}" placeholder="0"><select class="fld" id="edt" style="width:78px"><option value="flat" ${E.discount_type !== 'percent' ? 'selected' : ''}>${esc(cur())}</option><option value="percent" ${E.discount_type === 'percent' ? 'selected' : ''}>%</option></select></div></div>
       <div><label class="l" style="margin-top:0">Delivery charge</label><input class="fld" id="esh" inputmode="decimal" value="${E.shipping || ''}" placeholder="0"></div>
-      <div><label class="l" style="margin-top:0">Tax / VAT %</label><input class="fld" id="etx" inputmode="decimal" value="${E.tax_rate || ''}" placeholder="0"></div></div></div>
-     ${!id && kind === 'invoice' ? `<div class="card"><h3>Payment received now</h3><div class="g2"><input class="fld" id="epn" inputmode="decimal" placeholder="0" value="${E.paid_now || ''}"><select class="fld" id="epm">${METHODS.map(m => `<option ${E.paid_method === m ? 'selected' : ''}>${m}</option>`).join('')}</select></div></div>` : ''}
-     <div class="card"><h3>Terms &amp; notes</h3><textarea class="fld" id="enotes" placeholder="Shown at the bottom of the ${kind}">${esc(E.notes)}</textarea></div>
+      <div><label class="l" style="margin-top:0">Tax / VAT %</label><input class="fld" id="etx" inputmode="decimal" value="${E.tax_rate || ''}" placeholder="0"></div></div>
+      <div class="tot big"><span>Total</span><span class="num">${money(T.total)}</span></div></div>
+     ${isInv ? `<div class="card sgroup">${srow('epay', 'bill', 'Payments', `<span class="num">${money(T.paid)}</span>`, id ? `${(E.payments || []).length} recorded` : (E.paid_now ? esc(E.paid_method) : 'Tap to add payment received'))}
+       <div class="srow static"><span class="t"><b style="font-size:17px">Balance Due</b></span><span class="v num" style="font-weight:800;font-size:18px;color:${T.due > 0 ? 'var(--red)' : 'var(--grn)'}">${money(T.due)}</span></div></div>` : ''}
+     <div class="card sgroup">
+       ${isInv ? srow('epm', 'card', 'Payment Method', firstLine(E.payment_info)) : ''}
+       <div class="srow static">${ic('sign')}<span class="t"><b>Signature</b><span>${S.invoice.signature ? 'Show your signature on this ' + kind : S.invoice.signName ? 'Shows “' + esc(S.invoice.signName) + '”' : 'Add a signature in Settings'}</span></span>${sw('esig', E.show_signature !== 0, 'Show signature')}</div>
+       ${srow('enote', 'note', 'Terms or Notes', firstLine(E.notes))}
+     </div>
+     <div class="card sgroup">${srow('eatt', 'clip', 'Attachments', attCount ? attCount + ' file' + (attCount > 1 ? 's' : '') : '')}</div>
+     ${isInv ? `<div class="card sgroup">${srow('emark', 'flag', 'Mark as', `<span class="pill ${markLabel === 'Paid' ? 'paid' : markLabel === 'Partly paid' ? 'partial' : 'unpaid'}">${markLabel}</span>`, E.mark ? 'Applies when you save' : '')}
+       <div class="srow static">${ic('stamp')}<span class="t"><b>Show ‘PAID’ stamp on invoice</b><span>Appears when the invoice is fully paid</span></span>${sw('estamp', E.show_stamp !== 0, 'Show PAID stamp')}</div></div>` : ''}
     </div><div style="position:sticky;top:20px">
      <div class="card"><h3>Summary</h3>
       <div class="tot"><span>Subtotal</span><span class="num">${money(T.sub)}</span></div>${T.disc ? `<div class="tot"><span>Discount</span><span class="num">-${money(T.disc)}</span></div>` : ''}${T.tax ? `<div class="tot"><span>Tax (${E.tax_rate}%)</span><span class="num">${money(T.tax)}</span></div>` : ''}${T.ship ? `<div class="tot"><span>Delivery</span><span class="num">${money(T.ship)}</span></div>` : ''}
       <div class="tot big"><span>Total</span><span class="num">${money(T.total)}</span></div>
+      ${isInv ? `<div class="tot"><span>Paid</span><span class="num" style="color:var(--grn)">${money(T.paid)}</span></div><div class="tot" style="font-weight:700"><span>Balance due</span><span class="num">${money(T.due)}</span></div>` : ''}
       <label class="l">Template</label><div class="tpls">${TEMPLATES.map(t => `<button class="tpl ${E.template === t[0] ? 'on' : ''}" data-tpl="${t[0]}"><i style="${tplThumb(t[0])}"></i>${t[1]}</button>`).join('')}</div></div>
-     <div class="bar"><button class="btn" id="eprev">Preview</button><button class="btn pri" id="esave">Save ${kind}</button></div>
+     <div class="bar"><button class="btn" id="eprev">Preview</button><button class="btn pri" id="esave">Save</button></div>
     </div></div>`;
     const bind = (sel, key, fn = v => v) => { const el = $(sel); if (el) el.onchange = () => { E[key] = fn(el.value); draw(); }; };
-    bind('#enum', 'number'); bind('#enotes', 'notes'); bind('#edue', 'due_date');
+    const num = v => +String(v).replace(/,/g, '') || 0;
+    bind('#enum', 'number'); bind('#edue', 'due_date');
     $('#edate').onchange = e => { E.date = e.target.value || ymd(today()); setDue(); draw(); };
     $('#eterms').onchange = e => { E.terms = e.target.value; setDue(); draw(); };
-    const num = v => +String(v).replace(/,/g, '') || 0;
-    bind('#edv', 'discount_value', num); bind('#edt', 'discount_type'); bind('#esh', 'shipping', num); bind('#etx', 'tax_rate', num); bind('#epn', 'paid_now', num); bind('#epm', 'paid_method');
-    $('#enotes').oninput = e => { E.notes = e.target.value; };
+    bind('#edv', 'discount_value', num); bind('#edt', 'discount_type'); bind('#esh', 'shipping', num); bind('#etx', 'tax_rate', num);
     $('#eclient').onclick = () => pickClient(cls, c => { E.client_id = c.id; E.client = { name: c.name, phone: c.phone, email: c.email, address: c.address }; draw(); });
     $('#eadd').onclick = () => lineDialog(its, null, l => { E.lines.push(l); draw(); });
     $$('[data-line]').forEach(b => b.onclick = () => { const i = +b.dataset.line; lineDialog(its, E.lines[i], l => { if (l) E.lines[i] = l; else E.lines.splice(i, 1); draw(); }); });
     $$('[data-tpl]').forEach(b => b.onclick = () => { E.template = b.dataset.tpl; draw(); });
-    $('#eprev').onclick = () => { const T2 = totals(); const pv = { ...E, subtotal: T2.sub, discount: T2.disc, tax: T2.tax, shipping: T2.ship, total: T2.total, paid: E.paid || +E.paid_now || 0 }; pv.balance = round2(pv.total - pv.paid); const d = modal(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">Preview</h2><button class="btn sm" data-x>Close</button></div><div id="pvp"></div>`); d.style.width = 'min(860px,100%)'; $('[data-x]', d).onclick = d.close; mountPaper($('#pvp', d), pv); };
-    $('#esave').onclick = async () => {
-      E.notes = $('#enotes').value; E.number = $('#enum').value;
-      if (!E.client_id && !E.client.name) return toast('Choose a client first');
-      if (!E.lines.length) return toast('Add at least one item');
-      const btn = $('#esave'); btn.disabled = true;
-      try { const r = await api(id ? 'PUT' : 'POST', id ? '/api/invoices/' + id : '/api/invoices', E); toast(`${word} ${r.number} saved`); location.hash = `#/${base}/${r.id}`; }
-      catch (e) { btn.disabled = false; fail(e); }
-    };
+    $('#esig').onclick = () => { E.show_signature = E.show_signature === 0 ? 1 : 0; draw(); };
+    const st = $('#estamp'); if (st) st.onclick = () => { E.show_stamp = E.show_stamp === 0 ? 1 : 0; draw(); };
+    $('#enote').onclick = () => textDialog('Terms or Notes', E.notes, 'e.g. 15-day replacement guarantee. Goods once sold…', v => { E.notes = v; draw(); });
+    const pm = $('#epm'); if (pm) pm.onclick = () => textDialog('Payment Method', E.payment_info, 'bKash Merchant: 01XXXXXXXXX\nNagad: 01XXXXXXXXX\nBank: … A/C …', v => { E.payment_info = v; draw(); });
+    const pay = $('#epay'); if (pay) pay.onclick = () => id ? paymentsDialog() : newPaymentDialog();
+    $('#eatt').onclick = attachDialog;
+    const mk = $('#emark'); if (mk) mk.onclick = markDialog;
+    $('#eprev').onclick = () => { const d = modal(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">Preview</h2><button class="btn sm" data-x>Close</button></div><div id="pvp"></div>`); d.style.width = 'min(860px,100%)'; $('[data-x]', d).onclick = d.close; mountPaper($('#pvp', d), preview()); };
+    $('#esave').onclick = save;
   };
+  function newPaymentDialog() {
+    const T = totals();
+    const d = modal(`<h2>Payment received</h2><p style="color:var(--mut);margin:0">Total ${money(T.total)}</p><label class="l">Amount</label><div style="display:flex;gap:8px"><input class="fld" id="pa" inputmode="decimal" value="${E.paid_now || ''}" placeholder="0"><button class="btn sm" id="full" style="height:46px">Full</button></div>
+     <label class="l">Method</label><select class="fld" id="pm">${METHODS.map(m => `<option ${E.paid_method === m ? 'selected' : ''}>${m}</option>`).join('')}</select><div class="acts"><button class="btn" data-x>Cancel</button><button class="btn pri" data-ok>Done</button></div>`);
+    $('#full', d).onclick = () => { $('#pa', d).value = T.total; };
+    $('[data-x]', d).onclick = d.close; $('[data-ok]', d).onclick = () => { E.paid_now = Math.min(T.total, +$('#pa', d).value.replace(/,/g, '') || 0); E.paid_method = $('#pm', d).value; E.mark = ''; d.close(); draw(); };
+  }
+  function paymentsDialog() {
+    const d = modal(`<h2>Payments</h2><div id="pl"></div><div class="acts"><button class="btn" data-x>Close</button><button class="btn pri" data-add>+ Record payment</button></div>`);
+    const fill = () => { $('#pl', d).innerHTML = (E.payments || []).length ? E.payments.map(p => `<div class="line"><span class="t"><b class="num">${money(p.amount)}</b><span>${fdate(p.date)}${p.method ? ' · ' + esc(p.method) : ''}${p.note ? ' · ' + esc(p.note) : ''}</span></span>${isMgr() ? `<button class="btn ghost sm danger" data-rp="${p.id}">Remove</button>` : ''}</div>`).join('') : '<p style="color:var(--mut)">No payments yet.</p>';
+      $$('[data-rp]', d).forEach(b => b.onclick = async () => { try { const n = await api('DELETE', '/api/payments/' + b.dataset.rp); E.payments = n.payments; E.paid = n.paid; fill(); draw(); } catch (e) { fail(e); } }); };
+    fill(); $('[data-x]', d).onclick = d.close;
+    $('[data-add]', d).onclick = () => { d.close(); paymentDialog({ ...E, balance: totals().due }, async () => { const n = await api('GET', '/api/invoices/' + id); E.payments = n.payments; E.paid = n.paid; draw(); }); };
+  }
+  function markDialog() {
+    const T = totals();
+    const d = modal(`<h2>Mark as</h2><div style="display:grid;gap:8px;margin-top:10px"><button class="row" data-m="unpaid"><span class="pill unpaid">Unpaid</span><span class="t"><span>Remove recorded payments</span></span></button><button class="row" data-m="paid"><span class="pill paid">Paid</span><span class="t"><span>Record the remaining ${money(Math.max(0, T.total - (id ? +E.paid || 0 : +E.paid_now || 0)))} as received</span></span></button></div>
+      <label class="l">Received via (for Paid)</label><select class="fld" id="mm">${METHODS.map(m => `<option ${E.mark_method === m ? 'selected' : ''}>${m}</option>`).join('')}</select><div class="acts"><button class="btn" data-x>Cancel</button></div>`);
+    $('[data-x]', d).onclick = d.close;
+    $$('[data-m]', d).forEach(b => b.onclick = () => { const m = b.dataset.m;
+      if (m === 'unpaid' && id && (+E.paid || 0) > 0 && !isMgr()) return toast('Only admin or moderator can undo payments');
+      if (!id) { if (m === 'paid') { E.paid_now = T.total; E.paid_method = $('#mm', d).value; } else E.paid_now = 0; E.mark = ''; }
+      else { E.mark = m; E.mark_method = $('#mm', d).value; }
+      d.close(); draw(); });
+  }
+  function attachDialog() {
+    const d = modal(`<h2>Attachments</h2><p style="color:var(--mut);margin:0 0 10px;font-size:14px">Photos or PDF, up to 3 MB each — e.g. payment screenshot, courier slip.</p><div id="al" class="list"></div>
+      <label class="btn" style="width:100%;margin-top:12px">${ic('plus')}Add file<input type="file" id="af" accept="image/*,application/pdf" multiple hidden></label><div class="acts"><button class="btn pri" data-x>Done</button></div>`);
+    const fill = () => { const old = E.attachments.filter(a => !E.delAtt.includes(a.id));
+      $('#al', d).innerHTML = old.map(a => `<div class="row" style="padding:10px 14px">${ic('clip', 'style="width:20px;height:20px;flex:none"')}<span class="t"><b>${esc(a.name)}</b><span>${Math.round(a.size / 1024)} KB</span></span><a class="btn sm" href="/api/attachments/${a.id}" target="_blank" rel="noopener">Open</a><button class="btn sm ghost danger" data-ra="${a.id}">Remove</button></div>`).join('')
+        + E.newAtt.map((a, i) => `<div class="row" style="padding:10px 14px">${ic('clip', 'style="width:20px;height:20px;flex:none"')}<span class="t"><b>${esc(a.name)}</b><span>New — uploads when you save</span></span><button class="btn sm ghost danger" data-rn="${i}">Remove</button></div>`).join('') || '<p style="color:var(--mut);margin:0">No files yet.</p>';
+      $$('[data-ra]', d).forEach(b => b.onclick = () => { E.delAtt.push(+b.dataset.ra); fill(); draw(); });
+      $$('[data-rn]', d).forEach(b => b.onclick = () => { E.newAtt.splice(+b.dataset.rn, 1); fill(); draw(); }); };
+    fill(); $('[data-x]', d).onclick = d.close;
+    $('#af', d).onchange = async e => { for (const f of e.target.files) { if (f.size > 3 * 1024 * 1024) { toast(f.name + ' is larger than 3 MB'); continue; } E.newAtt.push({ name: f.name, data: await readFile(f) }); } e.target.value = ''; fill(); draw(); };
+  }
+  async function save() {
+    E.number = $('#enum').value;
+    if (!E.client_id && !E.client.name) return toast('Choose a client first');
+    if (!E.lines.length) return toast('Add at least one item');
+    const btn = $('#esave'); btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      const body = { ...E }; delete body.newAtt; delete body.attachments; delete body.payments;
+      const r = await api(id ? 'PUT' : 'POST', id ? '/api/invoices/' + id : '/api/invoices', body);
+      for (const a of E.delAtt) await api('DELETE', '/api/attachments/' + a).catch(() => {});
+      for (const a of E.newAtt) await api('POST', `/api/invoices/${r.id}/attachments`, a).catch(e => toast(a.name + ': ' + e.message));
+      toast(`${word} ${r.number} saved`); location.hash = `#/${base}/${r.id}`;
+    } catch (e) { btn.disabled = false; btn.textContent = 'Save'; fail(e); }
+  }
   draw();
 }
 function tplThumb(t) {
@@ -388,24 +478,24 @@ function pickClient(list, cb) {
   $('#cnew', d).onclick = () => { d.close(); clientDialog(null, c => { list.push(c); cb(c); }); };
 }
 function lineDialog(list, line, cb) {
-  const L = line ? { ...line } : { name: '', desc: '', qty: 1, price: 0, item_id: null };
+  const L = line ? { ...line } : { name: '', desc: '', qty: 1, unit: '', price: 0, item_id: null };
   const d = modal(`<h2>${line ? 'Edit item' : 'Add item'}</h2>
    ${line ? '' : `<div class="search" style="margin:10px 0 4px">${ic('search')}<input class="fld" id="iq" placeholder="Search your items"></div><div class="list" id="il" style="max-height:220px;overflow:auto;margin-bottom:6px"></div>`}
    <label class="l">Item name</label><input class="fld" id="ln" value="${esc(L.name)}" placeholder="e.g. REENLO CARGO BLUE">
    <label class="l">Description (optional)</label><input class="fld" id="ld" value="${esc(L.desc)}" placeholder="Colour, size…">
-   <div class="g2"><div><label class="l">Quantity</label><input class="fld" id="lq" inputmode="decimal" value="${L.qty}"></div><div><label class="l">Unit price</label><input class="fld" id="lp" inputmode="decimal" value="${L.price || ''}"></div></div>
+   <div class="g3"><div><label class="l">Quantity</label><input class="fld" id="lq" inputmode="decimal" value="${L.qty}"></div><div><label class="l">Unit</label><select class="fld" id="lu">${UNITS.map(u => `<option value="${u}" ${L.unit === u ? 'selected' : ''}>${u || '—'}</option>`).join('')}</select></div><div><label class="l">Unit price</label><input class="fld" id="lp" inputmode="decimal" value="${L.price || ''}"></div></div>
    <div id="lw" style="margin-top:8px"></div>
    <div class="acts">${line ? '<button class="btn danger" data-rm>Remove</button>' : '<button class="btn" data-x>Cancel</button>'}<button class="btn pri" data-ok>${line ? 'Update' : 'Add to invoice'}</button></div>`);
-  const pickItem = it => { L.item_id = it.id; $('#ln', d).value = it.name; $('#lp', d).value = it.price; $('#lw', d).innerHTML = it.wholesale_price != null ? `<div class="seg"><button class="on" data-pr="${it.price}">Retail ${money(it.price)}</button><button data-pr="${it.wholesale_price}">Wholesale ${money(it.wholesale_price)}</button></div>` : '';
+  const pickItem = it => { L.item_id = it.id; L.unit = it.unit || ''; $('#ln', d).value = it.name; $('#lp', d).value = it.price; if (it.description && !$('#ld', d).value) $('#ld', d).value = it.description.split('\n')[0].slice(0, 200); $('#lu', d).value = L.unit; $('#lw', d).innerHTML = it.wholesale_price != null ? `<div class="seg"><button class="on" data-pr="${it.price}">Retail ${money(it.price)}</button><button data-pr="${it.wholesale_price}">Wholesale ${money(it.wholesale_price)}</button></div>` : '';
     $$('[data-pr]', d).forEach(b => b.onclick = () => { $('#lp', d).value = b.dataset.pr; $$('[data-pr]', d).forEach(x => x.classList.toggle('on', x === b)); }); $('#lq', d).focus(); $('#lq', d).select(); };
   if (!line) { const draw = () => { const q = $('#iq', d).value.toLowerCase(); const r = list.filter(i => !q || (i.name + ' ' + i.sku).toLowerCase().includes(q)).slice(0, 50);
-    $('#il', d).innerHTML = r.map(i => `<button class="row" data-i="${i.id}" style="padding:10px 14px"><span class="t"><b>${esc(i.name)}</b>${i.sku ? `<span>${esc(i.sku)}</span>` : ''}</span><b class="num">${money(i.price)}</b></button>`).join('') || (list.length ? '<div class="empty" style="padding:12px">No match — type the item below.</div>' : '');
+    $('#il', d).innerHTML = r.map(i => `<button class="row" data-i="${i.id}" style="padding:10px 14px"><span class="t"><b>${esc(i.name)}</b>${i.description || i.sku ? `<span>${esc(i.description || i.sku)}</span>` : ''}</span><b class="num">${money(i.price)}${i.unit ? `<small style="font-weight:500;color:var(--mut)"> /${esc(i.unit)}</small>` : ''}</b></button>`).join('') || (list.length ? '<div class="empty" style="padding:12px">No match — type the item below.</div>' : '');
     $$('[data-i]', d).forEach(b => b.onclick = () => pickItem(list.find(i => i.id === +b.dataset.i))); }; $('#iq', d).oninput = draw; draw(); }
   const x = $('[data-x]', d); if (x) x.onclick = d.close;
   const rm = $('[data-rm]', d); if (rm) rm.onclick = () => { d.close(); cb(null); };
   $('[data-ok]', d).onclick = () => { const name = $('#ln', d).value.trim(), qty = +$('#lq', d).value.replace(/,/g, ''), price = +$('#lp', d).value.replace(/,/g, '');
     if (!name) return toast('Enter the item name'); if (!(qty > 0)) return toast('Enter a quantity'); if (!(price >= 0)) return toast('Enter a price');
-    d.close(); cb({ ...L, name, desc: $('#ld', d).value.trim(), qty, price }); };
+    d.close(); cb({ ...L, name, desc: $('#ld', d).value.trim(), qty, unit: $('#lu', d).value, price }); };
 }
 
 /* ================= clients ================= */
@@ -441,19 +531,28 @@ async function viewClient(id) {
 
 /* ================= items ================= */
 function itemDialog(it, done) {
-  const d = modal(`<h2>${it ? 'Edit item' : 'New item'}</h2><label class="l">Name</label><input class="fld" id="in" value="${esc(it?.name)}">
-   <div class="g2"><div><label class="l">Retail price</label><input class="fld" id="ip" inputmode="decimal" value="${it ? it.price : ''}"></div><div><label class="l">Wholesale price (optional)</label><input class="fld" id="iw" inputmode="decimal" value="${it?.wholesale_price ?? ''}"></div></div>
-   <label class="l">SKU / code (optional)</label><input class="fld" id="is" value="${esc(it?.sku)}">
-   <div class="acts">${it && isMgr() ? '<button class="btn danger" data-rm>Delete</button>' : '<button class="btn" data-x>Cancel</button>'}<button class="btn pri" data-ok>Save item</button></div>`);
-  const x = $('[data-x]', d); if (x) x.onclick = d.close;
+  const more = !!(it && (it.wholesale_price != null || it.sku));
+  const d = modal(`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h2 style="margin:0">${it ? 'Edit item' : 'Create item'}</h2><button class="btn pri" data-ok disabled>Save</button></div>
+   <div class="card" style="margin-top:14px"><label class="l" style="margin-top:0">Item name <span style="color:var(--red)">*</span></label><input class="fld" id="in" value="${esc(it?.name)}" placeholder="Enter item name here" maxlength="300">
+    <label class="l">Description</label><textarea class="fld" id="idesc" maxlength="1000" placeholder="Add item description or note" style="min-height:96px">${esc(it?.description)}</textarea><div style="text-align:right;font-size:12px;color:var(--mut)" id="icnt">0/1000</div></div>
+   <div class="card"><label class="l" style="margin-top:0">Price <span style="color:var(--red)">*</span></label><input class="fld" id="ip" inputmode="decimal" value="${it ? it.price : ''}" placeholder="${esc(cur())}0.00"></div>
+   <div class="card"><label class="l" style="margin-top:0">Unit of measure</label><select class="fld" id="iu">${UNITS.map(u => `<option value="${u}" ${(it?.unit || '') === u ? 'selected' : ''}>${u || 'Optional'}</option>`).join('')}</select></div>
+   <div id="imore" class="card ${more ? '' : 'hidden'}"><div class="g2"><div><label class="l" style="margin-top:0">Wholesale price</label><input class="fld" id="iw" inputmode="decimal" value="${it?.wholesale_price ?? ''}" placeholder="Optional"></div><div><label class="l" style="margin-top:0">SKU / code</label><input class="fld" id="is" value="${esc(it?.sku)}" placeholder="Optional"></div></div></div>
+   <button class="btn ghost" id="itog" style="width:100%;margin-top:6px">${more ? '︽ Show less fields' : '︾ Show more fields'}</button>
+   ${it && isMgr() ? '<button class="btn ghost danger" data-rm style="width:100%">Delete item</button>' : ''}`);
+  const ok = $('[data-ok]', d), chk = () => { ok.disabled = !($('#in', d).value.trim() && $('#ip', d).value.trim() !== '' && +$('#ip', d).value.replace(/,/g, '') >= 0); $('#icnt', d).textContent = $('#idesc', d).value.length + '/1000'; };
+  ['#in', '#ip', '#idesc'].forEach(s => $(s, d).oninput = chk); chk();
+  $('#itog', d).onclick = () => { const m = $('#imore', d); m.classList.toggle('hidden'); $('#itog', d).textContent = m.classList.contains('hidden') ? '︾ Show more fields' : '︽ Show less fields'; };
   const rm = $('[data-rm]', d); if (rm) rm.onclick = async () => { d.close(); if (await confirmBox(`Delete ${it.name}?`, 'Old invoices keep this item.')) { try { await api('DELETE', '/api/items/' + it.id); C.items = null; done(); } catch (e) { fail(e); } } };
-  $('[data-ok]', d).onclick = async () => { try { const w = $('#iw', d).value.trim(); await api(it ? 'PUT' : 'POST', it ? '/api/items/' + it.id : '/api/items', { name: $('#in', d).value, price: +$('#ip', d).value.replace(/,/g, '') || 0, wholesale_price: w === '' ? '' : +w.replace(/,/g, ''), sku: $('#is', d).value }); C.items = null; d.close(); toast('Item saved'); done(); } catch (e) { fail(e); } };
+  ok.onclick = async () => { try { const w = $('#iw', d).value.trim(); ok.disabled = true;
+    await api(it ? 'PUT' : 'POST', it ? '/api/items/' + it.id : '/api/items', { name: $('#in', d).value, description: $('#idesc', d).value, price: +$('#ip', d).value.replace(/,/g, '') || 0, unit: $('#iu', d).value, wholesale_price: w === '' ? '' : +w.replace(/,/g, ''), sku: $('#is', d).value });
+    C.items = null; d.close(); toast('Item saved'); done(); } catch (e) { ok.disabled = false; fail(e); } };
 }
 async function viewItems() {
   V().innerHTML = topbar('Items', `<button class="btn hide-m" id="iimp">Import CSV</button><button class="btn red hide-m" id="iadd">${ic('plus')}New item</button>`) + `<div class="search" style="margin-bottom:12px">${ic('search')}<input class="fld" id="q" placeholder="Search items"></div><div class="list" id="il"><div class="empty">Loading…</div></div><button class="fab" id="ifab" aria-label="New item">${ic('plus')}</button>`;
   const list = await items(true);
   const draw = () => { const q = $('#q').value.toLowerCase(); const r = list.filter(i => !q || (i.name + ' ' + i.sku).toLowerCase().includes(q));
-    $('#il').innerHTML = r.length ? r.map(i => `<button class="row" data-i="${i.id}"><span class="t"><b>${esc(i.name)}</b><span>${i.sku ? esc(i.sku) + ' · ' : ''}${i.wholesale_price != null ? 'Wholesale ' + money(i.wholesale_price) : 'Retail only'}</span></span><b class="num">${money(i.price)}</b></button>`).join('') : `<div class="empty"><b>No items yet</b>Add your products once — then pick them in any invoice.</div>`;
+    $('#il').innerHTML = r.length ? r.map(i => `<button class="row" data-i="${i.id}"><span class="t"><b>${esc(i.name)}</b><span>${[i.description, i.unit ? 'per ' + i.unit : '', i.wholesale_price != null ? 'Wholesale ' + money(i.wholesale_price) : '', i.sku].filter(Boolean).map(esc).join(' · ') || 'Tap to edit'}</span></span><b class="num">${money(i.price)}</b></button>`).join('') : `<div class="empty"><b>No items yet</b>Add your products once — then pick them in any invoice.</div>`;
     $$('[data-i]').forEach(b => b.onclick = () => itemDialog(list.find(i => i.id === +b.dataset.i), viewItems)); };
   $('#q').oninput = draw; draw();
   const add = () => itemDialog(null, viewItems); $('#iadd').onclick = add; $('#ifab').onclick = add; $('#iimp').onclick = () => csvDialog('items');

@@ -32,6 +32,16 @@ CREATE INDEX IF NOT EXISTS pay_inv ON payments(invoice_id);
 `);
 
 const now = () => new Date().toISOString();
+// --- schema upgrades (safe to run on every start) ---
+const cols = t => db.prepare(`PRAGMA table_info(${t})`).all().map(c => c.name);
+const addCol = (t, c, def) => { if (!cols(t).includes(c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${def}`); };
+addCol('invoices', 'show_stamp', 'INTEGER DEFAULT 1');
+addCol('invoices', 'show_signature', 'INTEGER DEFAULT 1');
+addCol('invoices', 'payment_info', 'TEXT');
+addCol('items', 'description', "TEXT DEFAULT ''");
+db.exec(`CREATE TABLE IF NOT EXISTS attachments(id INTEGER PRIMARY KEY, invoice_id INTEGER NOT NULL REFERENCES invoices(id) ON DELETE CASCADE, name TEXT, type TEXT, size INTEGER, data BLOB, created_by INTEGER, created_at TEXT);
+CREATE INDEX IF NOT EXISTS att_inv ON attachments(invoice_id);`);
+const today = () => new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10); // Dhaka date
 const q = (sql, ...a) => db.prepare(sql).all(...a);
 const q1 = (sql, ...a) => db.prepare(sql).get(...a);
 const run = (sql, ...a) => db.prepare(sql).run(...a);
@@ -117,7 +127,7 @@ const pubUser = u => ({ id: u.id, email: u.email, name: u.name, picture: u.pictu
 
 /* ---------- invoices ---------- */
 function calc(b) {
-  const lines = (Array.isArray(b.lines) ? b.lines : []).slice(0, 200).map(l => ({ name: str(l.name, 300), desc: str(l.desc, 500), qty: round2(l.qty), price: round2(l.price), item_id: l.item_id ? +l.item_id : null }))
+  const lines = (Array.isArray(b.lines) ? b.lines : []).slice(0, 200).map(l => ({ name: str(l.name, 300), desc: str(l.desc, 500), qty: round2(l.qty), unit: str(l.unit, 20), price: round2(l.price), item_id: l.item_id ? +l.item_id : null }))
     .filter(l => l.name || l.price);
   const subtotal = round2(lines.reduce((a, l) => a + l.qty * l.price, 0));
   const dt = b.discount_type === 'percent' ? 'percent' : 'flat', dv = Math.max(0, round2(b.discount_value));
@@ -143,6 +153,7 @@ function shape(inv, withPayments) {
   let status = inv.kind === 'estimate' ? inv.estimate_status : balance <= 0 ? 'paid' : inv.due_date && inv.due_date < today ? 'overdue' : paid > 0 ? 'partial' : 'unpaid';
   const o = { ...inv, lines: JSON.parse(inv.lines || '[]'), client: JSON.parse(inv.client || '{}'), paid, balance, status };
   const cu = q1('SELECT name,email FROM users WHERE id=?', inv.created_by); o.created_by_name = cu ? (cu.name || cu.email) : '';
+  if (withPayments) o.attachments = q('SELECT id,name,type,size FROM attachments WHERE invoice_id=? ORDER BY id', inv.id);
   if (withPayments) o.payments = q('SELECT p.*, u.name by_name, u.email by_email FROM payments p LEFT JOIN users u ON u.id=p.created_by WHERE invoice_id=? ORDER BY date,id', inv.id);
   return o;
 }
@@ -152,26 +163,34 @@ function clientSnapshot(id, fallback) {
 }
 function saveInvoice(u, b, existing) {
   const c = calc(b), kind = existing ? existing.kind : (b.kind === 'estimate' ? 'estimate' : 'invoice');
-  const f = { client_id: b.client_id ? +b.client_id : null, date: str(b.date, 10), due_date: str(b.due_date, 10), terms: str(b.terms, 20), notes: str(b.notes, 3000), template: str(b.template, 30) };
+  const f = { client_id: b.client_id ? +b.client_id : null, date: str(b.date, 10), due_date: str(b.due_date, 10), terms: str(b.terms, 20), notes: str(b.notes, 3000), template: str(b.template, 30),
+    show_stamp: b.show_stamp === false || b.show_stamp === 0 ? 0 : 1, show_signature: b.show_signature === false || b.show_signature === 0 ? 0 : 1, payment_info: b.payment_info == null ? null : str(b.payment_info, 2000) };
   const client = clientSnapshot(f.client_id, b.client);
   if (existing) {
     const number = str(b.number, 40).trim() || existing.number;
     if (number !== existing.number && q1('SELECT 1 FROM invoices WHERE kind=? AND number=? AND id<>?', kind, number, existing.id)) throw Object.assign(new Error('That number is already used'), { status: 409 });
-    run(`UPDATE invoices SET number=?,client_id=?,client=?,date=?,due_date=?,terms=?,lines=?,discount_type=?,discount_value=?,tax_rate=?,shipping=?,subtotal=?,discount=?,tax=?,total=?,notes=?,template=?,updated_by=?,updated_at=? WHERE id=?`,
-      number, f.client_id, client, f.date, f.due_date, f.terms, JSON.stringify(c.lines), c.discount_type, c.discount_value, c.tax_rate, c.shipping, c.subtotal, c.discount, c.tax, c.total, f.notes, f.template, u.id, now(), existing.id);
+    run(`UPDATE invoices SET number=?,client_id=?,client=?,date=?,due_date=?,terms=?,lines=?,discount_type=?,discount_value=?,tax_rate=?,shipping=?,subtotal=?,discount=?,tax=?,total=?,notes=?,template=?,show_stamp=?,show_signature=?,payment_info=?,updated_by=?,updated_at=? WHERE id=?`,
+      number, f.client_id, client, f.date, f.due_date, f.terms, JSON.stringify(c.lines), c.discount_type, c.discount_value, c.tax_rate, c.shipping, c.subtotal, c.discount, c.tax, c.total, f.notes, f.template, f.show_stamp, f.show_signature, f.payment_info, u.id, now(), existing.id);
     log(u, 'updated', kind, existing.id, number);
     return existing.id;
   }
   let { number, n } = nextNumber(kind);
   const custom = str(b.number, 40).trim();
   if (custom && custom !== number) { if (q1('SELECT 1 FROM invoices WHERE kind=? AND number=?', kind, custom)) throw Object.assign(new Error('That number is already used'), { status: 409 }); number = custom; n = null; }
-  const r = run(`INSERT INTO invoices(kind,number,client_id,client,date,due_date,terms,lines,discount_type,discount_value,tax_rate,shipping,subtotal,discount,tax,total,notes,template,created_by,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-    kind, number, f.client_id, client, f.date, f.due_date, f.terms, JSON.stringify(c.lines), c.discount_type, c.discount_value, c.tax_rate, c.shipping, c.subtotal, c.discount, c.tax, c.total, f.notes, f.template, u.id, u.id, now(), now());
+  const r = run(`INSERT INTO invoices(kind,number,client_id,client,date,due_date,terms,lines,discount_type,discount_value,tax_rate,shipping,subtotal,discount,tax,total,notes,template,show_stamp,show_signature,payment_info,created_by,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    kind, number, f.client_id, client, f.date, f.due_date, f.terms, JSON.stringify(c.lines), c.discount_type, c.discount_value, c.tax_rate, c.shipping, c.subtotal, c.discount, c.tax, c.total, f.notes, f.template, f.show_stamp, f.show_signature, f.payment_info, u.id, u.id, now(), now());
   if (n) bumpNumber(kind, n);
   const id = Number(r.lastInsertRowid);
   log(u, 'created', kind, id, number);
   if (b.paid_now > 0 && kind === 'invoice') run('INSERT INTO payments(invoice_id,amount,date,method,note,created_by,created_at) VALUES(?,?,?,?,?,?,?)', id, round2(b.paid_now), f.date, str(b.paid_method, 40), '', u.id, now());
   return id;
+}
+
+function applyMark(u, id, b) {
+  const inv = q1("SELECT * FROM invoices WHERE id=? AND kind='invoice'", id); if (!inv) return;
+  const paid = round2(q1('SELECT COALESCE(SUM(amount),0) s FROM payments WHERE invoice_id=?', id).s), bal = round2(inv.total - paid);
+  if (b.mark === 'paid' && bal > 0) { run('INSERT INTO payments(invoice_id,amount,date,method,note,created_by,created_at) VALUES(?,?,?,?,?,?,?)', id, bal, today(), str(b.mark_method, 40) || 'Cash', 'Marked as paid', u.id, now()); log(u, 'marked paid', 'invoice', id, inv.number); }
+  if (b.mark === 'unpaid' && paid > 0) { if (!can.deleteAny(u)) throw Object.assign(new Error('Only admin or moderator can mark a paid invoice as unpaid'), { status: 403 }); run('DELETE FROM payments WHERE invoice_id=?', id); log(u, 'marked unpaid', 'invoice', id, inv.number); }
 }
 
 /* ---------- router ---------- */
@@ -251,17 +270,17 @@ on('DELETE', '/api/clients/:id', only(can.deleteAny, (req, res, { u, p }) => {
 
 // items
 on('GET', '/api/items', authed((req, res) => send(res, 200, q('SELECT * FROM items ORDER BY name COLLATE NOCASE'))));
-const itemFields = b => [str(b.name, 300).trim(), round2(b.price), b.wholesale_price === '' || b.wholesale_price == null ? null : round2(b.wholesale_price), str(b.sku, 60), str(b.unit, 30)];
+const itemFields = b => [str(b.name, 300).trim(), round2(b.price), b.wholesale_price === '' || b.wholesale_price == null ? null : round2(b.wholesale_price), str(b.sku, 60), str(b.unit, 30), str(b.description, 1000)];
 on('POST', '/api/items', authed((req, res, { u, body }) => {
   const list = Array.isArray(body.items) ? body.items : [body]; let added = 0, last;
-  for (const b of list.slice(0, 2000)) { const f = itemFields(b); if (!f[0]) continue; last = run('INSERT INTO items(name,price,wholesale_price,sku,unit,created_at,updated_at) VALUES(?,?,?,?,?,?,?)', ...f, now(), now()); added++; }
+  for (const b of list.slice(0, 2000)) { const f = itemFields(b); if (!f[0]) continue; last = run('INSERT INTO items(name,price,wholesale_price,sku,unit,description,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)', ...f, now(), now()); added++; }
   if (!added) return fail(res, 400, 'Item name is required');
   log(u, 'created', 'item', last ? Number(last.lastInsertRowid) : null, added > 1 ? `${added} items imported` : list[0].name);
   send(res, 200, added > 1 ? { added } : q1('SELECT * FROM items WHERE id=?', last.lastInsertRowid));
 }));
 on('PUT', '/api/items/:id', authed((req, res, { u, body, p }) => {
   const f = itemFields(body); if (!f[0]) return fail(res, 400, 'Item name is required');
-  run('UPDATE items SET name=?,price=?,wholesale_price=?,sku=?,unit=?,updated_at=? WHERE id=?', ...f, now(), +p.id);
+  run('UPDATE items SET name=?,price=?,wholesale_price=?,sku=?,unit=?,description=?,updated_at=? WHERE id=?', ...f, now(), +p.id);
   log(u, 'updated', 'item', +p.id, f[0]); send(res, 200, q1('SELECT * FROM items WHERE id=?', +p.id));
 }));
 on('DELETE', '/api/items/:id', only(can.deleteAny, (req, res, { u, p }) => { const it = q1('SELECT name FROM items WHERE id=?', +p.id); run('DELETE FROM items WHERE id=?', +p.id); log(u, 'deleted', 'item', +p.id, it?.name); send(res, 200, { ok: true }); }));
@@ -277,11 +296,11 @@ on('GET', '/api/invoices', authed((req, res, { url }) => {
 }));
 on('GET', '/api/invoices/next-number', authed((req, res, { url }) => send(res, 200, { number: nextNumber(url.searchParams.get('kind') === 'estimate' ? 'estimate' : 'invoice').number })));
 on('GET', '/api/invoices/:id', authed((req, res, { p }) => { const i = q1('SELECT * FROM invoices WHERE id=?', +p.id); i ? send(res, 200, shape(i, true)) : fail(res, 404, 'Not found'); }));
-on('POST', '/api/invoices', authed((req, res, { u, body }) => send(res, 200, shape(q1('SELECT * FROM invoices WHERE id=?', saveInvoice(u, body)), true))));
+on('POST', '/api/invoices', authed((req, res, { u, body }) => { const id = saveInvoice(u, body); applyMark(u, id, body); send(res, 200, shape(q1('SELECT * FROM invoices WHERE id=?', id), true)); }));
 on('PUT', '/api/invoices/:id', authed((req, res, { u, body, p }) => {
   const i = q1('SELECT * FROM invoices WHERE id=?', +p.id); if (!i) return fail(res, 404, 'Not found');
   if (!can.editInvoice(u, i)) return fail(res, 403, 'Staff can only edit their own invoices');
-  saveInvoice(u, body, i); send(res, 200, shape(q1('SELECT * FROM invoices WHERE id=?', i.id), true));
+  saveInvoice(u, body, i); applyMark(u, i.id, body); send(res, 200, shape(q1('SELECT * FROM invoices WHERE id=?', i.id), true));
 }));
 on('DELETE', '/api/invoices/:id', only(can.deleteAny, (req, res, { u, p }) => { const i = q1('SELECT kind,number FROM invoices WHERE id=?', +p.id); run('DELETE FROM invoices WHERE id=?', +p.id); log(u, 'deleted', i?.kind || 'invoice', +p.id, i?.number); send(res, 200, { ok: true }); }));
 on('POST', '/api/invoices/:id/duplicate', authed((req, res, { u, p }) => {
@@ -312,6 +331,27 @@ on('DELETE', '/api/payments/:id', only(can.deleteAny, (req, res, { u, p }) => {
   const pay = q1('SELECT * FROM payments WHERE id=?', +p.id); if (!pay) return fail(res, 404, 'Not found');
   run('DELETE FROM payments WHERE id=?', pay.id); log(u, 'removed payment', 'invoice', pay.invoice_id, String(pay.amount));
   send(res, 200, shape(q1('SELECT * FROM invoices WHERE id=?', pay.invoice_id), true));
+}));
+
+// attachments (images / PDF, max 3 MB each)
+on('POST', '/api/invoices/:id/attachments', authed((req, res, { u, body, p }) => {
+  const i = q1('SELECT id,number FROM invoices WHERE id=?', +p.id); if (!i) return fail(res, 404, 'Not found');
+  const m = /^data:([\w/+.-]+);base64,(.+)$/.exec(String(body.data || '')); if (!m) return fail(res, 400, 'Bad file');
+  if (!/^(image\/(png|jpeg|webp|gif)|application\/pdf)$/.test(m[1])) return fail(res, 400, 'Only images or PDF');
+  const buf = Buffer.from(m[2], 'base64'); if (buf.length > 3 * 1024 * 1024) return fail(res, 413, 'File is larger than 3 MB');
+  if (q1('SELECT COUNT(*) n FROM attachments WHERE invoice_id=?', i.id).n >= 10) return fail(res, 400, 'Maximum 10 files per invoice');
+  const r = run('INSERT INTO attachments(invoice_id,name,type,size,data,created_by,created_at) VALUES(?,?,?,?,?,?,?)', i.id, str(body.name, 120) || 'file', m[1], buf.length, buf, u.id, now());
+  log(u, 'attached file', 'invoice', i.id, i.number); send(res, 200, { id: Number(r.lastInsertRowid) });
+}));
+on('GET', '/api/attachments/:id', authed((req, res, { p }) => {
+  const a = q1('SELECT * FROM attachments WHERE id=?', +p.id); if (!a) return fail(res, 404, 'Not found');
+  res.writeHead(200, { 'Content-Type': a.type, 'Content-Length': a.data.length, 'Content-Disposition': `inline; filename="${encodeURIComponent(a.name)}"`, 'Cache-Control': 'private, max-age=3600' });
+  res.end(Buffer.from(a.data));
+}));
+on('DELETE', '/api/attachments/:id', authed((req, res, { u, p }) => {
+  const a = q1('SELECT id,invoice_id,created_by FROM attachments WHERE id=?', +p.id); if (!a) return fail(res, 404, 'Not found');
+  if (!can.deleteAny(u) && a.created_by !== u.id) return fail(res, 403, 'You can only remove files you added');
+  run('DELETE FROM attachments WHERE id=?', a.id); log(u, 'removed file', 'invoice', a.invoice_id); send(res, 200, { ok: true });
 }));
 
 // settings, activity, backup
