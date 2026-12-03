@@ -103,13 +103,14 @@ function showLogin(msg) {
   $('#app').innerHTML = `<div class="login"><div class="box">${b.logo ? `<img src="${esc(b.logo)}" alt="${esc(b.name || '')}">` : `<h1>${esc(b.name || 'Invoice')}</h1>`}<div class="tag">${esc((b.tagline || '').toUpperCase())}</div>
   <div class="card"><h1>Sign in</h1><p>Use the Google account your admin gave access to.</p><div class="gbtn" id="gbtn"></div>
   ${CFG && CFG.devLogin ? `<div style="margin-top:18px;text-align:left"><label class="l">Developer login (testing only)</label><div style="display:flex;gap:8px"><input class="fld" id="devmail" placeholder="email"><button class="btn pri" id="devgo">Go</button></div></div>` : ''}
-  ${!CFG || !CFG.googleClientId ? `<div class="err">Google login is not set up yet. Add GOOGLE_CLIENT_ID on the server.</div>` : ''}
+  ${!CFG || (!CFG.googleClientId && !CFG.demo) ? `<div class="err">Google login is not set up yet. Add GOOGLE_CLIENT_ID on the server.</div>` : ''}
   <div class="err ${msg ? '' : 'hidden'}" id="lerr">${esc(msg || '')}</div></div></div></div>`;
   if (CFG && CFG.googleClientId) {
     const init = () => { google.accounts.id.initialize({ client_id: CFG.googleClientId, callback: onGoogle, ux_mode: 'popup' }); google.accounts.id.renderButton($('#gbtn'), { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', width: 280 }); };
     if (window.google && google.accounts) init();
     else { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = init; document.head.append(s); }
   }
+  if (CFG && CFG.demo) { $('#gbtn').innerHTML = `<div style="display:grid;gap:8px;width:100%">${CFG.demo.map(d => `<button class="btn ${d.role === 'admin' ? 'pri' : ''}" data-demo="${esc(d.email)}" style="width:100%">Continue as ${esc(d.label)}</button>`).join('')}</div>`; $$('[data-demo]').forEach(x => x.onclick = async () => { await api('POST', '/api/auth/dev', { email: x.dataset.demo }); boot(); }); }
   const dg = $('#devgo'); if (dg) dg.onclick = async () => { try { await api('POST', '/api/auth/dev', { email: $('#devmail').value }); boot(); } catch (e) { lerr(e.message); } };
 }
 const lerr = m => { const e = $('#lerr'); if (e) { e.textContent = m; e.classList.remove('hidden'); } };
