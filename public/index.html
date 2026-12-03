@@ -116,7 +116,7 @@ header.h{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px soli
 .stars em{color:var(--mut);font-style:normal;letter-spacing:0;font-size:13px;margin-left:4px}
 .note{font-size:13px;color:var(--mut)}
 .trustband{background:var(--ivory)}
-.tb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding:26px 0}
+.tb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding-block:26px}
 .tb div{display:flex;gap:12px;align-items:center;font-weight:700;font-size:15px}
 .tb svg{flex:none;width:34px;height:34px;color:var(--red)}
 @media(max-width:800px){.tb{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -232,6 +232,14 @@ footer a:hover,footer .fl:hover{color:#fff}
 .ci .th,.sri .th{overflow:hidden;font-size:0}.ci .th img,.sri .th img{width:100%;height:100%;object-fit:cover}
 .cat .cim{display:block;position:relative;aspect-ratio:1;border-radius:16px;overflow:hidden}.cat .cim img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:.3s}.cat:hover .cim img{transform:scale(1.06)}.cat .cim svg{width:78%}
 .desc{white-space:pre-line}
+.rsec{padding-block:clamp(26px,3.5vw,44px)}
+.sctl{display:flex;align-items:center;gap:8px}
+.rbtn{width:38px;height:38px;border-radius:50%;border:1px solid #e2dcd2;background:#fff;font-size:22px;line-height:1;display:grid;place-items:center;padding:0 0 3px;color:var(--ink);transition:.2s}.rbtn:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+.sctl a{margin-left:6px}
+.rail{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 3*18px)/4);gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:4px;overscroll-behavior-x:contain}
+.rail::-webkit-scrollbar{display:none}.rail>.pc{scroll-snap-align:start}
+@media(max-width:900px){.rail{grid-auto-columns:calc((100% - 2*14px)/3);gap:14px}}
+@media(max-width:600px){.rail{grid-auto-columns:44%;gap:12px;margin-right:calc(-1*max(4vw,16px));padding-right:max(4vw,16px)}.rbtn{display:none}}
 .cats{gap:16px}
 .cat{position:relative;padding:5px!important;background:var(--ivory)!important;border:1px solid #e7e0d5;border-radius:20px;text-align:left;box-shadow:none;transition:transform .3s,box-shadow .3s,border-color .3s}
 .cat:hover{transform:translateY(-4px);box-shadow:0 16px 34px rgba(17,17,17,.12);border-color:#d8cdbd}
@@ -396,8 +404,17 @@ return `<div class="slide${lt?' lt':''}" style="background:${esc(s.bg)}"><div cl
 <div class="dots">${h.map((s,i)=>`<button data-a="dot" data-i="${i}" class="${i?'':'on'}" aria-label="Slide ${i+1}"></button>`).join('')}</div></section>
 <section class="sec"><div class="wrap"><div class="sh"><h2>Shop by Category</h2></div><div class="cats">${D.settings.cats.filter(c=>c.hero&&!c.parent).map(c=>`<button class="cat" data-a="cat" data-id="${esc(c.id)}"><span class="cim">${(()=>{const p=D.products.find(x=>inCat(x,c.id)&&imgOf(x));return pic(c.img||(p&&imgOf(p)),c.name,bag(catType(c.id),c.c))})()}</span><span class="cap"><span><b>${esc(c.name)}</b><small>${(n=>n?n+' styles':'Coming soon')(D.products.filter(p=>inCat(p,c.id)).length)}</small></span><i aria-hidden="true">→</i></span></button>`).join('')}</div></div></section>
 ${trustBand()}
-${feat.length?`<section class="sec"><div class="wrap"><div class="sh"><h2>Best Sellers</h2><a data-a="all">View all →</a></div><div class="grid">${feat.map(card).join('')}</div></div></section>`:''}
-<section class="sec" style="padding-top:0"><div class="wrap"><div class="sh"><h2>New Arrivals</h2><a data-a="all">View all →</a></div><div class="grid">${D.products.slice().reverse().map(card).join('')}</div></div></section>`}
+${homeRails()}`}
+function bestSelling(){const ids=[...D.products.filter(p=>p.feat).map(p=>p.id),...(D.best||[])];const seen=new Set();let out=ids.map(P).filter(p=>p&&!seen.has(p.id)&&seen.add(p.id));
+if(out.length<6)out=out.concat(D.products.filter(p=>!seen.has(p.id)&&stockOf(p)>0).slice(0,8-out.length));return out}
+function rail(title,list,link){if(!list.length)return '';return `<section class="sec rsec"><div class="wrap"><div class="sh"><h2>${esc(title)}</h2><div class="sctl"><button class="rbtn" data-a="rprev" aria-label="Previous">‹</button><button class="rbtn" data-a="rnext" aria-label="Next">›</button>${link}</div></div><div class="rail">${list.map(card).join('')}</div></div></section>`}
+function homeRails(){const order=['travel','backpack','gym'];const cats=D.settings.cats.filter(c=>!c.parent);const rest=cats.filter(c=>!order.includes(c.id)).map(c=>c.id);
+return rail('Best Selling',bestSelling(),'<a data-a="all">View all →</a>')+[...order,...rest].map(id=>{const c=C(id);if(!c)return '';const list=D.products.filter(p=>inCat(p,id));return rail(c.name,list,`<a data-a="cat" data-id="${esc(id)}">View all →</a>`)}).join('')}
+let railT;function railsAuto(){clearInterval(railT);const rails=[...document.querySelectorAll('.rail')];rails.forEach(r=>{r._hold=0;['pointerdown','touchstart','wheel','mouseenter'].forEach(ev=>r.addEventListener(ev,()=>{r._hold=Date.now()+(ev=='mouseenter'?60000:7000)},{passive:true}));r.addEventListener('mouseleave',()=>{r._hold=Date.now()+1500})});
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+railT=setInterval(()=>{if(document.hidden||!rails[0]||!document.body.contains(rails[0])){clearInterval(railT);return}rails.forEach(r=>{if(r._hold>Date.now())return;const b=r.getBoundingClientRect();if(b.bottom<0||b.top>innerHeight)return;railStep(r,1)})},3500)}
+function railStep(r,d){const c=r.firstElementChild;if(!c)return;const w=c.getBoundingClientRect().width+parseFloat(getComputedStyle(r).columnGap||18);const max=r.scrollWidth-r.clientWidth-4;
+if(d>0&&r.scrollLeft>=max)r.scrollTo({left:0,behavior:'smooth'});else if(d<0&&r.scrollLeft<=4)r.scrollTo({left:max,behavior:'smooth'});else r.scrollBy({left:d*w,behavior:'smooth'})}
 function vList(){const c=S.cat?C(S.cat):null;let list=D.products.filter(p=>!S.cat||inCat(p,S.cat));
 const f=S.f||{sort:'new',max:'',stock:0};if(f.max)list=list.filter(p=>p.price<=+f.max);if(f.stock)list=list.filter(p=>stockOf(p)>0);
 list.sort((a,b)=>f.sort=='lo'?a.price-b.price:f.sort=='hi'?b.price-a.price:b.id-a.id);
@@ -470,7 +487,7 @@ contact:['Contact Us','Phone: 09643221188 · Email: reenlobd@gmail.com · Addres
 function vPage(){const p=pageOf(PAGES[S.page]?S.page:'privacy');return `<div class="wrap sec pagebody" style="max-width:760px"><h1 style="font-weight:900;margin-top:0">${esc(p.title)}</h1>${md(p.body)}</div>`}
 /* ---------- render ---------- */
 function render(){const body={home:vHome,list:vList,product:vProduct,checkout:vCheckout,thanks:vThanks,track:vTrack,page:vPage}[S.view]||vHome;
-$('#app').innerHTML=annBar()+header()+`<main>${body()}</main>`+footer();renderCart();if(S.view=='home')heroAuto()}
+$('#app').innerHTML=annBar()+header()+`<main>${body()}</main>`+footer();renderCart();if(S.view=='home'){heroAuto();railsAuto()}}
 function renderCart(){const b=$('#cbody'),f=$('#cfoot');if(!b)return;cart=cart.filter(c=>P(c.pid));
 if(!cart.length){b.innerHTML=`<div style="text-align:center;padding:40px 0"><div style="width:64px;margin:0 auto;color:#bbb">${I.cart}</div><p style="font-weight:800">Your cart is empty</p><button class="btn p" data-a="all">Start Shopping</button></div>`;f.innerHTML='';return}
 b.innerHTML=cart.map((c,i)=>{const p=P(c.pid);return `<div class="ci"><span class="th">${pic(c.img,p.name,bag(p.t,c.hex))}</span><div><b style="font-size:14.5px">${esc(p.name)}</b><div class="note">${esc(c.v)}</div><div class="pr" style="font-size:14px">${tk(unit(c))}</div><div class="qty" style="margin-top:6px"><button data-a="cq" data-i="${i}" data-d="-1">−</button><span>${c.qty}</span><button data-a="cq" data-i="${i}" data-d="1">+</button></div></div><button class="ib" data-a="crm" data-i="${i}" aria-label="Remove">${I.x}</button></div>`}).join('');
@@ -511,6 +528,7 @@ case 'buy':{const p=P(S.pid),v=selVar(p);S.buyNow={pid:p.id,qty:S.qty,v:v.n,hex:
 case 'checkout':S.buyNow=null;go('checkout');break;
 case 'cq':{const c=cart[+el.dataset.i];const v=P(c.pid).vars.find(x=>x.n==c.v)||varOf(P(c.pid),c.hex);c.qty=Math.max(1,Math.min(Math.min(20,avail(v)||1),c.qty+ +el.dataset.d));saveCart();renderCart();break}
 case 'crm':cart.splice(+el.dataset.i,1);saveCart();renderCart();break;
+case 'rprev':case 'rnext':{const r=el.closest('.rsec').querySelector('.rail');r._hold=Date.now()+8000;railStep(r,a=='rnext'?1:-1);break}
 case 'dot':{const s=$('#slides');s.scrollTo({left:+el.dataset.i*s.clientWidth,behavior:'smooth'});break}
 case 'zone':capture();S.zone=el.dataset.z;if(S.coupon)applyCoupon(S.coupon);else render();break;case 'pay':capture();S.pay=el.dataset.p;render();break;
 case 'coupon':capture();applyCoupon($('#cpn').value.trim().toUpperCase());break;

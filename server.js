@@ -201,7 +201,10 @@ async function api(req, res, url) {
   const m = req.method, p = url.pathname, q = url.searchParams;
   /* ----- public ----- */
   if (p === '/health' || p === '/api/config') return send(res, 200, { ok: true });
-  if (p === '/api/store' && m === 'GET') return send(res, 200, { settings: settingsPublic(), products: all('products').filter(x => x.active && x.pub !== 0).map(productPublic), reviews: all('reviews').filter(r => r.ok).map(({ phone, ...r }) => r) });
+  if (p === '/api/store' && m === 'GET') { const sold = {}; const since = new Date(Date.now() - 90 * 864e5 + 6 * 3600e3).toISOString().slice(0, 10);
+    for (const o of all('orders')) if (o.date >= since && !['Cancelled', 'Returned'].includes(o.status)) for (const i of o.items) sold[i.pid] = (sold[i.pid] || 0) + i.qty;
+    const best = Object.entries(sold).sort((a, b) => b[1] - a[1]).slice(0, 16).map(x => +x[0]);
+    return send(res, 200, { best, settings: settingsPublic(), products: all('products').filter(x => x.active && x.pub !== 0).map(productPublic), reviews: all('reviews').filter(r => r.ok).map(({ phone, ...r }) => r) }); }
   if (p === '/api/orders' && m === 'POST') {
     const b = await body(req); const name = str(b.name, 80), phone = str(b.phone, 11), addr = str(b.addr, 300);
     if (!name || !phoneOk(phone) || addr.length < 6) return send(res, 400, { error: 'Please check your name, phone and address.' });
