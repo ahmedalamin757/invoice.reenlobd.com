@@ -146,25 +146,29 @@ const THX_DEF = {
   rcNote: 'Thank you for shopping with REENLO — Carry Your Confidence.', rcWaves: true, btnDownload: 'Download / Print',
 };
 const LP_RESERVED = ['product', 'category', 'shop', 'checkout', 'track-order', 'order-received', 'privacy-policy', 'refund-and-returns-policy', 'terms-and-conditions', 'contact', 'admin', 'api', 'uploads', 'banners', 'wp-content', 'wp-admin', 'health', 'cart', 'my-account', 'product-category', 'index-html'];
-const LP_DEF = { slug: 'travel-bag', on: true, metaTitle: 'প্রিমিয়াম ট্রাভেল ব্যাগ | REENLO', metaDesc: '২৪ ইঞ্চি প্রিমিয়াম ট্রাভেল ব্যাগ — ফ্রি ডেলিভারি, ১৫ দিনের রিপ্লেসমেন্ট, ক্যাশ অন ডেলিভারি।',
-  badge: 'স্পেশাল অফার', headline: 'প্রিমিয়াম ট্রাভেল ব্যাগ – স্টাইল, স্ট্রেংথ আর কমফোর্ট একসাথে', sub: '২৪ ইঞ্চি ট্রাভেল ব্যাগ — প্রয়োজনে বাড়িয়ে ২৮ ইঞ্চি', oldPrice: 1650, priceLabel: 'অফার মূল্য',
-  offers: 'ডেলিভারি চার্জ সম্পূর্ণ ফ্রি\n১৫ দিনের রিপ্লেসমেন্ট গ্যারান্টি\nসারা বাংলাদেশে দ্রুত ডেলিভারি\nপণ্য হাতে পেয়ে মূল্য পরিশোধ',
-  gallery: ['https://reenlo.com/wp-content/uploads/2026/01/524146702_122143871120794310_6947335581734909191_n-1.jpg', 'https://reenlo.com/wp-content/uploads/2025/12/MAROON-1.webp', 'https://reenlo.com/wp-content/uploads/2025/12/MAROON2.webp', 'https://reenlo.com/wp-content/uploads/2025/12/MAROON3.webp'],
+const LP_DEF = { slug: 'travel-bag', on: true, style: 'classic', metaTitle: 'প্রিমিয়াম ট্রাভেল ব্যাগ | REENLO', metaDesc: '২৪ ইঞ্চি প্রিমিয়াম ট্রাভেল ব্যাগ — ডেলিভারি চার্জ ফ্রি, ১৫ দিনের রিপ্লেসমেন্ট, ডেলিভারির সময় পেমেন্ট।',
+  logoImg: 'https://reenlo.com/wp-content/uploads/2025/12/f564d362-1e07-4f3e-b4d4-f442079156c5-removebg-preview.png',
+  badge: '', headline: '"*প্রিমিয়াম* ট্রাভেল ব্যাগ – স্টাইল, স্ট্রেংথ আর *কমফোর্ট একসাথে"*', sub: '',
+  heroImg: 'https://reenlo.com/wp-content/uploads/2026/01/524146702_122143871120794310_6947335581734909191_n-1.jpg',
+  oldLabel: '২৪ ইঞ্চি ট্রাভেল ব্যাগ এর আগের মূল্য', oldPrice: 1650, offerLabel: 'বর্তমান অফার মূল্য', priceLabel: '',
+  offers: 'ডেলিভারি চার্জ সম্পূর্ন ফ্রী!!\n🔄 15দিনের রিপ্লেসমেন্ট\n🚚 সারা বাংলাদেশে দ্রুত ডেলিভারি\n💵 ডেলিভারির সময় পেমেন্ট সুবিধা',
+  gallery: ['https://reenlo.com/wp-content/uploads/2025/12/MAROON-1.webp', 'https://reenlo.com/wp-content/uploads/2025/12/MAROON2.webp', 'https://reenlo.com/wp-content/uploads/2025/12/MAROON3.webp'],
   cta: 'এখনি অর্ডার করুন',
-  banners: ['https://reenlo.com/wp-content/uploads/2025/12/Product-Banner-Design-01-scaled-1.webp', 'https://reenlo.com/wp-content/uploads/2025/12/Product-Banner-Design-05-scaled-1.webp', 'https://reenlo.com/wp-content/uploads/2025/12/Product-Banner-Design-04-scaled-1.webp', 'https://reenlo.com/wp-content/uploads/2025/12/Product-Banner-Design-02-scaled-1.webp', 'https://reenlo.com/wp-content/uploads/2025/12/Product-Banner-Design-07-1-scaled-1.webp', 'https://reenlo.com/wp-content/uploads/2025/12/Photoroom-20250511_022802.webp', 'https://reenlo.com/wp-content/uploads/2025/04/Gemini_Generated_Image_83c2c983c2c983c2.png', 'https://reenlo.com/wp-content/uploads/2025/04/Gemini_Generated_Image_r46iror46iror46i-1-1.png'],
-  ctaEvery: 1, featTitle: 'আমাদের ট্রাভেল ব্যাগ এর বৈশিষ্ট্য',
-  features: 'বড় ধারণক্ষমতা | অনেক জিনিস সহজেই এঁটে যায়, লম্বা ভ্রমণেও জায়গার অভাব হয় না।\nবহন করা সহজ | ভ্রমণ কিংবা প্রতিদিনের ব্যবহারে আরামদায়ক।\nমজবুত ও টেকসই | বছরের পর বছর ব্যবহারের জন্য তৈরি।\nস্মার্ট সাইজ ডিজাইন | বন্ধ অবস্থায় ২৪ ইঞ্চি, ভাঁজ খুললে প্রায় ২৮ ইঞ্চি।\nঅ্যাডজাস্টেবল সাইজ | প্রয়োজন অনুযায়ী ছোট বা বড় করা যায়।\nওয়াটার-রেজিস্ট্যান্ট ম্যাটেরিয়াল | হালকা পানি বা বৃষ্টি থেকে ভেতরের জিনিস সুরক্ষিত রাখে।',
-  whyTitle: 'কেন আমাদের থেকে কিনবেন?', why: '১৫ দিনের রিপ্লেসমেন্ট গ্যারান্টি\n১ বছরের সার্ভিসিং ওয়ারেন্টি\nডেলিভারি ম্যানের সামনে পণ্য দেখে তারপর মূল্য পরিশোধ\nপছন্দ না হলে শুধু ডেলিভারি চার্জ দিয়ে ফেরত দেওয়ার সুযোগ\nপণ্যে সমস্যা থাকলে ফ্রি এক্সচেঞ্জ\n২৪/৭ কাস্টমার কেয়ার',
-  cta2: 'অর্ডার করতে চাই', formTitle: 'অর্ডার করতে নিচের ফর্মটি পূরণ করুন', formSub: 'আপনার পছন্দের কালার ও পরিমাণ বেছে নিন',
-  pids: [201, 202, 203], defPid: 202, nameLabel: 'আপনার নাম', phoneLabel: 'মোবাইল নম্বর', addrLabel: 'সম্পূর্ণ ঠিকানা (এলাকা, থানা, জেলা)',
-  payNote: 'ক্যাশ অন ডেলিভারি — ব্যাগ হাতে পেয়ে মূল্য পরিশোধ করুন', btn: 'অর্ডার কনফার্ম করুন', confirmNote: 'উপরের বাটনে ক্লিক করলে আপনার অর্ডারটি সাথে সাথে কনফার্ম হয়ে যাবে',
-  agree: 'আমি রিফান্ড ও রিটার্ন পলিসি পড়েছি এবং সম্মত', showPolicy: true, policyTitle: 'রিফান্ড, রিটার্ন ও রিপ্লেসমেন্ট পলিসি', helpTitle: 'অর্ডার করতে সমস্যা হচ্ছে?', helpPhone: '01893907333' };
+  banners: ['https://reenlo.com/wp-content/uploads/2025/12/Product-Banner-Design-01-scaled-1.webp', 'https://reenlo.com/wp-content/uploads/2025/12/Product-Banner-Design-05-scaled-1.webp', 'https://reenlo.com/wp-content/uploads/2025/12/Product-Banner-Design-04-scaled-1.webp', 'https://reenlo.com/wp-content/uploads/2025/12/Product-Banner-Design-02-scaled-1.webp', 'https://reenlo.com/wp-content/uploads/2025/12/Product-Banner-Design-07-1-scaled-1.webp', 'https://reenlo.com/wp-content/uploads/2025/12/Photoroom-20250511_022802.webp'],
+  ctaEvery: 3, featTitle: 'আমাদের ট্রাভেল ব্যাগ এর বৈশিষ্ট্য',
+  features: 'বড় ক্যাপাসিটি | অনেক জিনিস সহজেই রাখা যায়।\nসহজে বহনযোগ্য | ভ্রমণ বা দৈনন্দিন ব্যবহারের জন্য আরামদায়ক।\nটেকসই ও মজবুত | দীর্ঘদিন নিশ্চিন্তে ব্যবহার করা যাবে।\nস্মার্ট সাইজ ডিজাইন | ব্যাগের সাইজ ২৪ ইঞ্চি, ফোল্ডিং ওপেন করলে ২৮ ইঞ্চি হয়ে যায়।\nএডজাস্টেবল সাইজ | প্রয়োজন অনুযায়ী ছোট বা বড় করে ব্যবহার করা যায়।\nওয়াটার রেসিস্টেন্ট ম্যাটেরিয়াল | হালকা পানি বা বৃষ্টিতে জিনিস নিরাপদ থাকবে।',
+  whyTitle: 'কেন কিনবেন আমাদের কাছে থেকে?', why: '', cta2: 'অর্ডার করতে চাই',
+  formTitle: 'নিচের ফর্মটি পূরণ করে অর্ডার করুন', formSub: '',
+  pids: [201, 202, 203], defPid: 202, nameLabel: 'আপনার নাম লিখুন', phoneLabel: 'আপনার মোবাইল নাম্বার', addrLabel: 'আপনার ঠিকানা এলাকা,থানা,জেলা লিখুন',
+  payNote: 'ক্যাশ অন ডেলিভারি — ব্যাগ হাতে পেয়ে মূল্য পরিশোধ করুন', btn: 'Place Order', confirmNote: 'উপরের বাটনে ক্লিক করলে আপনার অর্ডারটি সাথে সাথে কনফার্ম হয়ে যাবে !',
+  agree: 'I have read and agree to the website Refund & Returns Policy', showPolicy: false, policyTitle: 'রিফান্ড, রিটার্ন ও রিপ্লেসমেন্ট পলিসি', helpTitle: 'Order Cannot Be Placed', helpPhone: '01893907333' };
 const lpClean = (b, old) => { const o = { ...LP_DEF, ...(old || {}) }; for (const k of Object.keys(LP_DEF)) { if (!(k in b)) continue; const d = LP_DEF[k];
     if (typeof d === 'boolean') o[k] = !!b[k]; else if (typeof d === 'number') o[k] = Math.max(0, Math.round(num(b[k])) || 0);
     else if (Array.isArray(d)) o[k] = (Array.isArray(b[k]) ? b[k] : String(b[k] || '').split('\n')).map(x => k === 'pids' ? Math.round(num(x)) : str(x, 400)).filter(x => k === 'pids' ? x > 0 : /^(\/uploads\/|\/banners\/|https:\/\/)[^\s"'<>]+$/.test(x)).slice(0, 30);
+    else if (k === 'heroImg' || k === 'logoImg') { const v = str(b[k], 400); o[k] = /^(\/uploads\/|\/banners\/|https:\/\/)[^\s"'<>]+$/.test(v) ? v : ''; }
     else o[k] = str(b[k], k === 'features' || k === 'why' || k === 'offers' ? 3000 : 600); }
-  o.slug = slugify(o.slug).slice(0, 60); return o; };
-const landings = () => { let L = kget('landings', null); if (!L) { L = [LP_DEF]; kset('landings', L); } return L.map(x => ({ ...LP_DEF, ...x })); };
+  o.style = o.style === 'modern' ? 'modern' : 'classic'; o.slug = slugify(o.slug).slice(0, 60); return o; };
+const landings = () => { let L = kget('landings', null); if (!L) { L = [LP_DEF]; kset('landings', L); } if (!kget('lp_cf_v1', 0)) { kset('lp_cf_v1', 1); L = [LP_DEF, ...L.filter(x => x.slug !== LP_DEF.slug)]; kset('landings', L); } return L.map(x => ({ ...LP_DEF, ...x })); };
 const landingBy = slug => landings().find(x => x.slug === slug && x.on);
 const thxClean = (b, old) => { const o = { ...THX_DEF, ...(old || {}) }; for (const k of Object.keys(THX_DEF)) { if (!(k in b)) continue; const d = THX_DEF[k];
   if (typeof d === 'boolean') o[k] = !!b[k]; else if (typeof d === 'number') o[k] = Math.max(0, Math.min(12, Math.round(num(b[k])) || 0)); else o[k] = str(b[k], k === 'steps' ? 300 : 400); }
@@ -480,7 +484,7 @@ function pageMeta(p, req) {
   let title = 'REENLO — Carry Your Confidence', desc = 'Premium bags and lifestyle accessories from REENLO. Cash on delivery all over Bangladesh, 15-day replacement guarantee.', img = '';
   const pu = p.match(/^\/product\/([a-z0-9-]+)\/?$/); const m = p.match(/^\/product\/.*?(\d+)\/?$/); const prod = (pu && all('products').find(x => x.active && x.url === pu[1])) || (m && get('products', m[1]));
   const lpx = (p.match(/^\/([a-z0-9-]+)\/?$/) || [])[1]; const lp = lpx && !LP_RESERVED.includes(lpx) && landingBy(lpx);
-  if (lp) { title = lp.metaTitle || title; desc = lp.metaDesc || desc; img = (lp.gallery || [])[0] || ''; }
+  if (lp) { title = lp.metaTitle || title; desc = lp.metaDesc || desc; img = lp.heroImg || (lp.gallery || [])[0] || ''; }
   else if (prod && prod.active) { title = prod.name + ' | REENLO'; desc = '৳' + prod.price + ' · ' + String(prod.desc || desc).replace(/\s+/g, ' ').slice(0, 160); img = ((prod.vars.find(v => v.imgs && v.imgs.length) || {}).imgs || [])[0] || ''; }
   else { const c = p.match(/^\/category\/([\w-]+)/); const cat = c && (kget('cats', []) || []).find(x => x.id === c[1]); if (cat) title = cat.name + ' | REENLO'; }
   const u = originOf(req) + p;
@@ -511,7 +515,7 @@ function oldLink(pathname) { // returns a new path for an old WooCommerce/WordPr
   return null; }
 const imgRefs = () => { const urls = new Set(); const add = v => { if (typeof v === 'string' && /^https?:\/\//i.test(v) && /\.(jpe?g|png|webp)(\?.*)?$/i.test(v)) urls.add(v); };
   for (const x of all('products')) { add(x.img); (x.gallery || []).forEach(add); (x.vars || []).forEach(v => (v.imgs || []).forEach(add)); (x.colors || []).forEach(c => add(c.img)); }
-  for (const h of kget('hero', []) || []) { add(h.img); add(h.imgM); } for (const c of kget('cats', []) || []) add(c.img); add((kget('footer', {}) || {}).logo); for (const l of landings()) { (l.gallery || []).forEach(add); (l.banners || []).forEach(add); } return [...urls]; };
+  for (const h of kget('hero', []) || []) { add(h.img); add(h.imgM); } for (const c of kget('cats', []) || []) add(c.img); add((kget('footer', {}) || {}).logo); for (const l of landings()) { (l.gallery || []).forEach(add); (l.banners || []).forEach(add); add(l.heroImg); add(l.logoImg); } return [...urls]; };
 let imgJob = null;
 async function moveImages() {
   const urls = imgRefs(); const map = kget('imgmap', {}) || {}; imgJob = { state: 'running', total: urls.length, done: 0, ok: 0, fail: [] };
@@ -528,7 +532,7 @@ async function moveImages() {
   for (const x of all('products')) { const before = JSON.stringify(x); x.img = sw(x.img); x.gallery = (x.gallery || []).map(sw); (x.vars || []).forEach(v => { v.imgs = (v.imgs || []).map(sw); }); (x.colors || []).forEach(c => { c.img = sw(c.img); }); if (JSON.stringify(x) !== before) put('products', x); }
   kset('hero', (kget('hero', []) || []).map(h => ({ ...h, img: sw(h.img), ...(h.imgM ? { imgM: sw(h.imgM) } : {}) }))); kset('cats', (kget('cats', []) || []).map(c => ({ ...c, img: sw(c.img) })));
   const f = kget('footer', {}) || {}; if (f.logo) kset('footer', { ...f, logo: sw(f.logo) });
-  kset('landings', landings().map(l => ({ ...l, gallery: (l.gallery || []).map(sw), banners: (l.banners || []).map(sw) })));
+  kset('landings', landings().map(l => ({ ...l, gallery: (l.gallery || []).map(sw), banners: (l.banners || []).map(sw), heroImg: sw(l.heroImg), logoImg: sw(l.logoImg) })));
   imgJob.state = 'done'; imgJob.finished = bdNow(); kset('imgjob_last', imgJob); }
 http.createServer(async (req, res) => {
   for (const [k, v] of Object.entries(SEC)) res.setHeader(k, v);
