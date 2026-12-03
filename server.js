@@ -80,6 +80,13 @@ if (!kget('hero_v2', false)) {
     { h: 'Ready for Every Journey', p: 'REENLO CARGO — 7 smart compartments and a built-in combination lock for office, campus and travel.', b: 'Shop Backpacks', tag: '7 compartments · Built-in lock', bg: '#F5F1EA', t: 'backpack', c: '#111111', cat: 'backpack', pid: 218 }]);
   kset('hero_v2', true);
 }
+/* editable footer and policy pages */
+if (!kget('footer', null)) kset('footer', { logo: '', tagline: 'Carry Your Confidence', about: 'Premium bags and lifestyle accessories, delivered all over Bangladesh.', phone: '09643221188', email: 'reenlobd@gmail.com', addr: '41/37C Chanmia Housing, Mohammadpur, Dhaka', fb: 'https://facebook.com/reenlobd', ig: 'https://instagram.com/reenlo.com.bd', tt: '', copy: 'Copyright @REENLO 2026 – All Rights Reserved | Trade License No.TRAD/DNCC/040312/2025' });
+if (!kget('pages', null)) kset('pages', {
+  privacy: { title: 'Privacy Policy', body: 'We collect only the information needed to process and deliver your order — your name, phone number and address. We never sell your data.\n\nPayment information for online payments is processed securely by SSLCommerz; we do not store card details.\n\nYou can ask us to delete your information at any time by emailing reenlobd@gmail.com.' },
+  refund: { title: 'Refund and Returns Policy', body: 'Every REENLO product comes with a 15-day replacement guarantee.\n\nYou can check the product at your door while the delivery person waits, and return it then if it is not as described.\n\nFor replacements within 15 days, call 09643221188 or email reenlobd@gmail.com with your order number. The product must be unused and in its original packaging.' },
+  terms: { title: 'Terms & Conditions', body: 'By placing an order on reenlobd.com you agree to provide accurate delivery information.\n\nPrices and availability may change without notice. Delivery charges for Inside Dhaka and Outside Dhaka are shown at checkout.\n\nREENLO reserves the right to cancel orders that appear fraudulent.' },
+  contact: { title: 'Contact Us', body: 'Phone: 09643221188\nEmail: reenlobd@gmail.com\nAddress: 41/37C Chanmia Housing, Mohammadpur, Dhaka\n\nWe also reply on Facebook (/reenlobd) and Instagram.' } });
 /* hero v3: the owner's own designed cover images (Dec 2026) */
 if (!kget('hero_v3', false)) {
   kset('hero', [
@@ -116,7 +123,7 @@ const tries = new Map();
 function limited(ip, max = 10) { const now = Date.now(), t = (tries.get(ip) || []).filter(x => now - x < 15 * 60e3); t.push(now); tries.set(ip, t); if (tries.size > 5000) tries.clear(); return t.length > max; }
 
 /* ---------- order math ---------- */
-const settingsPublic = () => ({ ann: kget('ann'), ship: kget('ship'), trust: kget('trust'), hero: kget('hero'), cats: kget('cats'), pay: { cod: kget('pay').cod, ssl: kget('pay').ssl && !!kget('ssl').store_id } });
+const settingsPublic = () => ({ footer: kget('footer', {}), pages: kget('pages', {}), ann: kget('ann'), ship: kget('ship'), trust: kget('trust'), hero: kget('hero'), cats: kget('cats'), pay: { cod: kget('pay').cod, ssl: kget('pay').ssl && !!kget('ssl').store_id } });
 const productPublic = p => { const { cost, ...rest } = p; return rest; };
 const orderTotal = o => o.items.reduce((a, c) => a + c.price * c.qty, 0) + o.ship - (o.disc || 0);
 function priceItems(items) {
@@ -327,7 +334,11 @@ async function api(req, res, url) {
     if (b.ann) kset('ann', { show: b.ann.show ? 1 : 0, items: (b.ann.items || []).map(x => str(x, 80)).filter(Boolean).slice(0, 12), speed: Math.max(5, Math.min(90, num(b.ann.speed) || 25)), bg: str(b.ann.bg, 9), fg: str(b.ann.fg, 9), pause: b.ann.pause ? 1 : 0 });
     if (b.trust) kset('trust', b.trust.map(x => str(x, 140)).filter(Boolean).slice(0, 8));
     if (b.hero) kset('hero', b.hero.slice(0, 8).map(h => ({ img: /^(\/uploads\/|\/banners\/|https:\/\/)[^\s"'<>]+$/.test(str(h.img, 300)) ? str(h.img, 300) : '', h: str(h.h, 80), p: str(h.p, 200), b: str(h.b, 30), tag: str(h.tag, 60), bg: str(h.bg, 9) || '#A60002', t: str(h.t, 10) || 'backpack', c: str(h.c, 9) || '#111111', cat: str(h.cat, 30), pid: Math.max(0, Math.round(num(h.pid))) })));
-    if (b.cats) kset('cats', b.cats.slice(0, 20).map(c => ({ id: str(c.id, 30).toLowerCase().replace(/[^a-z0-9-]/g, '-'), name: str(c.name, 40), hero: c.hero ? 1 : 0, c: str(c.c, 9) || '#333333' })));
+    const imgOk = v => /^(\/uploads\/|\/banners\/|https:\/\/)[^\s"'<>]+$/.test(str(v, 300)) ? str(v, 300) : '';
+    const linkOk = v => /^https:\/\/[^\s"'<>]+$/.test(str(v, 300)) ? str(v, 300) : '';
+    if (b.cats) kset('cats', b.cats.slice(0, 20).map(c => ({ id: str(c.id, 30).toLowerCase().replace(/[^a-z0-9-]/g, '-'), name: str(c.name, 40), hero: c.hero ? 1 : 0, c: str(c.c, 9) || '#333333', img: imgOk(c.img) })));
+    if (b.footer) { const f = b.footer; kset('footer', { logo: imgOk(f.logo), tagline: str(f.tagline, 80), about: str(f.about, 400), phone: str(f.phone, 40), email: str(f.email, 120), addr: str(f.addr, 200), fb: linkOk(f.fb), ig: linkOk(f.ig), tt: linkOk(f.tt), copy: str(f.copy, 300) }); }
+    if (b.pages) { const cur = kget('pages', {}); for (const k of ['privacy', 'refund', 'terms', 'contact']) if (b.pages[k]) cur[k] = { title: str(b.pages[k].title, 80) || (cur[k] || {}).title || k, body: str(b.pages[k].body, 20000) }; kset('pages', cur); }
     logAct(who, 'Updated website content'); return send(res, 200, { ok: 1 }); }
   if (parts[0] === 'settings') { if (u.role !== 'admin') return send(res, 403, { error: 'Only the admin can change settings.' });
     if (b.ship) kset('ship', { in: num(b.ship.in), out: num(b.ship.out), free: num(b.ship.free) });

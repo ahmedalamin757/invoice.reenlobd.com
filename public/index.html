@@ -232,6 +232,7 @@ footer a:hover,footer .fl:hover{color:#fff}
 .ci .th,.sri .th{overflow:hidden;font-size:0}.ci .th img,.sri .th img{width:100%;height:100%;object-fit:cover}
 .cat .cim{display:block;position:relative;aspect-ratio:1;border-radius:16px;overflow:hidden}.cat .cim img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:.3s}.cat:hover .cim img{transform:scale(1.06)}.cat .cim svg{width:78%}
 .desc{white-space:pre-line}
+.pagebody p,.pagebody li{font-size:16.5px;line-height:1.7}.pagebody h3{font-size:20px;margin:26px 0 6px}.pagebody ul{padding-left:20px}
 .slide{position:relative;overflow:hidden}
 .slide .txt{position:relative;z-index:2}
 .slide.lt{color:var(--ink)}.slide.lt .btn.p{border-color:var(--red)}
@@ -323,7 +324,7 @@ if((m=path.match(/^\/product\/.*?(\d+)$/))&&P(+m[1]))return {view:'product',pid:
 if((m=path.match(/^\/category\/([\w-]+)$/))&&C(m[1]))return {view:'list',cat:m[1],f:null};
 if(path=='/shop')return {view:'list',cat:null,f:null};if(path=='/checkout')return {view:'checkout'};if(path=='/track-order')return {view:'track',tr:null};
 const pg=Object.keys(PAGE_PATH).find(k=>'/'+PAGE_PATH[k]==path);if(pg)return {view:'page',page:pg};return {view:'home'}}
-function setTitle(){const p=S.view=='product'&&P(S.pid);document.title=p?p.name+' | REENLO':S.view=='list'?(S.cat?(C(S.cat)?.name||'Shop'):'All Products')+' | REENLO':S.view=='checkout'?'Checkout | REENLO':S.view=='track'?'Track Order | REENLO':S.view=='page'?((PAGES[S.page]||[])[0]||'REENLO')+' | REENLO':'REENLO — Carry Your Confidence'}
+function setTitle(){const p=S.view=='product'&&P(S.pid);document.title=p?p.name+' | REENLO':S.view=='list'?(S.cat?(C(S.cat)?.name||'Shop'):'All Products')+' | REENLO':S.view=='checkout'?'Checkout | REENLO':S.view=='track'?'Track Order | REENLO':S.view=='page'?(pageOf(S.page).title||'REENLO')+' | REENLO':'REENLO — Carry Your Confidence'}
 function go(v,o,noPush){Object.assign(S,{view:v},o||{});closeAll();render();if(!noPush){const u=pathOf();if(u!==location.pathname)history.pushState(null,'',u)}setTitle();window.scrollTo(0,0)}
 window.addEventListener('popstate',()=>{const st=fromPath(location.pathname);if(st.view=='checkout'&&!lines().length)st.view='home';go(st.view,st,true)});
 /* ---------- storefront pieces ---------- */
@@ -337,7 +338,7 @@ function header(){const n=cart.reduce((a,c)=>a+c.qty,0);const cats=D.settings.ca
 <div class="ov" id="ov" data-a="close"></div>
 <aside class="dr l" id="mdr"><div class="drh"><img src="${LR}" alt="REENLO" style="height:18px"><button class="ib" data-a="close" aria-label="Close">${I.x}</button></div><div class="drb">
 <div class="note" style="font-weight:800;margin:4px 0 8px">Shop by category</div>
-${cats.map(c=>`<div class="mcat" data-a="cat" data-id="${esc(c.id)}"><span class="th">${bag(catType(c.id),c.c)}</span><span>${esc(c.name)}<br><small class="note">${D.products.filter(p=>p.cat==c.id).length} products</small></span></div>`).join('')}
+${cats.map(c=>`<div class="mcat" data-a="cat" data-id="${esc(c.id)}"><span class="th" style="overflow:hidden;font-size:0">${c.img?`<img src="${esc(c.img)}" alt="" style="width:100%;height:100%;object-fit:cover">`:bag(catType(c.id),c.c)}</span><span>${esc(c.name)}<br><small class="note">${D.products.filter(p=>p.cat==c.id).length} products</small></span></div>`).join('')}
 <hr style="border:0;border-top:1px solid var(--gray);margin:12px 0">
 <span class="mlink" data-a="all">All Products</span><span class="mlink" data-a="track">Track Order</span><span class="mlink" data-a="page" data-id="contact">Contact Us</span></div></aside>
 <aside class="dr r" id="cdr"><div class="drh">Your Cart<button class="ib" data-a="close" aria-label="Close">${I.x}</button></div><div class="drb" id="cbody"></div><div class="drf" id="cfoot"></div></aside>
@@ -345,11 +346,17 @@ ${cats.map(c=>`<div class="mcat" data-a="cat" data-id="${esc(c.id)}"><span class
 function card(p){const r=rating(p.id),off=p.cmp>p.price?Math.round((1-p.price/p.cmp)*100):0,st=stockOf(p);
 return `<div class="pc" data-a="prod" data-id="${p.id}"><div class="im">${pic(imgOf(p),p.name,bag(p.t,colors(p)[0]))}${off?`<span class="off">-${off}%</span>`:''}${st<=0?'<span class="so2">Sold out</span>':st<=5&&p.vars.every(v=>v.stock!=null)?'<span class="so2" style="background:#e8a500;color:#111">Low stock</span>':''}${st>0?`<button class="qa" data-a="quick" data-id="${p.id}" aria-label="Add to cart">${I.plus}</button>`:''}</div>
 <h3>${esc(p.name)}</h3>${r.n?stars(r.a,r.n):''}<div class="pr">${tk(p.price)}${p.cmp>p.price?`<s>${tk(p.cmp)}</s>`:''}</div></div>`}
-function footer(){return `<footer><div class="wrap fg"><div><img src="${LW}" alt="REENLO" style="height:22px"><p style="margin:12px 0 0;color:#fff;font-weight:800">Carry Your Confidence</p><p class="note" style="color:#a8a8a8;max-width:34ch">Premium bags and lifestyle accessories, delivered all over Bangladesh.</p>
-<div class="soc"><a href="https://facebook.com/reenlobd" target="_blank" rel="noopener" aria-label="Facebook">${I.fb}</a><a href="https://instagram.com/reenlo.com.bd" target="_blank" rel="noopener" aria-label="Instagram">${I.ig}</a><a href="https://tiktok.com" target="_blank" rel="noopener" aria-label="TikTok">${I.tt}</a></div></div>
-<div><h4>Contact</h4><a href="tel:09643221188">09643221188</a><a href="mailto:reenlobd@gmail.com">reenlobd@gmail.com</a><span class="fl">41/37C Chanmia Housing, Mohammadpur, Dhaka</span></div>
-<div><h4>Information</h4><span class="fl" data-a="page" data-id="privacy">Privacy Policy</span><span class="fl" data-a="page" data-id="refund">Refund and Returns Policy</span><span class="fl" data-a="page" data-id="terms">Terms &amp; Conditions</span><span class="fl" data-a="track">Track Order</span></div></div>
-<div class="copy">Copyright @REENLO 2026 – All Rights Reserved | Trade License No.TRAD/DNCC/040312/2025</div></footer>`}
+function footer(){const F=D.settings.footer||{};const tel=String(F.phone||'').replace(/[^\d+]/g,'');
+const soc=[[F.fb,'Facebook',I.fb],[F.ig,'Instagram',I.ig],[F.tt,'TikTok',I.tt]].filter(x=>x[0]);
+return `<footer><div class="wrap fg"><div><img src="${esc(F.logo||LW)}" alt="REENLO" style="height:22px;max-width:200px;object-fit:contain;object-position:left">${F.tagline?`<p style="margin:12px 0 0;color:#fff;font-weight:800">${esc(F.tagline)}</p>`:''}${F.about?`<p class="note" style="color:#a8a8a8;max-width:34ch">${esc(F.about)}</p>`:''}
+${soc.length?`<div class="soc">${soc.map(x=>`<a href="${esc(x[0])}" target="_blank" rel="noopener" aria-label="${x[1]}">${x[2]}</a>`).join('')}</div>`:''}</div>
+<div><h4>Contact</h4>${F.phone?`<a href="tel:${esc(tel)}">${esc(F.phone)}</a>`:''}${F.email?`<a href="mailto:${esc(F.email)}">${esc(F.email)}</a>`:''}${F.addr?`<span class="fl">${esc(F.addr)}</span>`:''}</div>
+<div><h4>Information</h4>${['privacy','refund','terms'].map(k=>`<span class="fl" data-a="page" data-id="${k}">${esc(pageOf(k).title)}</span>`).join('')}<span class="fl" data-a="track">Track Order</span><span class="fl" data-a="page" data-id="contact">${esc(pageOf('contact').title)}</span></div></div>
+${F.copy?`<div class="copy">${esc(F.copy)}</div>`:''}</footer>`}
+const pageOf=k=>((D.settings.pages||{})[k])||{title:(PAGES[k]||[])[0]||'',body:(PAGES[k]||[])[1]||''};
+function md(t){const out=[];let list=null;const flush=()=>{if(list){out.push('<ul>'+list.join('')+'</ul>');list=null}};
+String(t||'').split(/\n{2,}/).forEach(block=>{const lines=block.split('\n');let para=[];const fp=()=>{if(para.length){out.push('<p>'+para.join('<br>')+'</p>');para=[]}};
+lines.forEach(l=>{const x=l.trim();if(!x)return;if(/^#{1,3}\s/.test(x)){fp();flush();out.push('<h3>'+esc(x.replace(/^#+\s*/,''))+'</h3>')}else if(/^[-•*]\s/.test(x)){fp();(list=list||[]).push('<li>'+esc(x.replace(/^[-•*]\s*/,''))+'</li>')}else{flush();para.push(esc(x))}});fp();flush()});return out.join('')}
 function trustBand(){const t=[[I.cod,'Cash on Delivery'],[I.swap,'15-Day Replacement'],[I.truck,'All Over Bangladesh'],[I.bolt,'Fast Delivery']];return `<div class="trustband"><div class="wrap tb">${t.map(x=>`<div>${x[0]}${x[1]}</div>`).join('')}</div></div>`}
 /* ---------- views ---------- */
 function vHome(){const h=D.settings.hero;const feat=D.products.filter(p=>p.feat);
@@ -359,7 +366,7 @@ if(s.img)return `<div class="slide imgs" ${act} role="link" aria-label="${esc(s.
 return `<div class="slide${lt?' lt':''}" style="background:${esc(s.bg)}"><div class="txt">${s.tag?`<span class="htag">${esc(s.tag)}</span>`:''}<h1>${esc(s.h)}</h1><p>${esc(s.p)}</p><div class="hcta"><button class="btn ${s.bg.toUpperCase()=='#A60002'?'k':'p'}" ${act}>${esc(s.b)} →</button>${p?`<span class="hprice">${p.cmp>p.price?`<s>${tk(p.cmp)}</s> `:''}<b>${tk(p.price)}</b></span>`:''}</div></div>
 <div class="art">${img?`<div class="hcard" ${p?`data-a="prod" data-id="${p.id}"`:''}><img src="${esc(img)}" alt="${esc(p.name)}" ${i?'loading="lazy"':'fetchpriority="high"'}><span class="hname">${esc(p.name)}</span></div><span class="ring r1"></span><span class="ring r2"></span>`:bag(s.t,s.c,1)}</div></div>`}).join('')}</div>
 <div class="dots">${h.map((s,i)=>`<button data-a="dot" data-i="${i}" class="${i?'':'on'}" aria-label="Slide ${i+1}"></button>`).join('')}</div></section>
-<section class="sec"><div class="wrap"><div class="sh"><h2>Shop by Category</h2></div><div class="cats">${D.settings.cats.filter(c=>c.hero).map(c=>`<button class="cat" data-a="cat" data-id="${esc(c.id)}"><span class="cim">${(()=>{const p=D.products.find(x=>x.cat==c.id&&imgOf(x));return pic(p&&imgOf(p),c.name,bag(catType(c.id),c.c))})()}</span><b>${esc(c.name)}</b><small>${D.products.filter(p=>p.cat==c.id).length} styles</small></button>`).join('')}</div></div></section>
+<section class="sec"><div class="wrap"><div class="sh"><h2>Shop by Category</h2></div><div class="cats">${D.settings.cats.filter(c=>c.hero).map(c=>`<button class="cat" data-a="cat" data-id="${esc(c.id)}"><span class="cim">${(()=>{const p=D.products.find(x=>x.cat==c.id&&imgOf(x));return pic(c.img||(p&&imgOf(p)),c.name,bag(catType(c.id),c.c))})()}</span><b>${esc(c.name)}</b><small>${D.products.filter(p=>p.cat==c.id).length} styles</small></button>`).join('')}</div></div></section>
 ${trustBand()}
 ${feat.length?`<section class="sec"><div class="wrap"><div class="sh"><h2>Best Sellers</h2><a data-a="all">View all →</a></div><div class="grid">${feat.map(card).join('')}</div></div></section>`:''}
 <section class="sec" style="padding-top:0"><div class="wrap"><div class="sh"><h2>New Arrivals</h2><a data-a="all">View all →</a></div><div class="grid">${D.products.slice().reverse().map(card).join('')}</div></div></section>`}
@@ -427,7 +434,7 @@ const PAGES={privacy:['Privacy Policy','We collect only the information needed t
 refund:['Refund and Returns Policy','Every REENLO product comes with a 15-day replacement guarantee. You can check the product at your door while the delivery person waits, and return it then if it is not as described. For replacements within 15 days, call 09643221188 or email reenlobd@gmail.com with your order number. The product must be unused and in its original packaging.'],
 terms:['Terms & Conditions','By placing an order on reenlobd.com you agree to provide accurate delivery information. Prices and availability may change without notice. Delivery charges for Inside Dhaka and Outside Dhaka are shown at checkout. REENLO reserves the right to cancel orders that appear fraudulent.'],
 contact:['Contact Us','Phone: 09643221188 · Email: reenlobd@gmail.com · Address: 41/37C Chanmia Housing, Mohammadpur, Dhaka. We also reply on Facebook (/reenlobd) and Instagram.']};
-function vPage(){const p=PAGES[S.page]||PAGES.privacy;return `<div class="wrap sec" style="max-width:760px"><h1 style="font-weight:900;margin-top:0">${esc(p[0])}</h1><p style="font-size:17px">${esc(p[1])}</p></div>`}
+function vPage(){const p=pageOf(PAGES[S.page]?S.page:'privacy');return `<div class="wrap sec pagebody" style="max-width:760px"><h1 style="font-weight:900;margin-top:0">${esc(p.title)}</h1>${md(p.body)}</div>`}
 /* ---------- render ---------- */
 function render(){const body={home:vHome,list:vList,product:vProduct,checkout:vCheckout,thanks:vThanks,track:vTrack,page:vPage}[S.view]||vHome;
 $('#app').innerHTML=annBar()+header()+`<main>${body()}</main>`+footer();renderCart();if(S.view=='home')heroAuto()}
