@@ -71,6 +71,15 @@ if (!kget('import_wc_2026_12_v2', false)) {
     kset('import_wc_2026_12', true); kset('import_wc_2026_12_v2', true); console.log('Imported ' + items.length + ' products from catalog-import.json');
   } catch (e) { console.error('Catalog import failed:', e.message); }
 }
+/* hero banners with real product photos (Dec 2026) — only replaces the untouched original slides */
+if (!kget('hero_v2', false)) {
+  const h = kget('hero', []);
+  if (!h.length || (h[0].h === 'Carry Your Confidence' && !h.some(x => x.pid))) kset('hero', [
+    { h: 'Carry Your Confidence', p: 'The AURORA Premium Duffel — 29 litres of space for the gym, weekend trips and everything in between.', b: 'Shop AURORA', tag: '29L · Water-resistant · 6 colours', bg: '#A60002', t: 'gym', c: '#111111', cat: '', pid: 229 },
+    { h: 'Built for the Grind', p: 'VELOX Duffel in premium PU leather, with a separate shoe compartment that keeps your kit clean.', b: 'Order VELOX', tag: 'Separate shoe compartment', bg: '#111111', t: 'gym', c: '#A60002', cat: '', pid: 215 },
+    { h: 'Ready for Every Journey', p: 'REENLO CARGO — 7 smart compartments and a built-in combination lock for office, campus and travel.', b: 'Shop Backpacks', tag: '7 compartments · Built-in lock', bg: '#F5F1EA', t: 'backpack', c: '#111111', cat: 'backpack', pid: 218 }]);
+  kset('hero_v2', true);
+}
 /* setup code for the very first admin account */
 let SETUP_CODE = null;
 if (!db.prepare('SELECT COUNT(*) c FROM users').get().c) {
@@ -304,7 +313,7 @@ async function api(req, res, url) {
   if (parts[0] === 'content') { if (!need('content')) return;
     if (b.ann) kset('ann', { show: b.ann.show ? 1 : 0, items: (b.ann.items || []).map(x => str(x, 80)).filter(Boolean).slice(0, 12), speed: Math.max(5, Math.min(90, num(b.ann.speed) || 25)), bg: str(b.ann.bg, 9), fg: str(b.ann.fg, 9), pause: b.ann.pause ? 1 : 0 });
     if (b.trust) kset('trust', b.trust.map(x => str(x, 140)).filter(Boolean).slice(0, 8));
-    if (b.hero) kset('hero', b.hero.slice(0, 6).map(h => ({ h: str(h.h, 80), p: str(h.p, 200), b: str(h.b, 30), bg: str(h.bg, 9), t: str(h.t, 10), c: str(h.c, 9), cat: str(h.cat, 30) })));
+    if (b.hero) kset('hero', b.hero.slice(0, 6).map(h => ({ h: str(h.h, 80), p: str(h.p, 200), b: str(h.b, 30), tag: str(h.tag, 60), bg: str(h.bg, 9), t: str(h.t, 10), c: str(h.c, 9), cat: str(h.cat, 30), pid: Math.max(0, Math.round(num(h.pid))) })));
     if (b.cats) kset('cats', b.cats.slice(0, 20).map(c => ({ id: str(c.id, 30).toLowerCase().replace(/[^a-z0-9-]/g, '-'), name: str(c.name, 40), hero: c.hero ? 1 : 0, c: str(c.c, 9) || '#333333' })));
     logAct(who, 'Updated website content'); return send(res, 200, { ok: 1 }); }
   if (parts[0] === 'settings') { if (u.role !== 'admin') return send(res, 403, { error: 'Only the admin can change settings.' });

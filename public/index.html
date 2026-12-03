@@ -84,8 +84,8 @@ header.h{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px soli
 .slide .art svg{width:100%;height:auto;max-height:440px;filter:drop-shadow(0 30px 30px rgba(0,0,0,.3))}
 .slide .btn{border-color:#fff}
 .dots{position:absolute;bottom:16px;left:0;right:0;display:flex;justify-content:center;gap:8px}
-.dots button{width:10px;height:10px;border-radius:5px;border:0;background:#ffffff70;padding:0}
-.dots button.on{width:28px;background:#fff}
+.dots button{width:10px;height:10px;border-radius:5px;border:0;background:rgba(128,128,128,.55);padding:0}
+.dots button.on{width:28px;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.25)}
 @media(max-width:700px){.slide{grid-template-columns:1fr;text-align:center;padding-top:34px}.slide .art{order:-1}.slide .art svg{max-height:230px}.slide p{margin-inline:auto}}
 /* sections */
 .sec{padding-block:clamp(36px,5vw,64px)}
@@ -232,6 +232,23 @@ footer a:hover,footer .fl:hover{color:#fff}
 .ci .th,.sri .th{overflow:hidden;font-size:0}.ci .th img,.sri .th img{width:100%;height:100%;object-fit:cover}
 .cat .cim{display:block;position:relative;aspect-ratio:1;border-radius:16px;overflow:hidden}.cat .cim img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:.3s}.cat:hover .cim img{transform:scale(1.06)}.cat .cim svg{width:78%}
 .desc{white-space:pre-line}
+.slide{position:relative;overflow:hidden}
+.slide .txt{position:relative;z-index:2}
+.slide.lt{color:var(--ink)}.slide.lt .btn.p{border-color:var(--red)}
+.htag{display:inline-block;font-size:13px;font-weight:800;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.16);margin-bottom:14px}
+.slide.lt .htag{background:#fff;color:var(--red)}
+.hcta{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.hprice{font-size:15px;opacity:.95;white-space:nowrap}.hprice b{font-size:24px;font-weight:900}.hprice s{opacity:.7}
+.slide .art{position:relative;display:grid;place-items:center;min-height:300px}
+.hcard{position:relative;z-index:2;width:min(400px,86%);aspect-ratio:1;border-radius:28px;overflow:hidden;background:#fff;box-shadow:0 30px 60px rgba(0,0,0,.35);transform:rotate(-3deg);transition:transform .4s;cursor:pointer;font-size:0}
+.slide.lt .hcard{box-shadow:0 30px 60px rgba(17,17,17,.18)}
+.hcard:hover{transform:rotate(0) scale(1.02)}
+.hcard img{width:100%;height:100%;object-fit:cover}
+.hname{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(17,17,17,.78);color:#fff;font-size:13px;font-weight:800;padding:8px 12px;border-radius:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ring{position:absolute;border-radius:50%;border:2px solid currentColor;opacity:.14;z-index:1}
+.ring.r1{width:min(520px,110%);aspect-ratio:1}.ring.r2{width:min(640px,135%);aspect-ratio:1;opacity:.07}
+@media(max-width:700px){.slide .art{min-height:0}.hcard{width:min(260px,70vw);border-radius:22px}.ring.r1{width:330px}.ring.r2{width:420px}.hcta{justify-content:center}.htag{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.hcard{transition:none}}
 .opts{gap:8px}.opt{padding:9px 12px;border-radius:12px;border-width:1.5px;gap:0;min-height:44px}
 .opt b{font-size:14px}.opt span{font-size:12px}.opt strong{font-size:15px}
 .co h2.st{font-size:17px;margin:16px 0 8px}
@@ -334,7 +351,10 @@ function footer(){return `<footer><div class="wrap fg"><div><img src="${LW}" alt
 function trustBand(){const t=[[I.cod,'Cash on Delivery'],[I.swap,'15-Day Replacement'],[I.truck,'All Over Bangladesh'],[I.bolt,'Fast Delivery']];return `<div class="trustband"><div class="wrap tb">${t.map(x=>`<div>${x[0]}${x[1]}</div>`).join('')}</div></div>`}
 /* ---------- views ---------- */
 function vHome(){const h=D.settings.hero;const feat=D.products.filter(p=>p.feat);
-return `<section class="hero"><div class="slides" id="slides">${h.map(s=>`<div class="slide" style="background:${esc(s.bg)}"><div><h1>${esc(s.h)}</h1><p>${esc(s.p)}</p><button class="btn ${s.bg=='#A60002'?'k':'p'}" data-a="${s.cat?'cat':'all'}" data-id="${esc(s.cat||'')}">${esc(s.b)} →</button></div><div class="art">${bag(s.t,s.c,1)}</div></div>`).join('')}</div>
+const light=c=>{const n=parseInt(String(c||'#000').slice(1),16);return ((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000>150};
+return `<section class="hero"><div class="slides" id="slides">${h.map((s,i)=>{const p=s.pid&&P(s.pid);const img=p&&imgOf(p);const lt=light(s.bg);const act=p&&!s.cat?`data-a="prod" data-id="${p.id}"`:`data-a="${s.cat?'cat':'all'}" data-id="${esc(s.cat||'')}"`;
+return `<div class="slide${lt?' lt':''}" style="background:${esc(s.bg)}"><div class="txt">${s.tag?`<span class="htag">${esc(s.tag)}</span>`:''}<h1>${esc(s.h)}</h1><p>${esc(s.p)}</p><div class="hcta"><button class="btn ${s.bg.toUpperCase()=='#A60002'?'k':'p'}" ${act}>${esc(s.b)} →</button>${p?`<span class="hprice">${p.cmp>p.price?`<s>${tk(p.cmp)}</s> `:''}<b>${tk(p.price)}</b></span>`:''}</div></div>
+<div class="art">${img?`<div class="hcard" ${p?`data-a="prod" data-id="${p.id}"`:''}><img src="${esc(img)}" alt="${esc(p.name)}" ${i?'loading="lazy"':'fetchpriority="high"'}><span class="hname">${esc(p.name)}</span></div><span class="ring r1"></span><span class="ring r2"></span>`:bag(s.t,s.c,1)}</div></div>`}).join('')}</div>
 <div class="dots">${h.map((s,i)=>`<button data-a="dot" data-i="${i}" class="${i?'':'on'}" aria-label="Slide ${i+1}"></button>`).join('')}</div></section>
 <section class="sec"><div class="wrap"><div class="sh"><h2>Shop by Category</h2></div><div class="cats">${D.settings.cats.filter(c=>c.hero).map(c=>`<button class="cat" data-a="cat" data-id="${esc(c.id)}"><span class="cim">${(()=>{const p=D.products.find(x=>x.cat==c.id&&imgOf(x));return pic(p&&imgOf(p),c.name,bag(catType(c.id),c.c))})()}</span><b>${esc(c.name)}</b><small>${D.products.filter(p=>p.cat==c.id).length} styles</small></button>`).join('')}</div></div></section>
 ${trustBand()}
