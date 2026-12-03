@@ -229,9 +229,12 @@ footer a:hover,footer .fl:hover{color:#fff}
 .pc .im img{transition:.35s}.pc:hover .im img{transform:scale(1.05)}
 .thumbs{overflow-x:auto;scrollbar-width:none}.thumbs button{flex:none;overflow:hidden}.thumbs img{width:100%;height:100%;object-fit:cover}
 .gal .main{overflow:hidden}
-.ci .th,.sri .th{overflow:hidden}.ci .th img,.sri .th img{width:100%;height:100%;object-fit:cover}
+.ci .th,.sri .th{overflow:hidden;font-size:0}.ci .th img,.sri .th img{width:100%;height:100%;object-fit:cover}
 .cat .cim{display:block;position:relative;aspect-ratio:1;border-radius:16px;overflow:hidden}.cat .cim img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:.3s}.cat:hover .cim img{transform:scale(1.06)}.cat .cim svg{width:78%}
 .desc{white-space:pre-line}
+.opts{gap:8px}.opt{padding:9px 12px;border-radius:12px;border-width:1.5px;gap:0;min-height:44px}
+.opt b{font-size:14px}.opt span{font-size:12px}.opt strong{font-size:15px}
+.co h2.st{font-size:17px;margin:16px 0 8px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -288,7 +291,7 @@ const pic=(src,alt,fallback)=>src?`<img src="${esc(src)}" alt="${esc(alt)}" load
 const varOf=(p,hex)=>p.vars.find(v=>v.hex==hex)||p.vars[0];
 const rating=pid=>{const r=D.reviews.filter(x=>x.pid==pid);return {n:r.length,a:r.length?r.reduce((s,x)=>s+x.r,0)/r.length:0}};
 const stars=(a,n)=>`<span class="stars">${'★'.repeat(Math.round(a))}${'☆'.repeat(5-Math.round(a))}${n!=null?`<em>(${n})</em>`:''}</span>`;
-let S={view:'home',pid:null,cat:null,page:null,img:0,color:null,qty:1,zone:'in',pay:'cod',coupon:null,disc:0,order:null,buyNow:null,busy:false};
+let S={view:'home',pid:null,cat:null,page:null,img:0,color:null,qty:1,zone:'out',pay:'cod',coupon:null,disc:0,order:null,buyNow:null,busy:false};
 try{const u=new URLSearchParams(location.search);const c=u.get('utm_campaign')||u.get('utm_source');if(c)sessionStorage.setItem('reenlo_utm',c)}catch(e){}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600)}
 function modal(h){$('#mbox').innerHTML=h;$('#modal').classList.add('on')}
@@ -326,8 +329,7 @@ return `<div class="pc" data-a="prod" data-id="${p.id}"><div class="im">${pic(im
 function footer(){return `<footer><div class="wrap fg"><div><img src="${LW}" alt="REENLO" style="height:22px"><p style="margin:12px 0 0;color:#fff;font-weight:800">Carry Your Confidence</p><p class="note" style="color:#a8a8a8;max-width:34ch">Premium bags and lifestyle accessories, delivered all over Bangladesh.</p>
 <div class="soc"><a href="https://facebook.com/reenlobd" target="_blank" rel="noopener" aria-label="Facebook">${I.fb}</a><a href="https://instagram.com/reenlo.com.bd" target="_blank" rel="noopener" aria-label="Instagram">${I.ig}</a><a href="https://tiktok.com" target="_blank" rel="noopener" aria-label="TikTok">${I.tt}</a></div></div>
 <div><h4>Contact</h4><a href="tel:09643221188">09643221188</a><a href="mailto:reenlobd@gmail.com">reenlobd@gmail.com</a><span class="fl">41/37C Chanmia Housing, Mohammadpur, Dhaka</span></div>
-<div><h4>Information</h4><span class="fl" data-a="page" data-id="privacy">Privacy Policy</span><span class="fl" data-a="page" data-id="refund">Refund and Returns Policy</span><span class="fl" data-a="page" data-id="terms">Terms &amp; Conditions</span><span class="fl" data-a="track">Track Order</span>
-<div class="pay"><span>COD</span><span>bKash</span><span>Nagad</span><span>VISA</span><span>Mastercard</span><span>SSLCOMMERZ</span></div></div></div>
+<div><h4>Information</h4><span class="fl" data-a="page" data-id="privacy">Privacy Policy</span><span class="fl" data-a="page" data-id="refund">Refund and Returns Policy</span><span class="fl" data-a="page" data-id="terms">Terms &amp; Conditions</span><span class="fl" data-a="track">Track Order</span></div></div>
 <div class="copy">Copyright @REENLO 2026 – All Rights Reserved | Trade License No.TRAD/DNCC/040312/2025</div></footer>`}
 function trustBand(){const t=[[I.cod,'Cash on Delivery'],[I.swap,'15-Day Replacement'],[I.truck,'All Over Bangladesh'],[I.bolt,'Fast Delivery']];return `<div class="trustband"><div class="wrap tb">${t.map(x=>`<div>${x[0]}${x[1]}</div>`).join('')}</div></div>`}
 /* ---------- views ---------- */
