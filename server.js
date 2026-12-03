@@ -221,7 +221,8 @@ async function sslFinish(b) {
 function send(res, code, obj, headers = {}) { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers }); res.end(JSON.stringify(obj)); }
 function body(req, max = 1e6) { return new Promise((ok, no) => { let b = ''; req.on('data', c => { b += c; if (b.length > max) { no(new Error('Too large')); req.destroy(); } }); req.on('end', () => { try { const t = req.headers['content-type'] || ''; ok(!b ? {} : t.includes('json') ? JSON.parse(b) : Object.fromEntries(new URLSearchParams(b))); } catch (e) { no(new Error('Bad request')); } }); }); }
 const ipOf = req => { const xs = String(req.headers['x-forwarded-for'] || '').split(',').map(x => x.trim()).filter(Boolean); return xs.length ? xs[xs.length - 1] : String(req.socket.remoteAddress || ''); };
-const originOf = req => { const h = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase(); return 'https://' + (/^(www\.)?reenlobd\.com$/.test(h) ? h : (process.env.DOMAIN || 'reenlobd.com')); };
+const originOf = req => { const h = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase(); return 'https://' + (HOSTS_OK.includes(h) ? h : (kget('mainDomain', '') || process.env.DOMAIN || 'reenlobd.com')); };
+const HOSTS_OK = ['reenlobd.com', 'www.reenlobd.com', 'reenlo.com', 'www.reenlo.com'];
 const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/admin': 'admin.html', '/admin/': 'admin.html' };
 const SEC = { 'strict-transport-security': 'max-age=31536000', 'permissions-policy': 'camera=(), microphone=(), geolocation=()', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'x-frame-options': 'SAMEORIGIN' };
 
@@ -416,6 +417,11 @@ async function api(req, res, url) {
     if (b.footer) { const f = b.footer; kset('footer', { logo: imgOk(f.logo), tagline: str(f.tagline, 80), about: str(f.about, 400), phone: str(f.phone, 40), email: str(f.email, 120), addr: str(f.addr, 200), fb: linkOk(f.fb), ig: linkOk(f.ig), tt: linkOk(f.tt), copy: str(f.copy, 300) }); }
     if (b.pages) { const cur = kget('pages', {}); for (const k of ['privacy', 'refund', 'terms', 'contact']) if (b.pages[k]) cur[k] = { title: str(b.pages[k].title, 80) || (cur[k] || {}).title || k, body: str(b.pages[k].body, 20000) }; kset('pages', cur); }
     logAct(who, 'Updated website content'); return send(res, 200, { ok: 1 }); }
+  if (parts[0] === 'migrate') { if (u.role !== 'admin') return send(res, 403, { error: 'Only the admin can do this.' });
+    if (parts[1] === 'status') return send(res, 200, { job: imgJob || kget('imgjob_last', null), external: imgRefs().length, main: mainDomain() });
+    if (parts[1] === 'images') { if (imgJob && imgJob.state === 'running') return send(res, 409, { error: 'Already running.' }); moveImages().catch(e => { imgJob = { ...(imgJob || {}), state: 'error', error: e.message }; }); logAct(who, 'Started moving images to this server'); return send(res, 200, { ok: 1 }); }
+    if (parts[1] === 'domain') { const d = String(b.main || ''); if (d && !HOSTS.includes(d)) return send(res, 400, { error: 'Unknown domain.' }); kset('mainDomain', d); logAct(who, 'Main website address set to ' + (d || 'none')); return send(res, 200, { ok: 1 }); }
+    return send(res, 404, { error: 'Not found' }); }
   if (parts[0] === 'settings') { if (u.role !== 'admin') return send(res, 403, { error: 'Only the admin can change settings.' });
     if (b.ship) kset('ship', { in: num(b.ship.in), out: num(b.ship.out), free: num(b.ship.free) });
     if (b.pay) kset('pay', { cod: b.pay.cod ? 1 : 0, ssl: b.pay.ssl ? 1 : 0 });
@@ -451,11 +457,60 @@ function pageMeta(p, req) {
   const u = originOf(req) + p;
   return `<title>${escH(title)}</title><meta name="description" content="${escH(desc)}"><meta property="og:type" content="${prod ? 'product' : 'website'}"><meta property="og:title" content="${escH(title)}"><meta property="og:description" content="${escH(desc)}"><meta property="og:url" content="${escH(u)}"><link rel="canonical" href="${escH(u)}">${img ? `<meta property="og:image" content="${escH(img)}">` : ''}`;
 }
+
+/* ---------- migration: domains, old WooCommerce links, images ---------- */
+const HOSTS = ['reenlobd.com', 'www.reenlobd.com', 'reenlo.com', 'www.reenlo.com'];
+const mainDomain = () => { const d = kget('mainDomain', ''); return HOSTS.includes(d) ? d : ''; };
+const slugify = t => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const wpFile = rel => 'wp-' + String(rel).replace(/^\/+/, '').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/-+/g, '-').slice(-140);
+const purlS = x => '/product/' + (x.url || slugify(x.name) + '-' + x.id);
+function oldLink(pathname) { // returns a new path for an old WooCommerce/WordPress link, or null
+  const pth = pathname.replace(/\/+$/, '') || '/';
+  let m = pth.match(/^\/product\/([^/]+)$/);
+  if (m) { const sl = decodeURIComponent(m[1]).toLowerCase(); const ps = all('products').filter(x => x.active && x.pub !== 0);
+    if (ps.some(x => x.url === sl) || /\d+$/.test(sl) && ps.some(x => String(x.id) === sl.match(/(\d+)$/)[1] && sl === slugify(x.name) + '-' + x.id)) return null;
+    const hit = ps.find(x => x.url === sl) || ps.find(x => slugify(x.name) === sl) || ps.find(x => slugify(x.name).startsWith(sl) || sl.startsWith(slugify(x.name)));
+    if (hit) return purlS(hit); const idm = sl.match(/(\d+)$/); return idm && get('products', idm[1]) ? null : '/shop'; }
+  m = pth.match(/^\/product-category\/(?:[^/]+\/)*([^/]+)$/); if (m) { const c = (kget('cats', []) || []).find(x => x.id === m[1] || slugify(x.name) === m[1]); return c ? '/category/' + c.id : '/shop'; }
+  if (/^\/(cart|basket)$/.test(pth)) return '/checkout';
+  if (/^\/checkout\/order-received/.test(pth)) return '/';
+  if (/^\/(my-account|account)(\/|$)/.test(pth)) return '/track-order';
+  if (/^\/(refund_returns|refund-returns|return-policy|refund-policy)$/.test(pth)) return '/refund-and-returns-policy';
+  if (/^\/(terms|terms-of-service)$/.test(pth)) return '/terms-and-conditions';
+  if (/^\/(contact-us|about|about-us)$/.test(pth)) return '/contact';
+  if (/^\/(wp-admin|wp-login\.php)/.test(pth)) return '/admin';
+  return null; }
+const imgRefs = () => { const urls = new Set(); const add = v => { if (typeof v === 'string' && /^https?:\/\//i.test(v) && /\.(jpe?g|png|webp)(\?.*)?$/i.test(v)) urls.add(v); };
+  for (const x of all('products')) { add(x.img); (x.gallery || []).forEach(add); (x.vars || []).forEach(v => (v.imgs || []).forEach(add)); (x.colors || []).forEach(c => add(c.img)); }
+  for (const h of kget('hero', []) || []) { add(h.img); add(h.imgM); } for (const c of kget('cats', []) || []) add(c.img); add((kget('footer', {}) || {}).logo); return [...urls]; };
+let imgJob = null;
+async function moveImages() {
+  const urls = imgRefs(); const map = kget('imgmap', {}) || {}; imgJob = { state: 'running', total: urls.length, done: 0, ok: 0, fail: [] };
+  fs.mkdirSync(path.join(DATA_DIR, 'uploads'), { recursive: true });
+  for (const u of urls) {
+    try { if (!map[u]) { const rel = (u.match(/\/wp-content\/uploads\/(.+?)(\?.*)?$/i) || [])[1] || new URL(u).pathname; let dr = rel; try { dr = decodeURIComponent(rel); } catch (e) {} const fn = wpFile(dr);
+        const r = await fetch(u, { signal: AbortSignal.timeout(30000), headers: { 'user-agent': 'REENLO-migrate/1.0' } }); if (!r.ok) throw new Error('HTTP ' + r.status);
+        const buf = Buffer.from(await r.arrayBuffer()); const sig = buf.subarray(0, 12).toString('hex');
+        if (!(sig.startsWith('ffd8ff') || sig.startsWith('89504e47') || (sig.startsWith('52494646') && buf.subarray(8, 12).toString() === 'WEBP'))) throw new Error('not an image');
+        fs.writeFileSync(path.join(DATA_DIR, 'uploads', fn), buf); map[u] = '/uploads/' + fn; kset('imgmap', map); }
+      imgJob.ok++; } catch (e) { imgJob.fail.push(u + ' — ' + e.message); }
+    imgJob.done++; }
+  const sw = v => (typeof v === 'string' && map[v]) ? map[v] : v;
+  for (const x of all('products')) { const before = JSON.stringify(x); x.img = sw(x.img); x.gallery = (x.gallery || []).map(sw); (x.vars || []).forEach(v => { v.imgs = (v.imgs || []).map(sw); }); (x.colors || []).forEach(c => { c.img = sw(c.img); }); if (JSON.stringify(x) !== before) put('products', x); }
+  kset('hero', (kget('hero', []) || []).map(h => ({ ...h, img: sw(h.img), ...(h.imgM ? { imgM: sw(h.imgM) } : {}) }))); kset('cats', (kget('cats', []) || []).map(c => ({ ...c, img: sw(c.img) })));
+  const f = kget('footer', {}) || {}; if (f.logo) kset('footer', { ...f, logo: sw(f.logo) });
+  imgJob.state = 'done'; imgJob.finished = bdNow(); kset('imgjob_last', imgJob); }
 http.createServer(async (req, res) => {
   for (const [k, v] of Object.entries(SEC)) res.setHeader(k, v);
   let url; try { url = new URL(req.url || '/', 'http://x'); } catch (e) { res.writeHead(400); return res.end(); }
   try {
+    const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase().replace(/:\d+$/, ''); const md = mainDomain();
+    if (md && HOSTS.includes(host) && host !== md && !url.pathname.startsWith('/api/') && !url.pathname.startsWith('/admin')) { res.writeHead(301, { location: 'https://' + md + url.pathname + url.search }); return res.end(); }
     if (url.pathname.startsWith('/api/') || url.pathname === '/health') return await api(req, res, url);
+    const wpm = url.pathname.match(/^\/wp-content\/uploads\/(.+)$/i);
+    if (wpm) { const fn = wpFile(decodeURIComponent(wpm[1])); return fs.readFile(path.join(DATA_DIR, 'uploads', fn), (err, buf) => { if (err) { res.writeHead(404); return res.end('Not found'); }
+        res.writeHead(200, { 'content-type': /\.png$/i.test(fn) ? 'image/png' : /\.webp$/i.test(fn) ? 'image/webp' : 'image/jpeg', 'cache-control': 'public, max-age=604800' }); res.end(buf); }); }
+    const ol = oldLink(url.pathname); if (ol && ol !== url.pathname) { res.writeHead(301, { location: ol }); return res.end(); }
     const sm = url.pathname.match(/^\/(banners|uploads)\/([a-z0-9][a-z0-9._-]*\.(jpg|jpeg|png|webp))$/i);
     if (sm) { const dir = sm[1] === 'banners' ? path.join(PUB, 'banners') : path.join(DATA_DIR, 'uploads');
       return fs.readFile(path.join(dir, sm[2]), (err, buf) => { if (err) { res.writeHead(404); return res.end('Not found'); }
