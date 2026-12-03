@@ -405,8 +405,7 @@ return `<div class="slide${lt?' lt':''}" style="background:${esc(s.bg)}"><div cl
 <section class="sec"><div class="wrap"><div class="sh"><h2>Shop by Category</h2></div><div class="cats">${D.settings.cats.filter(c=>c.hero&&!c.parent).map(c=>`<button class="cat" data-a="cat" data-id="${esc(c.id)}"><span class="cim">${(()=>{const p=D.products.find(x=>inCat(x,c.id)&&imgOf(x));return pic(c.img||(p&&imgOf(p)),c.name,bag(catType(c.id),c.c))})()}</span><span class="cap"><span><b>${esc(c.name)}</b><small>${(n=>n?n+' styles':'Coming soon')(D.products.filter(p=>inCat(p,c.id)).length)}</small></span><i aria-hidden="true">→</i></span></button>`).join('')}</div></div></section>
 ${trustBand()}
 ${homeRails()}`}
-function bestSelling(){const ids=[...D.products.filter(p=>p.feat).map(p=>p.id),...(D.best||[])];const seen=new Set();let out=ids.map(P).filter(p=>p&&!seen.has(p.id)&&seen.add(p.id));
-if(out.length<6)out=out.concat(D.products.filter(p=>!seen.has(p.id)&&stockOf(p)>0).slice(0,8-out.length));return out}
+function bestSelling(){return D.products.filter(p=>p.feat)}
 function rail(title,list,link){if(!list.length)return '';return `<section class="sec rsec"><div class="wrap"><div class="sh"><h2>${esc(title)}</h2><div class="sctl"><button class="rbtn" data-a="rprev" aria-label="Previous">‹</button><button class="rbtn" data-a="rnext" aria-label="Next">›</button>${link}</div></div><div class="rail">${list.map(card).join('')}</div></div></section>`}
 function homeRails(){const order=['travel','backpack','gym'];const cats=D.settings.cats.filter(c=>!c.parent);const rest=cats.filter(c=>!order.includes(c.id)).map(c=>c.id);
 return rail('Best Selling',bestSelling(),'<a data-a="all">View all →</a>')+[...order,...rest].map(id=>{const c=C(id);if(!c)return '';const list=D.products.filter(p=>inCat(p,id));return rail(c.name,list,`<a data-a="cat" data-id="${esc(id)}">View all →</a>`)}).join('')}
