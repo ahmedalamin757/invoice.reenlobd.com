@@ -129,7 +129,8 @@ const tries = new Map();
 function limited(ip, max = 10) { const now = Date.now(), t = (tries.get(ip) || []).filter(x => now - x < 15 * 60e3); t.push(now); tries.set(ip, t); if (tries.size > 5000) tries.clear(); return t.length > max; }
 
 /* ---------- order math ---------- */
-const settingsPublic = () => ({ promise: kget('promise', []), catSpin: kget('catSpin', 1), catSpeed: kget('catSpeed', 18), footer: kget('footer', {}), pages: kget('pages', {}), ann: kget('ann'), ship: kget('ship'), trust: kget('trust'), hero: kget('hero'), cats: kget('cats'), pay: { cod: kget('pay').cod, ssl: kget('pay').ssl && !!kget('ssl').store_id } });
+const thanksPublic = () => { const t = kget('thanks', {}) || {}; const c = t.code && all('coupons').find(x => x.code === t.code && x.on); return { wa: t.wa || '', code: c ? c.code : '', note: c ? (t.note || '') : '' }; };
+const settingsPublic = () => ({ thanks: thanksPublic(), promise: kget('promise', []), catSpin: kget('catSpin', 1), catSpeed: kget('catSpeed', 18), footer: kget('footer', {}), pages: kget('pages', {}), ann: kget('ann'), ship: kget('ship'), trust: kget('trust'), hero: kget('hero'), cats: kget('cats'), pay: { cod: kget('pay').cod, ssl: kget('pay').ssl && !!kget('ssl').store_id } });
 const productPublic = p => { const { cost, ...rest } = p; rest.vars = (p.vars || []).map(({ cost, ...v }) => v); return rest; };
 const orderTotal = o => o.items.reduce((a, c) => a + c.price * c.qty, 0) + o.ship - (o.disc || 0);
 function priceItems(items) {
@@ -289,7 +290,7 @@ async function api(req, res, url) {
     return send(res, 200, { me: u, perms: ROLES[u.role], orders: can(u, 'orders') ? all('orders').map(strip) : [], incomplete: can(u, 'orders') ? all('incomplete') : [],
       products: all('products').map(x => showCost ? x : productPublic(x)), reviews: all('reviews'), coupons: all('coupons'), expenses: can(u, 'finance') ? all('expenses') : [],
       stocklog: all('stocklog').slice(-200), activity: u.role === 'admin' ? all('activity').slice(-150).reverse() : [], users: u.role === 'admin' ? db.prepare('SELECT id,email,name,role,active FROM users').all() : [],
-      settings: { ...settingsPublic(), payRaw: kget('pay'), rate: kget('rate'), rules: kget('rules'), blocked: kget('blocked', []),
+      settings: { ...settingsPublic(), thanksRaw: kget('thanks', {}) || {}, payRaw: kget('pay'), rate: kget('rate'), rules: kget('rules'), blocked: kget('blocked', []),
         steadfast: u.role === 'admin' ? { key: sf.key ? '••••' + sf.key.slice(-4) : '', secret: sf.secret ? '••••' : '', webhook: sf.webhook } : {},
         ssl: u.role === 'admin' ? { store_id: ssl.store_id, store_pass: ssl.store_pass ? '••••' : '', live: ssl.live } : {} } });
   }
@@ -374,6 +375,7 @@ async function api(req, res, url) {
     return send(res, 200, { url: '/uploads/' + name }); }
   if (parts[0] === 'content') { if (!need('content')) return;
     if (b.ann) kset('ann', { show: b.ann.show ? 1 : 0, items: (b.ann.items || []).map(x => str(x, 80)).filter(Boolean).slice(0, 12), speed: Math.max(5, Math.min(90, num(b.ann.speed) || 25)), bg: str(b.ann.bg, 9), fg: str(b.ann.fg, 9), pause: b.ann.pause ? 1 : 0 });
+    if (b.thanks && typeof b.thanks === 'object') { const w = String(b.thanks.wa || '').replace(/\D/g, '').replace(/^0(1\d{9})$/, '880$1'); kset('thanks', { wa: /^8801\d{9}$/.test(w) ? w : '', code: str(b.thanks.code, 30).toUpperCase(), note: str(b.thanks.note, 160) }); }
     if (Array.isArray(b.promise)) kset('promise', b.promise.slice(0, 6).map(x => ({ icon: ['truck', 'thumb', 'return', 'shield', 'cod', 'bolt', 'swap', 'star'].includes(x && x.icon) ? x.icon : 'star', t: str(x && x.t, 60), d: str(x && x.d, 220) })).filter(x => x.t));
     if (b.trust) kset('trust', b.trust.map(x => str(x, 140)).filter(Boolean).slice(0, 8));
     if (b.hero) kset('hero', b.hero.slice(0, 8).map(h => ({ img: /^(\/uploads\/|\/banners\/|https:\/\/)[^\s"'<>]+$/.test(str(h.img, 300)) ? str(h.img, 300) : '', h: str(h.h, 80), p: str(h.p, 200), b: str(h.b, 30), tag: str(h.tag, 60), bg: str(h.bg, 9) || '#A60002', t: str(h.t, 10) || 'backpack', c: str(h.c, 9) || '#111111', cat: str(h.cat, 30), pid: Math.max(0, Math.round(num(h.pid))) })));
