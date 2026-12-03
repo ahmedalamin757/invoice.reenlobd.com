@@ -6,7 +6,7 @@ services:
     volumes:
       - ./data:/data
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${APP_PORT:-3700}:3000"
 
   caddy:
     image: caddy:2
