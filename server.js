@@ -86,6 +86,7 @@ if (!kget('hero_v2', false)) {
   kset('hero_v2', true);
 }
 /* editable footer and policy pages */
+if (!kget('promise', null)) kset('promise', [{ icon: 'truck', t: 'Cash on Delivery', d: 'Pay when the product reaches your hands, so you can shop with complete peace of mind.' }, { icon: 'thumb', t: 'Best Quality', d: 'We check the quality of every product, so you always get the best experience.' }, { icon: 'return', t: 'Free Return', d: 'If there is any problem with the product, you can return it easily and free of charge.' }]);
 if (!kget('footer', null)) kset('footer', { logo: '', tagline: 'Carry Your Confidence', about: 'Premium bags and lifestyle accessories, delivered all over Bangladesh.', phone: '09643221188', email: 'reenlobd@gmail.com', addr: '41/37C Chanmia Housing, Mohammadpur, Dhaka', fb: 'https://facebook.com/reenlobd', ig: 'https://instagram.com/reenlo.com.bd', tt: '', copy: 'Copyright @REENLO 2026 – All Rights Reserved | Trade License No.TRAD/DNCC/040312/2025' });
 if (!kget('pages', null)) kset('pages', {
   privacy: { title: 'Privacy Policy', body: 'We collect only the information needed to process and deliver your order — your name, phone number and address. We never sell your data.\n\nPayment information for online payments is processed securely by SSLCommerz; we do not store card details.\n\nYou can ask us to delete your information at any time by emailing reenlobd@gmail.com.' },
@@ -128,7 +129,7 @@ const tries = new Map();
 function limited(ip, max = 10) { const now = Date.now(), t = (tries.get(ip) || []).filter(x => now - x < 15 * 60e3); t.push(now); tries.set(ip, t); if (tries.size > 5000) tries.clear(); return t.length > max; }
 
 /* ---------- order math ---------- */
-const settingsPublic = () => ({ catSpin: kget('catSpin', 1), catSpeed: kget('catSpeed', 18), footer: kget('footer', {}), pages: kget('pages', {}), ann: kget('ann'), ship: kget('ship'), trust: kget('trust'), hero: kget('hero'), cats: kget('cats'), pay: { cod: kget('pay').cod, ssl: kget('pay').ssl && !!kget('ssl').store_id } });
+const settingsPublic = () => ({ promise: kget('promise', []), catSpin: kget('catSpin', 1), catSpeed: kget('catSpeed', 18), footer: kget('footer', {}), pages: kget('pages', {}), ann: kget('ann'), ship: kget('ship'), trust: kget('trust'), hero: kget('hero'), cats: kget('cats'), pay: { cod: kget('pay').cod, ssl: kget('pay').ssl && !!kget('ssl').store_id } });
 const productPublic = p => { const { cost, ...rest } = p; rest.vars = (p.vars || []).map(({ cost, ...v }) => v); return rest; };
 const orderTotal = o => o.items.reduce((a, c) => a + c.price * c.qty, 0) + o.ship - (o.disc || 0);
 function priceItems(items) {
@@ -372,6 +373,7 @@ async function api(req, res, url) {
     return send(res, 200, { url: '/uploads/' + name }); }
   if (parts[0] === 'content') { if (!need('content')) return;
     if (b.ann) kset('ann', { show: b.ann.show ? 1 : 0, items: (b.ann.items || []).map(x => str(x, 80)).filter(Boolean).slice(0, 12), speed: Math.max(5, Math.min(90, num(b.ann.speed) || 25)), bg: str(b.ann.bg, 9), fg: str(b.ann.fg, 9), pause: b.ann.pause ? 1 : 0 });
+    if (Array.isArray(b.promise)) kset('promise', b.promise.slice(0, 6).map(x => ({ icon: ['truck', 'thumb', 'return', 'shield', 'cod', 'bolt', 'swap', 'star'].includes(x && x.icon) ? x.icon : 'star', t: str(x && x.t, 60), d: str(x && x.d, 220) })).filter(x => x.t));
     if (b.trust) kset('trust', b.trust.map(x => str(x, 140)).filter(Boolean).slice(0, 8));
     if (b.hero) kset('hero', b.hero.slice(0, 8).map(h => ({ img: /^(\/uploads\/|\/banners\/|https:\/\/)[^\s"'<>]+$/.test(str(h.img, 300)) ? str(h.img, 300) : '', h: str(h.h, 80), p: str(h.p, 200), b: str(h.b, 30), tag: str(h.tag, 60), bg: str(h.bg, 9) || '#A60002', t: str(h.t, 10) || 'backpack', c: str(h.c, 9) || '#111111', cat: str(h.cat, 30), pid: Math.max(0, Math.round(num(h.pid))) })));
     const imgOk = v => /^(\/uploads\/|\/banners\/|https:\/\/)[^\s"'<>]+$/.test(str(v, 300)) ? str(v, 300) : '';

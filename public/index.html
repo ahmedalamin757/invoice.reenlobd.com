@@ -89,6 +89,20 @@ header.h{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px soli
 @media(max-width:700px){.slide{grid-template-columns:1fr;text-align:center;padding-top:34px}.slide .art{order:-1}.slide .art svg{max-height:230px}.slide p{margin-inline:auto}}
 /* sections */
 .sec{padding-block:clamp(36px,5vw,64px)}
+.lsec{padding-top:clamp(14px,2.2vw,26px)}
+.lsec .sh{margin-bottom:18px}
+.promise{background:#faf7f2;padding-block:clamp(28px,4.5vw,56px);margin-top:40px}
+.promise+footer{margin-top:0}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,2vw,24px)}
+.pcard{display:flex;gap:18px;align-items:flex-start;background:#fff;border-radius:18px;padding:clamp(20px,2.4vw,30px);box-shadow:0 6px 24px rgba(30,20,10,.06);transition:transform .25s,box-shadow .25s}
+.pcard:hover{transform:translateY(-3px);box-shadow:0 12px 32px rgba(30,20,10,.1)}
+.pcard:hover h3{color:#A60002}
+.pic{flex:none;width:52px;height:52px;border-radius:14px;background:#fbeaea;color:#A60002;display:grid;place-items:center}
+.pic svg{width:28px;height:28px}
+.pcard h3{margin:2px 0 6px;font-size:clamp(17px,1.5vw,20px);transition:color .2s}
+.pcard p{margin:0;color:#6f6a64;font-size:14.5px;line-height:1.55}
+@media(max-width:900px){.pgrid{grid-template-columns:1fr}.pcard{padding:20px}}
+
 .sh{display:flex;justify-content:space-between;align-items:end;gap:10px;margin-bottom:20px}
 .sh h2{font-size:clamp(24px,3vw,34px);margin:0;font-weight:900;line-height:1.1}
 .sh a{font-weight:700;color:var(--red);cursor:pointer;text-decoration:none;white-space:nowrap}
@@ -389,9 +403,11 @@ ${cats.filter(c=>!c.parent).flatMap(c=>[c,...cats.filter(x=>x.parent==c.id)]).ma
 function card(p){const r=rating(p.id),off=p.cmp>p.price?Math.round((1-p.price/p.cmp)*100):0,st=stockOf(p);
 return `<div class="pc" data-a="prod" data-id="${p.id}"><div class="im${p.protect?' prot':''}">${pic(imgOf(p),p.name,bag(p.t,colors(p)[0]))}${off?`<span class="off">-${off}%</span>`:''}${st<=0?'<span class="so2">Sold out</span>':st<=5&&p.vars.every(v=>v.stock!=null)?'<span class="so2" style="background:#e8a500;color:#111">Low stock</span>':''}</div>
 <h3>${esc(p.name)}</h3>${r.n?stars(r.a,r.n):''}<div class="pr">${new Set(p.vars.map(v=>v.price??p.price)).size>1?'<span style="font-size:.8em;color:var(--mut)">From </span>':''}${tk(p.price)}${p.cmp>p.price?`<s>${tk(p.cmp)}</s>`:''}</div>${p.freeShip?'<div class="fd">Free Delivery</div>':''}</div>`}
+const PI={truck:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 6.5A1.5 1.5 0 0 1 3.5 5h10A1.5 1.5 0 0 1 15 6.5V8h3.1a1.5 1.5 0 0 1 1.2.6l2.4 3.2a1.5 1.5 0 0 1 .3.9v3.3a1.5 1.5 0 0 1-1.5 1.5h-.6a2.9 2.9 0 0 1-5.6 0H9.4a2.9 2.9 0 0 1-5.6 0h-.3A1.5 1.5 0 0 1 2 16zM15 10v2.5h4.6L17.7 10zM6.6 16.2a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4m10.6 0a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4"/></svg>',thumb:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 10.5A1.5 1.5 0 0 1 3.5 9h2A1.5 1.5 0 0 1 7 10.5v9A1.5 1.5 0 0 1 5.5 21h-2A1.5 1.5 0 0 1 2 19.5zM9 10l3.6-6.3a1.9 1.9 0 0 1 3.5 1.3L15.4 9h4.4a2.2 2.2 0 0 1 2.1 2.7l-1.6 7.5A2.3 2.3 0 0 1 18 21H10.5A1.5 1.5 0 0 1 9 19.5z"/></svg>',return:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 3.5a1 1 0 0 1 1.6-.8l7 5.7a1 1 0 0 1 0 1.6l-7 5.7a1 1 0 0 1-1.6-.8V12C8.5 12 5.3 14 3.6 18.6a.6.6 0 0 1-1.1-.2C2 10.4 7.2 6.8 14 6.6z"/></svg>',shield:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5zm-1.2 13.6-3.4-3.4 1.4-1.4 2 2 4.6-4.6 1.4 1.4z"/></svg>',cod:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 7.5A2.5 2.5 0 0 1 4.5 5h15A2.5 2.5 0 0 1 22 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 16.5zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8"/></svg>',bolt:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2 4 13.5h6.5L9.5 22 20 9.5h-6.6z"/></svg>',swap:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>',star:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/></svg>'};
+function promise(){const L=(D.settings.promise||[]).filter(x=>x&&x.t);if(!L.length)return '';return `<section class="promise"><div class="wrap pgrid">${L.map(x=>`<div class="pcard"><span class="pic">${PI[x.icon]||PI.star}</span><div><h3>${esc(x.t)}</h3>${x.d?`<p>${esc(x.d)}</p>`:''}</div></div>`).join('')}</div></section>`}
 function footer(){const F=D.settings.footer||{};const tel=String(F.phone||'').replace(/[^\d+]/g,'');
 const soc=[[F.fb,'Facebook',I.fb],[F.ig,'Instagram',I.ig],[F.tt,'TikTok',I.tt]].filter(x=>x[0]);
-return `<footer><div class="wrap fg"><div><img src="${esc(F.logo||LW)}" alt="REENLO" style="height:22px;max-width:200px;object-fit:contain;object-position:left">${F.tagline?`<p style="margin:12px 0 0;color:#fff;font-weight:800">${esc(F.tagline)}</p>`:''}${F.about?`<p class="note" style="color:#a8a8a8;max-width:34ch">${esc(F.about)}</p>`:''}
+return promise()+`<footer><div class="wrap fg"><div><img src="${esc(F.logo||LW)}" alt="REENLO" style="height:22px;max-width:200px;object-fit:contain;object-position:left">${F.tagline?`<p style="margin:12px 0 0;color:#fff;font-weight:800">${esc(F.tagline)}</p>`:''}${F.about?`<p class="note" style="color:#a8a8a8;max-width:34ch">${esc(F.about)}</p>`:''}
 ${soc.length?`<div class="soc">${soc.map(x=>`<a href="${esc(x[0])}" target="_blank" rel="noopener" aria-label="${x[1]}">${x[2]}</a>`).join('')}</div>`:''}</div>
 <div><h4>Contact</h4>${F.phone?`<a href="tel:${esc(tel)}">${esc(F.phone)}</a>`:''}${F.email?`<a href="mailto:${esc(F.email)}">${esc(F.email)}</a>`:''}${F.addr?`<span class="fl">${esc(F.addr)}</span>`:''}</div>
 <div><h4>Information</h4>${['privacy','refund','terms'].map(k=>`<span class="fl" data-a="page" data-id="${k}">${esc(pageOf(k).title)}</span>`).join('')}<span class="fl" data-a="track">Track Order</span><span class="fl" data-a="page" data-id="contact">${esc(pageOf('contact').title)}</span></div></div>
@@ -441,12 +457,8 @@ railT=setInterval(()=>{if(document.hidden||!rails[0]||!document.body.contains(ra
 function railStep(r,d){const c=r.firstElementChild;if(!c)return;const w=c.getBoundingClientRect().width+parseFloat(getComputedStyle(r).columnGap||18);const max=r.scrollWidth-r.clientWidth-4;
 if(d>0&&r.scrollLeft>=max)r.scrollTo({left:0,behavior:'smooth'});else if(d<0&&r.scrollLeft<=4)r.scrollTo({left:max,behavior:'smooth'});else r.scrollBy({left:d*w,behavior:'smooth'})}
 function vList(){const c=S.cat?C(S.cat):null;let list=D.products.filter(p=>!S.cat||inCat(p,S.cat));
-const f=S.f||{sort:'new',max:'',stock:0};if(f.max)list=list.filter(p=>p.price<=+f.max);if(f.stock)list=list.filter(p=>stockOf(p)>0);
-list.sort((a,b)=>f.sort=='lo'?a.price-b.price:f.sort=='hi'?b.price-a.price:b.id-a.id);
-return `<section class="sec"><div class="wrap"><div class="crumb" data-a="home">Home / ${c?esc(c.name):'All Products'}</div><div class="sh" style="margin-top:6px"><h2>${c?esc(c.name):'All Products'}</h2><span class="note">${list.length} products</span></div>
-<div class="fx"><select id="fsort"><option value="new">Newest</option><option value="lo" ${f.sort=='lo'?'selected':''}>Price: low to high</option><option value="hi" ${f.sort=='hi'?'selected':''}>Price: high to low</option></select>
-<select id="fmax"><option value="">Any price</option>${[1500,2500,4000].map(v=>`<option value="${v}" ${f.max==v?'selected':''}>Under ${tk(v)}</option>`).join('')}</select>
-<label class="note" style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="fstock" ${f.stock?'checked':''}> In stock only</label></div>
+list.sort((a,b)=>b.id-a.id);
+return `<section class="sec lsec"><div class="wrap"><div class="crumb" data-a="home">Home / ${c?esc(c.name):'All Products'}</div><div class="sh" style="margin-top:6px"><h2>${c?esc(c.name):'All Products'}</h2><span class="note">${list.length} products</span></div>
 <div class="grid">${list.map(card).join('')||'<p>No products match.</p>'}</div></div></section>`}
 function vProduct(){const p=P(S.pid);if(!p)return vHome();const vr=selVar(p);const col=vr.hex;const ims=vr.imgs&&vr.imgs.length?vr.imgs:null;if(ims&&S.img>=ims.length)S.img=0;const r=rating(p.id);const revs=D.reviews.filter(x=>x.pid==p.id);
 const vp=vr.price!=null?vr.price:p.price,vc=vr.price!=null?(vr.cmp||0):p.cmp;const off=vc>vp?Math.round((1-vp/vc)*100):0;const views=[0,1,2];const cs=colorsOf(p),zs=sizesOf(p),cur=colOf(p,vr);
@@ -572,7 +584,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id=='modal')closeModal()});
 ['contextmenu','dragstart'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('.prot'))e.preventDefault()}));
 document.addEventListener('keydown',e=>{if(e.key=='Escape'){closeAll();closeModal()}});
 document.addEventListener('input',e=>{const t=e.target;if(t.id=='sin')doSearch(t.value);if(['cn','cp','ca','cnote'].includes(t.id))capture()});
-document.addEventListener('change',e=>{const t=e.target;if(t.id=='fsort'||t.id=='fmax'||t.id=='fstock'){S.f={sort:$('#fsort').value,max:$('#fmax').value,stock:$('#fstock').checked};render()}});
+
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;const v=id=>(f.querySelector('#'+id)?.value||'').trim();
 if(f.id=='cof'){capture();if(!S.busy)placeOrder();return}
 if(f.id=='trf'){const phone=v('tph');try{const r=await api('/api/track?'+new URLSearchParams({phone}));S.tr={...r,phone}}catch(x){S.tr={phone,err:x.message}}render();return}
