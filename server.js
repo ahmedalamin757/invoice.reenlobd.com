@@ -131,7 +131,7 @@ function priceItems(items) {
   for (const it of (Array.isArray(items) ? items : []).slice(0, 20)) {
     const p = get('products', it.pid); if (!p || !p.active) throw new Error('A product in your cart is no longer available.');
     const v = p.vars.find(x => x.n === it.v) || p.vars[0]; const qty = Math.max(1, Math.min(20, Math.floor(num(it.qty))));
-    out.push({ pid: p.id, name: p.name, v: v.n, hex: v.hex, img: (v.imgs || [])[0] || '', qty, price: p.price, cost: p.cost });
+    out.push({ pid: p.id, name: p.name, v: v.n, hex: v.hex, img: (v.imgs || [])[0] || '', qty, price: p.price, cost: p.cost, free: p.freeShip ? 1 : 0 });
   }
   if (!out.length) throw new Error('Your cart is empty.');
   return out;
@@ -196,17 +196,17 @@ async function api(req, res, url) {
   const m = req.method, p = url.pathname, q = url.searchParams;
   /* ----- public ----- */
   if (p === '/health' || p === '/api/config') return send(res, 200, { ok: true });
-  if (p === '/api/store' && m === 'GET') return send(res, 200, { settings: settingsPublic(), products: all('products').filter(x => x.active).map(productPublic), reviews: all('reviews').filter(r => r.ok).map(({ phone, ...r }) => r) });
+  if (p === '/api/store' && m === 'GET') return send(res, 200, { settings: settingsPublic(), products: all('products').filter(x => x.active && x.pub !== 0).map(productPublic), reviews: all('reviews').filter(r => r.ok).map(({ phone, ...r }) => r) });
   if (p === '/api/orders' && m === 'POST') {
     const b = await body(req); const name = str(b.name, 80), phone = str(b.phone, 11), addr = str(b.addr, 300);
     if (!name || !phoneOk(phone) || addr.length < 6) return send(res, 400, { error: 'Please check your name, phone and address.' });
     if (kget('blocked', []).includes(phone)) return send(res, 403, { error: 'We could not place this order. Please call 09643221188.' });
     const todayCount = all('orders').filter(o => o.phone === phone && o.date.startsWith(bdToday())).length;
     if (todayCount >= (kget('rules').maxPerDay || 3)) return send(res, 429, { error: 'Too many orders from this number today. Please call 09643221188.' });
-    let items; try { items = priceItems(b.items); } catch (e) { return send(res, 400, { error: e.message }); }
-    for (const it of items) { const v = get('products', it.pid).vars.find(x => x.n === it.v); if (!v || (v.stock != null && v.stock < it.qty)) return send(res, 409, { error: `${it.name} (${it.v}) is out of stock.` }); }
+    let items; try { items = priceItems(b.items); if (items.some(i => get('products', i.pid).pub === 0)) throw new Error('A product in your cart is no longer available.'); } catch (e) { return send(res, 400, { error: e.message }); }
+    for (const it of items) { const v = get('products', it.pid).vars.find(x => x.n === it.v); if (!v || (v.stock != null && v.stock < it.qty && !v.back)) return send(res, 409, { error: `${it.name} (${it.v}) is out of stock.` }); }
     const sh = kget('ship'), zone = b.zone === 'out' ? 'out' : 'in', sub = items.reduce((a, c) => a + c.price * c.qty, 0);
-    let ship = zone === 'in' ? sh.in : sh.out; if (sh.free && sub >= sh.free) ship = 0;
+    let ship = zone === 'in' ? sh.in : sh.out; if ((sh.free && sub >= sh.free) || items.some(i => i.free)) ship = 0;
     const disc = couponDisc(b.coupon, sub, ship); const pay = b.pay === 'ssl' && settingsPublic().pay.ssl ? 'ssl' : 'cod';
     if (b.pay === 'ssl' && pay !== 'ssl') return send(res, 400, { error: 'Online payment is not available right now. Please choose Cash on Delivery.' });
     const o = { id: nextId('orders', 1001), date: bdNow(), name, phone, addr, zone, pay, paid: 0, note: str(b.note, 300), items, ship, disc, coupon: disc ? str(b.coupon, 30).toUpperCase() : '', status: 'Pending', src: 'Website', camp: str(b.utm, 100), staff: 0, cn: '', notes: [], log: [bdNow() + ' Order placed on website'], ip: ipOf(req) };
@@ -280,7 +280,7 @@ async function api(req, res, url) {
   if (parts[0] === 'orders') {
     if (!need('orders')) return;
     if (parts[1] === 'new') { let items; try { items = priceItems(b.items); } catch (e) { return send(res, 400, { error: e.message }); } if (!phoneOk(str(b.phone, 11))) return send(res, 400, { error: 'Invalid phone number.' });
-      const sh = kget('ship'), zone = b.zone === 'out' ? 'out' : 'in'; const o = { id: nextId('orders', 1001), date: bdNow(), name: str(b.name, 80), phone: str(b.phone, 11), addr: str(b.addr, 300), zone, pay: 'cod', paid: 0, note: str(b.note, 300), items, ship: zone === 'in' ? sh.in : sh.out, disc: 0, status: 'Confirmed', src: str(b.src, 30) || 'Phone', camp: '', staff: u.id, cn: '', notes: [], log: [bdNow() + ' Manual order by ' + who] };
+      const sh = kget('ship'), zone = b.zone === 'out' ? 'out' : 'in'; const o = { id: nextId('orders', 1001), date: bdNow(), name: str(b.name, 80), phone: str(b.phone, 11), addr: str(b.addr, 300), zone, pay: 'cod', paid: 0, note: str(b.note, 300), items, ship: items.some(i => i.free) ? 0 : zone === 'in' ? sh.in : sh.out, disc: 0, status: 'Confirmed', src: str(b.src, 30) || 'Phone', camp: '', staff: u.id, cn: '', notes: [], log: [bdNow() + ' Manual order by ' + who] };
       put('orders', o); moveStock(items, -1, 'Order #' + o.id, who); logAct(who, 'Created manual order #' + o.id); return send(res, 200, o); }
     if (parts[1] === 'bulk') { const ids = (b.ids || []).map(Number); let n = 0; for (const id of ids) { const o = get('orders', id); if (!o) continue;
         if (b.status && o.status !== b.status) { setStatus(o, b.status, who); n++; } if (b.staff !== undefined) { o.staff = +b.staff; o.log.push(bdNow() + ' Assigned by ' + who); } put('orders', o); }
@@ -297,7 +297,7 @@ async function api(req, res, url) {
     if (b.note) { o.notes.push(bdNow() + ' ' + who + ': ' + str(b.note, 300)); }
     for (const k of ['name', 'addr']) if (b[k] !== undefined) o[k] = str(b[k], 300);
     if (b.phone !== undefined && phoneOk(str(b.phone, 11))) o.phone = str(b.phone, 11);
-    if (b.zone) { o.zone = b.zone === 'out' ? 'out' : 'in'; o.ship = kget('ship')[o.zone]; }
+    if (b.zone) { o.zone = b.zone === 'out' ? 'out' : 'in'; o.ship = o.items.some(i => i.free) ? 0 : kget('ship')[o.zone]; }
     if (Array.isArray(b.items)) { let items; try { items = b.items.length ? priceItems(b.items) : []; } catch (e) { return send(res, 400, { error: e.message }); }
       if (!items.length) return send(res, 400, { error: 'An order needs at least one item.' }); const keep = !['Cancelled', 'Returned'].includes(o.status);
       if (keep) moveStock(o.items, +1, 'Edit #' + o.id, who); o.items = items; if (keep) moveStock(o.items, -1, 'Edit #' + o.id, who); o.log.push(bdNow() + ' Items edited by ' + who); }
@@ -306,7 +306,7 @@ async function api(req, res, url) {
   }
   if (parts[0] === 'incomplete') { if (!need('orders')) return; const i = get('incomplete', parts[1]); if (!i) return send(res, 404, { error: 'Not found' });
     if (parts[2] === 'convert') { let items; try { items = priceItems(i.items); } catch (e) { return send(res, 400, { error: e.message }); }
-      const sh = kget('ship'); const o = { id: nextId('orders', 1001), date: bdNow(), name: i.name || 'Customer', phone: i.phone, addr: i.addr || '(collect on call)', zone: 'in', pay: 'cod', paid: 0, note: '', items, ship: sh.in, disc: 0, status: 'Confirmed', src: 'Incomplete', camp: '', staff: u.id, cn: '', notes: [], log: [bdNow() + ' Recovered from incomplete checkout by ' + who] };
+      const sh = kget('ship'); const o = { id: nextId('orders', 1001), date: bdNow(), name: i.name || 'Customer', phone: i.phone, addr: i.addr || '(collect on call)', zone: 'in', pay: 'cod', paid: 0, note: '', items, ship: items.some(i => i.free) ? 0 : sh.in, disc: 0, status: 'Confirmed', src: 'Incomplete', camp: '', staff: u.id, cn: '', notes: [], log: [bdNow() + ' Recovered from incomplete checkout by ' + who] };
       put('orders', o); moveStock(items, -1, 'Order #' + o.id, who); i.st = 'Converted'; put('incomplete', i); logAct(who, 'Recovered incomplete checkout → #' + o.id); return send(res, 200, o); }
     if (b.st) i.st = str(b.st, 20); put('incomplete', i); return send(res, 200, i); }
   if (parts[0] === 'products') { if (!need('catalog')) return;
@@ -314,8 +314,28 @@ async function api(req, res, url) {
     if (parts[2] === 'stock') { const x = get('products', parts[1]); const v = x && x.vars[+b.vi]; if (!v) return send(res, 404, { error: 'Not found' }); const qn = Math.round(num(b.qty)); v.stock = Math.max(0, (v.stock || 0) + qn); put('products', x);
       put('stocklog', { id: nextId('stocklog'), at: bdNow(), pid: x.id, name: x.name, v: v.n, qty: qn, why: str(b.why, 100) || 'Stock adjustment', who }); logAct(who, `Stock ${qn > 0 ? '+' : ''}${qn}: ${x.name} (${v.n})`); return send(res, 200, x); }
     const id = +parts[1] || nextId('products'); const old = get('products', id) || {};
-    const vars = (Array.isArray(b.vars) ? b.vars : []).slice(0, 20).map(v => ({ n: str(v.n, 30) || 'Default', hex: /^#[0-9a-f]{6}$/i.test(v.hex) ? v.hex : '#111111', stock: v.stock === null || v.stock === '' || v.stock === undefined ? null : Math.max(0, Math.round(num(v.stock))), imgs: (Array.isArray(v.imgs) ? v.imgs : []).map(u => str(u, 400)).filter(u => /^https:\/\/[^\s"'<>]+$/.test(u)).slice(0, 8), sku: str(v.sku, 40) }));
-    const x = { ...old, id, name: str(b.name, 120) || 'New product', cat: str(b.cat, 40) || 'backpack', t: ['backpack', 'travel', 'cross', 'gym'].includes(b.t) ? b.t : 'backpack', price: Math.max(0, num(b.price)), cmp: Math.max(0, num(b.cmp)), cost: Math.max(0, num(b.cost)), feat: b.feat ? 1 : 0, active: b.active === 0 ? 0 : 1, vars: vars.length ? vars : [{ n: 'Default', hex: '#111111', stock: null, imgs: [] }], spec: typeof b.spec === 'object' && b.spec ? Object.fromEntries(Object.entries(b.spec).slice(0, 20).map(([k, v]) => [str(k, 40), str(v, 120)])) : (old.spec || {}), desc: str(b.desc ?? old.desc, 4000), sample: 0 };
+    const imgOk = v => /^(\/uploads\/|\/banners\/|https:\/\/)[^\s"'<>]+$/.test(str(v, 400)) ? str(v, 400) : '';
+    const name = str(b.name, 160) || 'New product', cat = str(b.cat, 40) || 'backpack';
+    const regular = Math.max(0, num(b.regular)), saleIn = Math.max(0, num(b.sale));
+    const price = saleIn > 0 && (!regular || saleIn < regular) ? saleIn : regular, cmp = regular > price ? regular : 0;
+    const img = imgOk(b.img), gallery = (Array.isArray(b.gallery) ? b.gallery : []).map(imgOk).filter(Boolean).slice(0, 12);
+    const manage = b.manage ? 1 : 0, status = ['instock', 'outofstock', 'onbackorder'].includes(b.status) ? b.status : 'instock', backorder = b.backorder ? 1 : 0;
+    const sku = str(b.sku, 60);
+    const colors = (Array.isArray(b.colors) ? b.colors : []).map(c => ({ n: str(c.n, 30), img: imgOk(c.img), hex: /^#[0-9a-f]{6}$/i.test(c.hex) ? c.hex : '#333333' })).filter(c => c.n).slice(0, 20);
+    const sizes = [...new Set((Array.isArray(b.sizes) ? b.sizes : []).map(z => str(z, 20)).filter(Boolean))].slice(0, 12);
+    const combos = b.combos && typeof b.combos === 'object' ? b.combos : {};
+    const stockFor = c => manage ? Math.max(0, Math.round(num(c && c.stock))) : (status === 'outofstock' ? 0 : null);
+    const back = (manage && backorder) || (!manage && status === 'onbackorder') ? 1 : 0;
+    const vars = [];
+    if (!colors.length && !sizes.length) vars.push({ n: 'Standard', hex: '#333333', stock: manage ? Math.max(0, Math.round(num(b.stock))) : stockFor(), back, imgs: [img, ...gallery].filter(Boolean), sku });
+    else for (const c of (colors.length ? colors : [null])) for (const z of (sizes.length ? sizes : [null])) {
+      const key = (c ? c.n : '') + '|' + (z || ''); const cb = combos[key] || {};
+      vars.push({ n: [c && c.n, z].filter(Boolean).join(' / '), color: c ? c.n : '', size: z || '', hex: c ? c.hex : '#333333', stock: stockFor(cb), back, imgs: [...new Set([c && c.img, img, ...gallery].filter(Boolean))], sku: str(cb.sku, 60) || [sku, c && c.n, z].filter(Boolean).join('-').toUpperCase().replace(/\s+/g, '') });
+    }
+    const spec = typeof b.spec === 'object' && b.spec ? Object.fromEntries(Object.entries(b.spec).slice(0, 20).map(([k, v]) => [str(k, 40), str(v, 120)])) : (old.spec || {});
+    const x = { ...old, id, name, cat, t: { backpack: 'backpack', travel: 'travel', cross: 'cross', gym: 'gym' }[cat] || old.t || 'backpack', desc: str(b.desc, 8000), pub: b.pub ? 1 : 0, active: 1, sample: 0,
+      regular, sale: saleIn && saleIn < regular ? saleIn : 0, price, cmp, cost: Math.max(0, num(b.cost)), feat: b.feat ? 1 : 0, freeShip: b.freeShip ? 1 : 0, protect: b.protect ? 1 : 0,
+      img, gallery, sku, manage, status, backorder, colors, sizes, vars, spec };
     put('products', x); logAct(who, (old.id ? 'Edited' : 'Added') + ' product ' + x.name); return send(res, 200, x); }
   if (parts[0] === 'reviews') { if (!need('catalog')) return; if (parts[2] === 'delete') { del('reviews', parts[1]); return send(res, 200, { ok: 1 }); } const r = get('reviews', parts[1]); if (!r) return send(res, 404, { error: 'Not found' }); r.ok = b.ok ? 1 : 0; put('reviews', r); return send(res, 200, r); }
   if (parts[0] === 'coupons') { if (!need('marketing')) return; const ex = all('coupons').find(c => c.code === str(b.code, 30).toUpperCase());
