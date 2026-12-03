@@ -171,6 +171,19 @@ details.acc[open] summary::after{content:'–'}
 .bar i{height:8px;border-radius:4px;background:var(--gray);display:block;overflow:hidden}
 .bar i b{display:block;height:100%;background:#e8a500}
 .rc{border-bottom:1px solid var(--gray);padding:16px 0}
+.rvsec .rv{grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;align-items:start}
+.rsum{background:#faf7f2;border:1px solid #efe8dd;border-radius:20px;padding:26px}
+.rtop{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+.rsum .bar{margin:7px 0}
+.rlist{display:grid;gap:14px}
+.rlist .rc{background:#fff;border:1px solid #efe8dd;border-radius:18px;padding:18px 20px}
+.rempty{height:100%;min-height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:1.5px dashed #e3d9cb;border-radius:20px;padding:32px 24px;background:#fff}
+.rempty .rei{width:56px;height:56px;border-radius:50%;background:#fbeaea;color:#A60002;display:grid;place-items:center;font-size:26px;margin-bottom:12px}
+.rempty h3{margin:0 0 6px;font-size:20px}
+.rempty p{margin:0 0 18px;color:#6f6a64;max-width:42ch;line-height:1.55}
+.rempty .btn{width:auto;min-width:220px;padding-inline:28px}
+@media(max-width:860px){.rvsec .rv{grid-template-columns:1fr;gap:16px}.rempty{min-height:0}.rempty .btn{display:none}.rempty p{margin:0}}
+
 .vb{font-size:12px;background:#e9f6ee;color:#11713c;padding:2px 8px;border-radius:6px;font-weight:800;margin-left:6px}
 .f{display:grid;gap:12px}
 .f label{display:grid;gap:5px;font-weight:700;font-size:14px}
@@ -261,7 +274,7 @@ footer a:hover,footer .fl:hover{color:#fff}
 .rail{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 3*18px)/4);gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:4px;overscroll-behavior-x:contain}
 .rail::-webkit-scrollbar{display:none}.rail>.pc{scroll-snap-align:start}
 @media(max-width:900px){.rail{grid-auto-columns:calc((100% - 2*14px)/3);gap:14px}}
-@media(max-width:600px){.rail{grid-auto-columns:44%;gap:12px;margin-right:calc(-1*max(4vw,16px));padding-right:max(4vw,16px)}.rbtn{display:none}}
+@media(max-width:600px){.rail{grid-auto-columns:calc((100% - 12px)/2);gap:12px}.rbtn{display:none}}
 .cats{gap:16px}
 .cat{position:relative;padding:5px!important;background:var(--ivory)!important;border:1px solid #e7e0d5;border-radius:20px;text-align:left;box-shadow:none;transition:transform .3s,box-shadow .3s,border-color .3s}
 .cat:hover{transform:translateY(-4px);box-shadow:0 16px 34px rgba(17,17,17,.12);border-color:#d8cdbd}
@@ -481,8 +494,8 @@ ${cs.length>1||zs.length?'':'<div style="height:14px"></div>'}
 <details class="acc"><summary>Description</summary>${p.descHtml?`<div class="rich">${p.descHtml}</div>`:''}${p.descHtml?'':`<p class="desc">`}${p.descHtml?'':esc((p.desc||'').replace(/\n{2,}/g,'\n')||`The ${p.name} is designed for everyday confidence — clean lines, durable materials and smart storage so everything has its place.`)}${p.descHtml?'':'</p>'}</details>
 ${Object.keys(p.spec||{}).length?`<details class="acc"><summary>Specifications</summary><table class="spec">${Object.entries(p.spec).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table></details>`:''}
 <details class="acc"><summary>Delivery &amp; Returns</summary><p>Inside Dhaka ${tk(D.settings.ship.in)} (1–2 days). Outside Dhaka ${tk(D.settings.ship.out)} (2–4 days). Check the product at your door before paying. 15-day replacement guarantee on every product.</p></details></div></div>
-<section class="sec"><div class="sh"><h2>Customer Reviews</h2></div><div class="rv"><div><div class="rbig">${r.n?r.a.toFixed(1):'–'}</div>${stars(r.a)}<p class="note">${r.n} review${r.n==1?'':'s'}</p>${dist.map(([s,n])=>`<div class="bar"><span>${s}★</span><i><b style="width:${r.n?n/r.n*100:0}%"></b></i><span>${n}</span></div>`).join('')}<button class="btn w" style="margin-top:16px" data-a="wrev">Write a Review</button></div>
-<div>${revs.map(x=>`<div class="rc"><b>${esc(x.name)}</b>${x.v?'<span class="vb">Verified Buyer</span>':''}<div>${stars(x.r)} <span class="note">${esc(x.date)}</span></div><p style="margin:6px 0 0">${esc(x.t)}</p>${(x.photos||[]).length?`<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">${x.photos.map(u=>`<button data-a="rphoto" data-u="${esc(u)}" style="width:72px;height:72px;border:0;padding:0;border-radius:10px;overflow:hidden;background:var(--ivory)" aria-label="View photo"><img src="${esc(u)}" alt="Customer photo" loading="lazy" style="width:100%;height:100%;object-fit:cover"></button>`).join('')}</div>`:''}</div>`).join('')||'<p class="note">No reviews yet — be the first.</p>'}</div></div></section>
+<section class="sec rvsec"><div class="sh"><h2>Customer Reviews</h2></div><div class="rv"><div class="rsum"><div class="rtop"><div class="rbig">${r.n?r.a.toFixed(1):'0.0'}</div><div>${stars(r.a)}<p class="note" style="margin:4px 0 0">${r.n?`Based on ${r.n} review${r.n==1?'':'s'}`:'No ratings yet'}</p></div></div>${dist.map(([s,n])=>`<div class="bar"><span>${s}★</span><i><b style="width:${r.n?n/r.n*100:0}%"></b></i><span>${n}</span></div>`).join('')}<button class="btn p" style="margin-top:18px;width:100%" data-a="wrev">Write a Review</button></div>
+<div class="rlist">${revs.map(x=>`<div class="rc"><b>${esc(x.name)}</b>${x.v?'<span class="vb">Verified Buyer</span>':''}<div>${stars(x.r)} <span class="note">${esc(x.date)}</span></div><p style="margin:6px 0 0">${esc(x.t)}</p>${(x.photos||[]).length?`<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">${x.photos.map(u=>`<button data-a="rphoto" data-u="${esc(u)}" style="width:72px;height:72px;border:0;padding:0;border-radius:10px;overflow:hidden;background:var(--ivory)" aria-label="View photo"><img src="${esc(u)}" alt="Customer photo" loading="lazy" style="width:100%;height:100%;object-fit:cover"></button>`).join('')}</div>`:''}</div>`).join('')||'<div class="rempty"><span class="rei">★</span><h3>No reviews yet</h3><p>Bought this bag? Share your experience — your review helps other customers choose with confidence.</p><button class="btn w" data-a="wrev">Be the first to review</button></div>'}</div></div></section>
 ${rel.length?`<section class="sec" style="padding-top:0"><div class="sh"><h2>You May Also Like</h2></div><div class="grid">${rel.map(card).join('')}</div></section>`:''}</div>
 <div class="msticky"><button class="btn" data-a="add" ${avail(vr)<=0?'disabled':''}>Add to Cart</button><button class="btn p" data-a="buy" ${avail(vr)<=0?'disabled':''}>Order Now</button></div>`}
 function lines(){return (S.buyNow?[S.buyNow]:cart).filter(c=>P(c.pid))}
