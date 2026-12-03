@@ -97,7 +97,7 @@ function newSession(res, req, uid) {
   res.setHeader('Set-Cookie', `rs=${t}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${30 * 86400}${secure}`);
 }
 const tries = new Map();
-function limited(ip) { const now = Date.now(), t = (tries.get(ip) || []).filter(x => now - x < 15 * 60e3); t.push(now); tries.set(ip, t); return t.length > 10; }
+function limited(ip, max = 10) { const now = Date.now(), t = (tries.get(ip) || []).filter(x => now - x < 15 * 60e3); t.push(now); tries.set(ip, t); if (tries.size > 5000) tries.clear(); return t.length > max; }
 
 /* ---------- order math ---------- */
 const settingsPublic = () => ({ ann: kget('ann'), ship: kget('ship'), trust: kget('trust'), hero: kget('hero'), cats: kget('cats'), pay: { cod: kget('pay').cod, ssl: kget('pay').ssl && !!kget('ssl').store_id } });
@@ -205,7 +205,12 @@ async function api(req, res, url) {
     put('reviews', { id: nextId('reviews'), pid, name, phone, r, t: text, ok: 0, v, date: bdToday() }); return send(res, 200, { ok: 1 });
   }
   if (p === '/api/coupon' && m === 'GET') { const sub = num(q.get('sub')), ship = num(q.get('ship')); const d = couponDisc(q.get('code'), sub, ship); return send(res, 200, d ? { disc: d } : { error: 'Invalid coupon or minimum order not reached.' }); }
-  if (p === '/api/track' && m === 'GET') { const o = get('orders', q.get('id')); if (!o || o.phone !== q.get('phone')) return send(res, 404, { error: 'No order found with that number and phone.' }); return send(res, 200, { id: o.id, status: o.status, cn: o.cn, track: o.track || '', date: o.date }); }
+  if (p === '/api/track' && m === 'GET') {
+    if (limited('track:' + ipOf(req), 30)) return send(res, 429, { error: 'Too many searches. Please wait a few minutes.' });
+    const phone = str(q.get('phone'), 11); if (!phoneOk(phone)) return send(res, 400, { error: 'Please enter a valid 11-digit phone number (01XXXXXXXXX).' });
+    const list = all('orders').filter(o => o.phone === phone).reverse().slice(0, 20).map(o => ({ id: o.id, date: o.date, status: o.status, cn: o.cn, track: o.track || '', total: orderTotal(o), paid: o.paid ? 1 : 0, items: o.items.map(i => ({ name: i.name, v: i.v, qty: i.qty, img: i.img || '' })) }));
+    if (!list.length) return send(res, 404, { error: 'No orders found for this phone number.' }); return send(res, 200, { orders: list });
+  }
   if (/^\/api\/ssl\/(success|fail|cancel|ipn)$/.test(p)) {
     const kind = p.split('/').pop(); const b = await body(req).catch(() => ({})); let o = null; try { o = await sslFinish(b); } catch (e) { console.error('ssl', e.message); }
     if (kind === 'ipn') return send(res, 200, { ok: 1 });
