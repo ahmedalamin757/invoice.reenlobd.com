@@ -146,6 +146,7 @@ const THX_DEF = {
   rcNote: 'Thank you for shopping with REENLO — Carry Your Confidence.', rcWaves: true, btnDownload: 'Download / Print',
 };
 const LP_RESERVED = ['product', 'category', 'shop', 'checkout', 'track-order', 'order-received', 'privacy-policy', 'refund-and-returns-policy', 'terms-and-conditions', 'contact', 'admin', 'api', 'uploads', 'banners', 'wp-content', 'wp-admin', 'health', 'cart', 'my-account', 'product-category', 'index-html'];
+const LP_FONTS = ['Baloo Da 2', 'Noto Sans Bengali', 'Anek Bangla', 'Hind Siliguri', 'Tiro Bangla'];
 const LP_DEF = { slug: 'travel-bag', on: true, style: 'classic', metaTitle: 'প্রিমিয়াম ট্রাভেল ব্যাগ | REENLO', metaDesc: '২৪ ইঞ্চি প্রিমিয়াম ট্রাভেল ব্যাগ — ডেলিভারি চার্জ ফ্রি, ১৫ দিনের রিপ্লেসমেন্ট, ডেলিভারির সময় পেমেন্ট।',
   logoImg: 'https://reenlo.com/wp-content/uploads/2025/12/f564d362-1e07-4f3e-b4d4-f442079156c5-removebg-preview.png',
   badge: '', headline: '"*প্রিমিয়াম* ট্রাভেল ব্যাগ – স্টাইল, স্ট্রেংথ আর *কমফোর্ট একসাথে"*', sub: '',
@@ -161,14 +162,14 @@ const LP_DEF = { slug: 'travel-bag', on: true, style: 'classic', metaTitle: 'প
   formTitle: 'নিচের ফর্মটি পূরণ করে অর্ডার করুন', formSub: '',
   pids: [201, 202, 203], defPid: 202, nameLabel: 'আপনার নাম লিখুন', phoneLabel: 'আপনার মোবাইল নাম্বার', addrLabel: 'আপনার ঠিকানা এলাকা,থানা,জেলা লিখুন',
   payNote: 'ক্যাশ অন ডেলিভারি — ব্যাগ হাতে পেয়ে মূল্য পরিশোধ করুন', btn: 'Place Order', confirmNote: 'উপরের বাটনে ক্লিক করলে আপনার অর্ডারটি সাথে সাথে কনফার্ম হয়ে যাবে !',
-  agree: 'I have read and agree to the website Refund & Returns Policy', showPolicy: false, policyTitle: 'রিফান্ড, রিটার্ন ও রিপ্লেসমেন্ট পলিসি', helpTitle: 'Order Cannot Be Placed', helpPhone: '01893907333' };
+  agree: '', font: 'Baloo Da 2', showPolicy: false, policyTitle: 'রিফান্ড, রিটার্ন ও রিপ্লেসমেন্ট পলিসি', helpTitle: 'Order Cannot Be Placed', helpPhone: '01893907333' };
 const lpClean = (b, old) => { const o = { ...LP_DEF, ...(old || {}) }; for (const k of Object.keys(LP_DEF)) { if (!(k in b)) continue; const d = LP_DEF[k];
     if (typeof d === 'boolean') o[k] = !!b[k]; else if (typeof d === 'number') o[k] = Math.max(0, Math.round(num(b[k])) || 0);
     else if (Array.isArray(d)) o[k] = (Array.isArray(b[k]) ? b[k] : String(b[k] || '').split('\n')).map(x => k === 'pids' ? Math.round(num(x)) : str(x, 400)).filter(x => k === 'pids' ? x > 0 : /^(\/uploads\/|\/banners\/|https:\/\/)[^\s"'<>]+$/.test(x)).slice(0, 30);
     else if (k === 'heroImg' || k === 'logoImg') { const v = str(b[k], 400); o[k] = /^(\/uploads\/|\/banners\/|https:\/\/)[^\s"'<>]+$/.test(v) ? v : ''; }
     else o[k] = str(b[k], k === 'features' || k === 'why' || k === 'offers' ? 3000 : 600); }
-  o.style = o.style === 'modern' ? 'modern' : 'classic'; o.slug = slugify(o.slug).slice(0, 60); return o; };
-const landings = () => { let L = kget('landings', null); if (!L) { L = [LP_DEF]; kset('landings', L); } if (!kget('lp_cf_v1', 0)) { kset('lp_cf_v1', 1); L = [LP_DEF, ...L.filter(x => x.slug !== LP_DEF.slug)]; kset('landings', L); } return L.map(x => ({ ...LP_DEF, ...x })); };
+  o.style = o.style === 'modern' ? 'modern' : 'classic'; if (!LP_FONTS.includes(o.font)) o.font = 'Baloo Da 2'; o.slug = slugify(o.slug).slice(0, 60); return o; };
+const landings = () => { let L = kget('landings', null); if (!L) { L = [LP_DEF]; kset('landings', L); } if (!kget('lp_cf_v1', 0)) { kset('lp_cf_v1', 1); L = [LP_DEF, ...L.filter(x => x.slug !== LP_DEF.slug)]; kset('landings', L); } if (!kget('lp_cf_v2', 0)) { kset('lp_cf_v2', 1); L = L.map(x => x.slug === 'travel-bag' ? { ...x, agree: '', font: 'Baloo Da 2' } : x); kset('landings', L); } return L.map(x => ({ ...LP_DEF, ...x })); };
 const landingBy = slug => landings().find(x => x.slug === slug && x.on);
 const thxClean = (b, old) => { const o = { ...THX_DEF, ...(old || {}) }; for (const k of Object.keys(THX_DEF)) { if (!(k in b)) continue; const d = THX_DEF[k];
   if (typeof d === 'boolean') o[k] = !!b[k]; else if (typeof d === 'number') o[k] = Math.max(0, Math.min(12, Math.round(num(b[k])) || 0)); else o[k] = str(b[k], k === 'steps' ? 300 : 400); }
