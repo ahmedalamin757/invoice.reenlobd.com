@@ -193,10 +193,10 @@ async function sslFinish(b) {
 /* ---------- http ---------- */
 function send(res, code, obj, headers = {}) { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers }); res.end(JSON.stringify(obj)); }
 function body(req, max = 1e6) { return new Promise((ok, no) => { let b = ''; req.on('data', c => { b += c; if (b.length > max) { no(new Error('Too large')); req.destroy(); } }); req.on('end', () => { try { const t = req.headers['content-type'] || ''; ok(!b ? {} : t.includes('json') ? JSON.parse(b) : Object.fromEntries(new URLSearchParams(b))); } catch (e) { no(new Error('Bad request')); } }); }); }
-const ipOf = req => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
-const originOf = req => 'https://' + String(req.headers['x-forwarded-host'] || req.headers.host || 'reenlobd.com').split(',')[0].trim();
+const ipOf = req => { const xs = String(req.headers['x-forwarded-for'] || '').split(',').map(x => x.trim()).filter(Boolean); return xs.length ? xs[xs.length - 1] : String(req.socket.remoteAddress || ''); };
+const originOf = req => { const h = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase(); return 'https://' + (/^(www\.)?reenlobd\.com$/.test(h) ? h : (process.env.DOMAIN || 'reenlobd.com')); };
 const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/admin': 'admin.html', '/admin/': 'admin.html' };
-const SEC = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'x-frame-options': 'SAMEORIGIN' };
+const SEC = { 'strict-transport-security': 'max-age=31536000', 'permissions-policy': 'camera=(), microphone=(), geolocation=()', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'x-frame-options': 'SAMEORIGIN' };
 
 async function api(req, res, url) {
   const m = req.method, p = url.pathname, q = url.searchParams;
@@ -204,6 +204,7 @@ async function api(req, res, url) {
   if (p === '/health' || p === '/api/config') return send(res, 200, { ok: true });
   if (p === '/api/store' && m === 'GET') { return send(res, 200, { settings: settingsPublic(), products: all('products').filter(x => x.active && x.pub !== 0).map(productPublic), reviews: all('reviews').filter(r => r.ok).map(({ phone, ...r }) => r) }); }
   if (p === '/api/orders' && m === 'POST') {
+    if (limited('order:' + ipOf(req), 15)) return send(res, 429, { error: 'Too many orders from this connection. Please call 09643221188.' });
     const b = await body(req); const name = str(b.name, 80), phone = str(b.phone, 11), addr = str(b.addr, 300);
     if (!name || !phoneOk(phone) || addr.length < 6) return send(res, 400, { error: 'Please check your name, phone and address.' });
     if (kget('blocked', []).includes(phone)) return send(res, 403, { error: 'We could not place this order. Please call 09643221188.' });
