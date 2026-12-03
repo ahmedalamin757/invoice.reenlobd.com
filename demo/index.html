@@ -814,7 +814,7 @@ async function viewReports() {
     // previous period comparison
     let delta = '';
     if (f && t) { const days = Math.round((pd(t) - pd(f)) / 864e5) + 1, pf = ymd(addD(pd(f), -days)), pt = ymd(addD(pd(f), -1)); const prev = invs.filter(i => i.date >= pf && i.date <= pt && (!rep.client || i.client_id === +rep.client) && (!rep.staff || i.created_by === +rep.staff)).reduce((a, i) => a + i.total, 0);
-      if (prev) { const ch = Math.round((total - prev) / prev * 100); delta = `<span class="pill ${ch >= 0 ? 'paid' : 'overdue'}" style="margin-left:8px">${ch >= 0 ? '↑' : '↓'} ${Math.abs(ch)}% vs previous</span>`; } }
+      if (prev) { const ch = Math.round((total - prev) / prev * 100); delta = `<span class="pill ${ch >= 0 ? 'paid' : 'overdue'}" style="margin-left:8px;text-transform:none">${ch >= 0 ? '↑' : '↓'} ${Math.abs(ch)}% vs previous</span>`; } }
     // trend
     const start = f ? pd(f) : (L.length ? pd(L[L.length - 1].date) : today()), end = t ? pd(t) : today();
     const spanDays = Math.round((end - start) / 864e5) + 1, byMonth = spanDays > 62, buckets = [];
