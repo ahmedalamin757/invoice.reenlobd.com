@@ -328,13 +328,27 @@ function setStatus(o, s, who) {
   o.log.push(bdNow() + ' ' + o.status + ' → ' + s + ' (' + who + ')'); o.status = s; logAct(who, 'Order #' + o.id + ' → ' + s);
 }
 
+const escH = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function pageMeta(p, req) {
+  let title = 'REENLO — Carry Your Confidence', desc = 'Premium bags and lifestyle accessories from REENLO. Cash on delivery all over Bangladesh, 15-day replacement guarantee.', img = '';
+  const m = p.match(/^\/product\/.*?(\d+)\/?$/); const prod = m && get('products', m[1]);
+  if (prod && prod.active) { title = prod.name + ' | REENLO'; desc = '৳' + prod.price + ' · ' + String(prod.desc || desc).replace(/\s+/g, ' ').slice(0, 160); img = ((prod.vars.find(v => v.imgs && v.imgs.length) || {}).imgs || [])[0] || ''; }
+  else { const c = p.match(/^\/category\/([\w-]+)/); const cat = c && (kget('cats', []) || []).find(x => x.id === c[1]); if (cat) title = cat.name + ' | REENLO'; }
+  const u = originOf(req) + p;
+  return `<title>${escH(title)}</title><meta name="description" content="${escH(desc)}"><meta property="og:type" content="${prod ? 'product' : 'website'}"><meta property="og:title" content="${escH(title)}"><meta property="og:description" content="${escH(desc)}"><meta property="og:url" content="${escH(u)}"><link rel="canonical" href="${escH(u)}">${img ? `<meta property="og:image" content="${escH(img)}">` : ''}`;
+}
 http.createServer(async (req, res) => {
   for (const [k, v] of Object.entries(SEC)) res.setHeader(k, v);
   let url; try { url = new URL(req.url || '/', 'http://x'); } catch (e) { res.writeHead(400); return res.end(); }
   try {
     if (url.pathname.startsWith('/api/') || url.pathname === '/health') return await api(req, res, url);
-    const file = PAGES[url.pathname];
+    const SHOP = /^\/(product\/[^/]+|category\/[\w-]+|shop|checkout|track-order|order-received|privacy-policy|refund-and-returns-policy|terms-and-conditions|contact)\/?$/;
+    const file = PAGES[url.pathname] || (SHOP.test(url.pathname) ? 'index.html' : null);
     if (!file) { res.writeHead(302, { location: '/' }); return res.end(); }
-    fs.readFile(path.join(PUB, file), (err, buf) => { if (err) { res.writeHead(500); return res.end('Error'); } res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }); res.end(buf); });
+    fs.readFile(path.join(PUB, file), 'utf8', (err, html) => {
+      if (err) { res.writeHead(500); return res.end('Error'); }
+      if (file === 'index.html') html = html.replace(/<title>[^<]*<\/title>/, pageMeta(url.pathname, req));
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }); res.end(html);
+    });
   } catch (e) { console.error(e); if (!res.headersSent) send(res, 500, { error: e.message || 'Server error' }); }
 }).listen(PORT, () => console.log(`REENLO shop running on :${PORT}`));
