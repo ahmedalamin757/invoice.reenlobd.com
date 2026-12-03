@@ -232,6 +232,19 @@ footer a:hover,footer .fl:hover{color:#fff}
 .ci .th,.sri .th{overflow:hidden;font-size:0}.ci .th img,.sri .th img{width:100%;height:100%;object-fit:cover}
 .cat .cim{display:block;position:relative;aspect-ratio:1;border-radius:16px;overflow:hidden}.cat .cim img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:.3s}.cat:hover .cim img{transform:scale(1.06)}.cat .cim svg{width:78%}
 .desc{white-space:pre-line}
+.cats{gap:18px}
+.cat{position:relative;padding:0;background:none!important;border-radius:0;text-align:left;box-shadow:none}
+.cat:hover{transform:none;box-shadow:none}
+.cat .cim{position:relative!important;display:grid!important;place-items:center;aspect-ratio:1!important;border-radius:20px!important;overflow:hidden;background:var(--ivory);box-shadow:0 1px 2px rgba(17,17,17,.06);transition:box-shadow .3s,transform .3s}
+.cat:hover .cim{box-shadow:0 16px 34px rgba(17,17,17,.14);transform:translateY(-3px)}
+.cat .cim img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s ease}.cat:hover .cim img{transform:scale(1.06)}
+.cat .cim svg{width:70%!important}
+.cat .cap{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 4px 0;color:var(--ink)}
+.cat .cap b{display:block;font-size:18px;font-weight:900;margin:0;line-height:1.2}
+.cat .cap small{display:block;color:var(--mut);font-weight:700;font-size:13px;margin-top:2px}
+.cat .cap i{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--gray);font-style:normal;font-weight:900;transition:.3s}
+.cat:hover .cap i{background:var(--red);border-color:var(--red);color:#fff}
+@media(max-width:700px){.cats{gap:12px}.cat .cim{border-radius:16px!important}.cat .cap{padding-top:9px}.cat .cap b{font-size:15.5px}.cat .cap small{font-size:12px}.cat .cap i{width:30px;height:30px;font-size:13px}}
 .sw button.swi{width:56px;height:56px;border-radius:12px;padding:0;overflow:hidden;border:2px solid #fff;box-shadow:0 0 0 1.5px var(--gray);background:var(--ivory)}.sw button.swi.on{box-shadow:0 0 0 2.5px var(--ink)}.sw button.swi img{width:100%;height:100%;object-fit:cover;display:block}
 .szs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 18px}.szs button{min-width:48px;height:42px;padding:0 14px;border-radius:10px;border:1.5px solid var(--gray);background:#fff;font-weight:800}.szs button.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .rich{font-size:15.5px;line-height:1.65}.rich h2,.rich h3,.rich h4{font-size:17px;margin:14px 0 4px}.rich p{margin:0 0 10px}.rich ul,.rich ol{padding-left:20px;margin:0 0 10px}
@@ -382,7 +395,7 @@ if(s.img)return `<div class="slide imgs" ${act} role="link" aria-label="${esc(s.
 return `<div class="slide${lt?' lt':''}" style="background:${esc(s.bg)}"><div class="txt">${s.tag?`<span class="htag">${esc(s.tag)}</span>`:''}<h1>${esc(s.h)}</h1><p>${esc(s.p)}</p><div class="hcta"><button class="btn ${s.bg.toUpperCase()=='#A60002'?'k':'p'}" ${act}>${esc(s.b)} →</button>${p?`<span class="hprice">${p.cmp>p.price?`<s>${tk(p.cmp)}</s> `:''}<b>${tk(p.price)}</b></span>`:''}</div></div>
 <div class="art">${img?`<div class="hcard" ${p?`data-a="prod" data-id="${p.id}"`:''}><img src="${esc(img)}" alt="${esc(p.name)}" ${i?'loading="lazy"':'fetchpriority="high"'}><span class="hname">${esc(p.name)}</span></div><span class="ring r1"></span><span class="ring r2"></span>`:bag(s.t,s.c,1)}</div></div>`}).join('')}</div>
 <div class="dots">${h.map((s,i)=>`<button data-a="dot" data-i="${i}" class="${i?'':'on'}" aria-label="Slide ${i+1}"></button>`).join('')}</div></section>
-<section class="sec"><div class="wrap"><div class="sh"><h2>Shop by Category</h2></div><div class="cats">${D.settings.cats.filter(c=>c.hero&&!c.parent).map(c=>`<button class="cat" data-a="cat" data-id="${esc(c.id)}"><span class="cim">${(()=>{const p=D.products.find(x=>inCat(x,c.id)&&imgOf(x));return pic(c.img||(p&&imgOf(p)),c.name,bag(catType(c.id),c.c))})()}</span><b>${esc(c.name)}</b><small>${D.products.filter(p=>inCat(p,c.id)).length} styles</small></button>`).join('')}</div></div></section>
+<section class="sec"><div class="wrap"><div class="sh"><h2>Shop by Category</h2></div><div class="cats">${D.settings.cats.filter(c=>c.hero&&!c.parent).map(c=>`<button class="cat" data-a="cat" data-id="${esc(c.id)}"><span class="cim">${(()=>{const p=D.products.find(x=>inCat(x,c.id)&&imgOf(x));return pic(c.img||(p&&imgOf(p)),c.name,bag(catType(c.id),c.c))})()}</span><span class="cap"><span><b>${esc(c.name)}</b><small>${(n=>n?n+' styles':'Coming soon')(D.products.filter(p=>inCat(p,c.id)).length)}</small></span><i aria-hidden="true">→</i></span></button>`).join('')}</div></div></section>
 ${trustBand()}
 ${feat.length?`<section class="sec"><div class="wrap"><div class="sh"><h2>Best Sellers</h2><a data-a="all">View all →</a></div><div class="grid">${feat.map(card).join('')}</div></div></section>`:''}
 <section class="sec" style="padding-top:0"><div class="wrap"><div class="sh"><h2>New Arrivals</h2><a data-a="all">View all →</a></div><div class="grid">${D.products.slice().reverse().map(card).join('')}</div></div></section>`}
