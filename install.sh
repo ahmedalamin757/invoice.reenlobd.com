@@ -21,11 +21,16 @@ say "Getting the app"
 if [ -d "$DIR/.git" ]; then git -C "$DIR" pull --ff-only; else git clone "$REPO_URL" "$DIR"; fi
 cd "$DIR"
 
+if [ -f .env ] && ! grep -q "^ADMIN_EMAIL=.*@" .env; then rm -f .env; fi
 if [ ! -f .env ]; then
   say "First-time setup"
-  DOMAIN=$(ask "Domain [invoice.reenlobd.com]"); DOMAIN=${DOMAIN:-invoice.reenlobd.com}
-  ADMIN_EMAIL=$(ask "Your Google email (you will be the admin)")
-  GOOGLE_CLIENT_ID=$(ask "Google OAuth Client ID")
+  while :; do DOMAIN=$(ask "1/3  Domain — just press Enter for invoice.reenlobd.com"); DOMAIN=${DOMAIN:-invoice.reenlobd.com}
+    [[ "$DOMAIN" =~ ^[a-z0-9.-]+\.[a-z]{2,}$ && "$DOMAIN" != *googleusercontent* ]] && break; echo "   ✗ That is not a domain. Just press Enter."; done
+  while :; do ADMIN_EMAIL=$(ask "2/3  Your Gmail address (you will be the admin)"); ADMIN_EMAIL=$(echo "$ADMIN_EMAIL" | tr -d ' ' | tr 'A-Z' 'a-z')
+    [[ "$ADMIN_EMAIL" =~ ^[^@]+@[^@]+\.[^@]+$ ]] && break; echo "   ✗ Please type an email like name@gmail.com"; done
+  while :; do GOOGLE_CLIENT_ID=$(ask "3/3  Google OAuth Client ID (ends with .apps.googleusercontent.com)"); GOOGLE_CLIENT_ID=$(echo "$GOOGLE_CLIENT_ID" | tr -d ' ')
+    [[ "$GOOGLE_CLIENT_ID" == *.apps.googleusercontent.com ]] && break; echo "   ✗ Paste the Client ID from Google Cloud (it ends with .apps.googleusercontent.com)"; done
+  echo; echo "   Domain: $DOMAIN"; echo "   Admin:  $ADMIN_EMAIL"; echo "   Client: $GOOGLE_CLIENT_ID"
   printf 'DOMAIN=%s\nADMIN_EMAIL=%s\nGOOGLE_CLIENT_ID=%s\nAPP_PORT=3700\n' "$DOMAIN" "$ADMIN_EMAIL" "$GOOGLE_CLIENT_ID" > .env
   chmod 600 .env
 fi
