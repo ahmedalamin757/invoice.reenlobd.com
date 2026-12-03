@@ -382,7 +382,10 @@ async function api(req, res, url) {
     const descHtml = cleanHtml(b.descHtml);
     const spec = typeof b.spec === 'object' && b.spec ? Object.fromEntries(Object.entries(b.spec).slice(0, 20).map(([k, v]) => [str(k, 40), str(v, 120)])) : (old.spec || {});
     const top = kget('cats', []).find(c => c.id === cat) || {}; const tcat = top.parent || cat;
-    const x = { ...old, id, name, cat, cats: cats.length ? cats : [cat], t: { backpack: 'backpack', travel: 'travel', cross: 'cross', gym: 'gym' }[tcat] || old.t || 'backpack', desc: descHtml ? htmlText(descHtml) : str(b.desc, 8000), descHtml, pub: b.pub ? 1 : 0, active: 1, sample: 0,
+    const url = String(b.url || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
+    if (url && /^\d+$/.test(url)) return send(res, 400, { error: 'The custom URL needs at least one letter.' });
+    if (url && all('products').some(q => q.id !== id && q.active && q.url === url)) return send(res, 400, { error: 'This URL is already used by another product. Please choose a different one.' });
+    const x = { ...old, id, name, url, cat, cats: cats.length ? cats : [cat], t: { backpack: 'backpack', travel: 'travel', cross: 'cross', gym: 'gym' }[tcat] || old.t || 'backpack', desc: descHtml ? htmlText(descHtml) : str(b.desc, 8000), descHtml, pub: b.pub ? 1 : 0, active: 1, sample: 0,
       regular, sale: saleIn && saleIn < regular ? saleIn : 0, price: cheapest.price, cmp: cheapest.cmp, cost: cheapest.cost, costBase: Math.max(0, num(b.cost)), feat: b.feat ? 1 : 0, freeShip: b.freeShip ? 1 : 0, protect: b.protect ? 1 : 0,
       img, gallery, sku, manage, status, backorder, colors, sizes, combos: Object.fromEntries(Object.entries(combos).slice(0, 300).map(([k, c]) => [str(k, 70), { on: c.on === 0 || c.on === false ? 0 : 1 }])), vars, spec };
     put('products', x); logAct(who, (old.id ? 'Edited' : 'Added') + ' product ' + x.name); return send(res, 200, x); }
@@ -442,7 +445,7 @@ function setStatus(o, s, who) {
 const escH = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function pageMeta(p, req) {
   let title = 'REENLO — Carry Your Confidence', desc = 'Premium bags and lifestyle accessories from REENLO. Cash on delivery all over Bangladesh, 15-day replacement guarantee.', img = '';
-  const m = p.match(/^\/product\/.*?(\d+)\/?$/); const prod = m && get('products', m[1]);
+  const pu = p.match(/^\/product\/([a-z0-9-]+)\/?$/); const m = p.match(/^\/product\/.*?(\d+)\/?$/); const prod = (pu && all('products').find(x => x.active && x.url === pu[1])) || (m && get('products', m[1]));
   if (prod && prod.active) { title = prod.name + ' | REENLO'; desc = '৳' + prod.price + ' · ' + String(prod.desc || desc).replace(/\s+/g, ' ').slice(0, 160); img = ((prod.vars.find(v => v.imgs && v.imgs.length) || {}).imgs || [])[0] || ''; }
   else { const c = p.match(/^\/category\/([\w-]+)/); const cat = c && (kget('cats', []) || []).find(x => x.id === c[1]); if (cat) title = cat.name + ' | REENLO'; }
   const u = originOf(req) + p;

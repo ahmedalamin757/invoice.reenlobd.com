@@ -503,9 +503,11 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clea
 function modal(h){$('#mbox').innerHTML=h;$('#modal').classList.add('on')}
 function closeModal(){$('#modal').classList.remove('on')}
 const slug=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+const purl=p=>'/product/'+(p.url||slug(p.name)+'-'+p.id);
 const PAGE_PATH={privacy:'privacy-policy',refund:'refund-and-returns-policy',terms:'terms-and-conditions',contact:'contact'};
-function pathOf(){switch(S.view){case 'product':{const p=P(S.pid);return p?'/product/'+slug(p.name)+'-'+p.id:'/'}case 'list':return S.cat?'/category/'+S.cat:'/shop';case 'checkout':return '/checkout';case 'track':return '/track-order';case 'page':return '/'+(PAGE_PATH[S.page]||'contact');case 'thanks':return '/order-received';default:return '/'}}
+function pathOf(){switch(S.view){case 'product':{const p=P(S.pid);return p?purl(p):'/'}case 'list':return S.cat?'/category/'+S.cat:'/shop';case 'checkout':return '/checkout';case 'track':return '/track-order';case 'page':return '/'+(PAGE_PATH[S.page]||'contact');case 'thanks':return '/order-received';default:return '/'}}
 function fromPath(path){path=decodeURIComponent(path).replace(/\/+$/,'')||'/';let m;
+if((m=path.match(/^\/product\/([a-z0-9-]+)$/))){const q=D.products.find(x=>x.url&&x.url===m[1]);if(q)return {view:'product',pid:q.id,img:0,color:null,qty:1}}
 if((m=path.match(/^\/product\/.*?(\d+)$/))&&P(+m[1]))return {view:'product',pid:+m[1],img:0,color:null,qty:1};
 if((m=path.match(/^\/category\/([\w-]+)$/))&&C(m[1]))return {view:'list',cat:m[1],f:null};
 if(path=='/shop')return {view:'list',cat:null,f:null};if(path=='/checkout')return {view:'checkout'};if(path=='/track-order')return {view:'track',tr:null};
@@ -716,7 +718,7 @@ case 'search':open('#so');$('#ov').classList.remove('on');doSearch('');setTimeou
 case 'cpyord':case 'cpycode':{const txt=id;(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Copied: '+txt),()=>toast(txt));break}
 case 'receipt':openReceipt();break;case 'rcclose':$('#rcm')?.classList.remove('on');break;
 case 'rcprint':document.body.classList.add('rcprint');setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('rcprint'),500)},50);break;
-case 'share':{const o=S.order||{};const it=(o.items||[])[0];const p=it&&P(it.pid);const u=location.origin+(p?'/product/'+slug(p.name)+'-'+p.id:'/');const d={title:'REENLO',text:thxT().shareMsg||'REENLO',url:u};if(navigator.share)navigator.share(d).catch(()=>{});else (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Link copied'),()=>toast(u));break}
+case 'share':{const o=S.order||{};const it=(o.items||[])[0];const p=it&&P(it.pid);const u=location.origin+(p?purl(p):'/');const d={title:'REENLO',text:thxT().shareMsg||'REENLO',url:u};if(navigator.share)navigator.share(d).catch(()=>{});else (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Link copied'),()=>toast(u));break}
 case 'trackme':{const ph=el.dataset.ph||'';if(!ph){go('track',{tr:null});break}api('/api/track?'+new URLSearchParams({phone:ph})).then(r=>go('track',{tr:{...r,phone:ph}}),()=>go('track',{tr:{phone:ph}}));break}
 case 'close':closeAll();break;case 'home':go('home');break;
 case 'cat':go('list',{cat:id||null,f:null});break;case 'all':go('list',{cat:null,f:null});break;
@@ -758,7 +760,7 @@ if(f.id=='rvf'){const btn=f.querySelector('button.p');btn.disabled=true;btn.text
 const u=new URLSearchParams(location.search);if(u.get('preview')&&location.pathname=='/order-received'){const ps=D.products.slice(0,2);S.view='thanks';S.order={id:'1024',date:new Date().toISOString(),name:'Rahim Uddin',phone:'01712345678',addr:'House 12, Road 5, Mohammadpur, Dhaka',zone:'in',pay:'cod',items:ps.map((p,i)=>({pid:p.id,name:p.name,v:(p.vars[0]||{}).n,img:imgOf(p),qty:i+1,price:p.price})),sub:ps.reduce((a,p,i)=>a+p.price*(i+1),0),ship:60,disc:0};S.order.total=S.order.sub+60;render();setTitle();return}
 if(u.get('order')){let info={};try{info=JSON.parse(sessionStorage.getItem('reenlo_last'))||{}}catch(e){}
 S.view='thanks';S.order={...(info.id==u.get('order')?info:{}),id:u.get('order'),pay:u.get('pay')};history.replaceState(null,'','/')}
-saveCart();if(!u.get('order')){const st=fromPath(location.pathname);Object.assign(S,st);if(st.view=='home'&&location.pathname!='/')history.replaceState(null,'','/')}render();setTitle()})();
+saveCart();if(!u.get('order')){const st=fromPath(location.pathname);Object.assign(S,st);if(st.view=='home'&&location.pathname!='/')history.replaceState(null,'','/');if(st.view=='product'){const cu=purl(P(st.pid));if(decodeURIComponent(location.pathname)!=cu)history.replaceState(null,'',cu+location.search)}}render();setTitle()})();
 }
 </script>
 </body>
