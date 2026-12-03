@@ -62,12 +62,13 @@ if (!kget('seeded', false)) {
   kset('seeded', true);
 }
 /* one-time import of the WooCommerce catalog (Dec 2026) */
-if (!kget('import_wc_2026_12', false)) {
+if (!kget('import_wc_2026_12_v2', false)) {
   try {
     const items = J(fs.readFileSync(path.join(__dirname, 'catalog-import.json'), 'utf8'));
-    for (const p of all('products')) if (p.sample && p.active) { p.active = 0; put('products', p); }
+    // hide the sample products and the earlier grouped import (ids 101-116); each WooCommerce product is now its own product
+    for (const p of all('products')) if ((p.sample || (p.id >= 101 && p.id <= 116)) && p.active) { p.active = 0; put('products', p); }
     for (const p of items) if (!get('products', p.id)) put('products', { ...p, sample: 0 });
-    kset('import_wc_2026_12', true); console.log('Imported ' + items.length + ' products from catalog-import.json');
+    kset('import_wc_2026_12', true); kset('import_wc_2026_12_v2', true); console.log('Imported ' + items.length + ' products from catalog-import.json');
   } catch (e) { console.error('Catalog import failed:', e.message); }
 }
 /* setup code for the very first admin account */

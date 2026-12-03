@@ -1,7 +1,7 @@
 [
  {
-  "id": 101,
-  "name": "24 Size Travel Bag",
+  "id": 201,
+  "name": "24 Size Travel Bag-Blue",
   "cat": "travel",
   "t": "travel",
   "price": 1390.0,
@@ -9,25 +9,9 @@
   "cost": 0,
   "feat": 0,
   "active": 1,
-  "spec": {
-   "Material": "Premium Nylon Fabric",
-   "Style": "Family Big-Size Travel bag",
-   "Features": "10mm Zipper, Washable, water resistant , Secure Lock System",
-   "Brand": "REENLO",
-   "Model": "R100",
-   "Type": "Travel Bag",
-   "Compartments": "4",
-   "Carrying System": "Air Cushion Belt",
-   "Side Pocket": "Yes",
-   "Handle/Strap": "Updated Soft Handle",
-   "Lining Material": "Nylon Fabric",
-   "Capacity": "35–40 Liters",
-   "Height": "14″",
-   "Width": "18″–23″",
-   "Inside Depth": "11.5″",
-   "Weight": "1100g+"
-  },
-  "desc": "",
+  "spec": {},
+  "desc": "Product Details –\nMaterial: Premium Nylon Fabric\nStyle: Family Big-Size Travel bag\nFeatures: 10mm Zipper, Washable, water resistant , Secure Lock System\nBrand: REENLO\nModel: R100\nType: Travel Bag\nCompartments: 4\nCarrying System: Air Cushion Belt\nSide Pocket: Yes\nHandle/Strap: Updated Soft Handle\nLining Material: Nylon Fabric\nCapacity: 35–40 Liters\nSize:\nHeight: 14″\nWidth: 18″–23″\nInside Depth: 11.5″\nWeight: 1100g+",
+  "sku": "BLUE",
   "vars": [
    {
     "n": "Blue",
@@ -39,7 +23,23 @@
      "https://reenlo.com/wp-content/uploads/2025/12/Product-Banner-Design-04-scaled-1.webp"
     ],
     "sku": "BLUE"
-   },
+   }
+  ]
+ },
+ {
+  "id": 202,
+  "name": "24 Size Travel Bag-Maroon",
+  "cat": "travel",
+  "t": "travel",
+  "price": 1390.0,
+  "cmp": 1450.0,
+  "cost": 0,
+  "feat": 0,
+  "active": 1,
+  "spec": {},
+  "desc": "• Product Details –\nMaterial: Premium Nylon Fabric\nStyle: Family Big-Size Travel bag\nFeatures: 10mm Zipper, Washable, Waterproof, Secure Lock System\nBrand: REENLO\nModel: R100\nType: Travel Bag\nCompartments: 4\nCarrying System: Air Cushion Belt\nSide Pocket: Yes\nHandle/Strap: Updated Soft Handle\nLining Material: Nylon Fabric\nCapacity: 35–40 Liters\nSize:\nHeight: 14″\nWidth: 18″–23″\nInside Depth: 11.5″\nWeight: 1100g+",
+  "sku": "MAROON",
+  "vars": [
    {
     "n": "Maroon",
     "hex": "#6d1a1f",
@@ -50,7 +50,23 @@
      "https://reenlo.com/wp-content/uploads/2026/11/MAROON3.webp"
     ],
     "sku": "MAROON"
-   },
+   }
+  ]
+ },
+ {
+  "id": 203,
+  "name": "24 Size Travel Bag-Black",
+  "cat": "travel",
+  "t": "travel",
+  "price": 1390.0,
+  "cmp": 1450.0,
+  "cost": 0,
+  "feat": 0,
+  "active": 1,
+  "spec": {},
+  "desc": "Product Details –\nMaterial: Premium Nylon Fabric\nStyle: Family Big-Size Travel bag\nFeatures: 10mm Zipper, Washable, Waterproof, Secure Lock System\nBrand: REENLO\nModel: R100\nType: Travel Bag\nCompartments: 4\nCarrying System: Air Cushion Belt\nSide Pocket: Yes\nHandle/Strap: Updated Soft Handle\nLining Material: Nylon Fabric\nCapacity: 35–40 Liters\nSize:\nHeight: 14″\nWidth: 18″–23″\nInside Depth: 11.5″\nWeight: 1100g+",
+  "sku": "BLACK",
+  "vars": [
    {
     "n": "Black",
     "hex": "#111111",
@@ -65,8 +81,8 @@
   ]
  },
  {
-  "id": 102,
-  "name": "REENLO VELOX 3D Backpack",
+  "id": 204,
+  "name": "REENLO VELOX 3D BACKPACE",
   "cat": "backpack",
   "t": "backpack",
   "price": 1899.0,
@@ -74,27 +90,13 @@
   "cost": 0,
   "feat": 0,
   "active": 1,
-  "spec": {
-   "Material": "Polyester Fiber",
-   "Lining Material": "Polyester",
-   "Compartment Closure": "Zip",
-   "Bag Closure": "Zipper",
-   "Occasion": "Casual",
-   "Shoulder Strap Type": "Ergonomic",
-   "Main Compartment": "2",
-   "Front Compartment": "yes",
-   "Side Pocket": "yes",
-   "Back Pocket": "yes",
-   "Size": "18.11″ (H) X 13.2″ (L) X 6.7″ (D)",
-   "Capacity": "16–21 Liter",
-   "Laptop Compartment": "(17.6″)",
-   "Weight": "0.6 kg"
-  },
-  "desc": "Key Feature:\n\nWater-Resistant\n\nTrolley Support\n\nUSB Port\n\nLaptop Compartment\n\nThe luggage case is designed to open 180 Degrees.\n\nPadded Shoulder Straps\n\nAnti-Scratch\n\nCompartment:\n\nFront Compartment: yes\n\nDimension and Capacity:\n\n**Note: The color of the image and the actual product may vary slightly depending on your computer’s resolution and lighting.\n\n**Note: Due to human measurement, there may be a 1-3 cm difference; the actual product will take precedence.",
+  "spec": {},
+  "desc": "Key Feature:\nWater-Resistant\nTrolley Support\nUSB Port\nLaptop Compartment\nThe luggage case is designed to open 180 Degrees.\nSpecifications:\nMaterial: Polyester Fiber\nLining Material: Polyester\nCompartment Closure: Zip\nPadded Shoulder Straps\nBag Closure: Zipper\nOccasion: Casual\nShoulder Strap Type: Ergonomic\nAnti-Scratch\nCompartment:\nMain Compartment: 2\nFront Compartment: yes\nFront Compartment: yes\nSide Pocket: yes\nBack Pocket: yes\nDimension and Capacity:\nSize: 18.11″ (H) X 13.2″ (L) X 6.7″ (D)\nCapacity: 16–21 Liter\nLaptop Compartment: (17.6″)\nWeight: 0.6 kg\n**Note: The color of the image and the actual product may vary slightly depending on your computer’s resolution and lighting.\n**Note: Due to human measurement, there may be a 1-3 cm difference; the actual product will take precedence.",
+  "sku": "VELOX 3D",
   "vars": [
    {
-    "n": "Black",
-    "hex": "#111111",
+    "n": "Standard",
+    "hex": "#333333",
     "stock": null,
     "imgs": [
      "https://reenlo.com/wp-content/uploads/2025/09/Suffa-2-1.webp",
@@ -108,8 +110,8 @@
   ]
  },
  {
-  "id": 103,
-  "name": "REENLO FLEXPRO Duffel Bag",
+  "id": 205,
+  "name": "REENLO FLEXPRO DUFFEL BAG (BLACK)",
   "cat": "gym",
   "t": "gym",
   "price": 1390.0,
@@ -117,24 +119,9 @@
   "cost": 0,
   "feat": 0,
   "active": 1,
-  "spec": {
-   "Brand": "REENLO",
-   "Product Name": "FLEXPRO DUFFEL BAG",
-   "Material": "Polyester Fabric",
-   "Lining Material": "Polyester",
-   "Bag Closure": "Zipper",
-   "Compartment Closure": "Zip",
-   "Main Compartment": "01",
-   "Front Compartment": "Yes",
-   "Side Pocket": "Yes",
-   "Back Pocket": "No",
-   "Shoulder Strap": "Ergonomic Padded",
-   "Occasion": "Casual / Travel / Gym",
-   "Capacity": "22 Liter",
-   "Size": "18″ (H) × 8″ (L) × 8″ (D)",
-   "Weight": "800 gm"
-  },
-  "desc": "Perfect For\n\n✓ Travel\n\n✓ Gym & Workout\n\n✓ Weekend Trips\n\n✓ Daily Use\n\n✓ Short Trips\n\n✓ Casual Carry\n\nREENLO FLEXPRO DUFFEL BAG — Designed to keep your essentials organized while you carry your confidence wherever you go.\n\nColor Disclaimer: ছবির রঙ আপনার ডিভাইসের screen resolution, display settings এবং lighting-এর কারণে actual product-এর রঙের তুলনায় সামান্য ভিন্ন দেখাতে পারে।\n\nMeasurement Disclaimer: Human measurement-এর কারণে product size-এ ১–৩ cm পর্যন্ত সামান্য পার্থক্য হতে পারে। সেক্ষেত্রে actual product measurement-ই প্রাধান্য পাবে।",
+  "spec": {},
+  "desc": "Specifications\nBrand: REENLO\nProduct Name: FLEXPRO DUFFEL BAG\nMaterial: Polyester Fabric\nLining Material: Polyester\nBag Closure: Zipper\nCompartment Closure: Zip\nMain Compartment: 01\nFront Compartment: Yes\nSide Pocket: Yes\nBack Pocket: No\nShoulder Strap: Ergonomic Padded\nOccasion: Casual / Travel / Gym\nCapacity: 22 Liter\nSize: 18″ (H) × 8″ (L) × 8″ (D)\nWeight: 800 gm\nPerfect For\n✓ Travel\n✓ Gym & Workout\n✓ Weekend Trips\n✓ Daily Use\n✓ Short Trips\n✓ Casual Carry\nREENLO FLEXPRO DUFFEL BAG — Designed to keep your essentials organized while you carry your confidence wherever you go.\nColor Disclaimer: ছবির রঙ আপনার ডিভাইসের screen resolution, display settings এবং lighting-এর কারণে actual product-এর রঙের তুলনায় সামান্য ভিন্ন দেখাতে পারে।\nMeasurement Disclaimer: Human measurement-এর কারণে product size-এ ১–৩ cm পর্যন্ত সামান্য পার্থক্য হতে পারে। সেক্ষেত্রে actual product measurement-ই প্রাধান্য পাবে।",
+  "sku": "FLEXPRO",
   "vars": [
    {
     "n": "Black",
@@ -151,8 +138,8 @@
   ]
  },
  {
-  "id": 104,
-  "name": "REENLO ELARA Backpack",
+  "id": 206,
+  "name": "REENLO ELARA BACKPACK-BLACK",
   "cat": "backpack",
   "t": "backpack",
   "price": 990.0,
@@ -162,6 +149,7 @@
   "active": 1,
   "spec": {},
   "desc": "“REENLO is a Bangladeshi brand manufacturing its own products.”",
+  "sku": "ELARA-BLACK",
   "vars": [
    {
     "n": "Black",
@@ -171,7 +159,23 @@
      "https://reenlo.com/wp-content/uploads/2025/11/FB_IMG_1777674409887.jpg"
     ],
     "sku": "ELARA-BLACK"
-   },
+   }
+  ]
+ },
+ {
+  "id": 207,
+  "name": "REENLO ELARA BACKPACK-ASH",
+  "cat": "backpack",
+  "t": "backpack",
+  "price": 990.0,
+  "cmp": 1250.0,
+  "cost": 0,
+  "feat": 0,
+  "active": 1,
+  "spec": {},
+  "desc": "“REENLO is a Bangladeshi brand manufacturing its own products.”",
+  "sku": "ELARA -ASH",
+  "vars": [
    {
     "n": "Ash",
     "hex": "#9a9a9a",
@@ -184,8 +188,8 @@
   ]
  },
  {
-  "id": 105,
-  "name": "REENLO ASTRA Backpack",
+  "id": 208,
+  "name": "REENLO ASTRA BACKPACK (GRAY)",
   "cat": "backpack",
   "t": "backpack",
   "price": 1290.0,
@@ -194,7 +198,8 @@
   "feat": 0,
   "active": 1,
   "spec": {},
-  "desc": "ASTRA 102 Backpack\n\nMeet the ASTRA 102 Backpack — a smart everyday essential designed for those who value style, comfort, and functionality in one compact design. Whether for daily commuting, office, college, or casual outdoor use, this backpack is built to keep up with your routine while maintaining a clean and modern look.\n\nCrafted from durable Oxford fabric, the ASTRA 102 offers a strong and premium outer finish that stands up well to regular daily use. Inside, the backpack is lined with quality Polyester, adding extra durability and a neat interior finish for long-lasting performance.\n\nDesigned with practicality in mind, the ASTRA 102 comes with 5 well-organized chambers to keep your essentials sorted and easy to access. It features 1 spacious main chamber for books, documents, clothing, and daily necessities, 2 front pockets for quick-access items like chargers, wallets, keys, or notebooks, and 2 side pockets perfect for carrying a water bottle, umbrella, or other small accessories.\n\nThe backpack is also water resistant, helping protect your belongings from light rain and accidental splashes, making it a reliable choice for everyday commuting and outdoor movement.\n\nWith a practical size of 17.5 x 13 x 5.5 inches and an approximate 18-liter capacity, ASTRA 102 provides enough room for your daily essentials without feeling oversized or bulky. Weighing only 0.54 kg, it remains lightweight and comfortable to carry throughout the day.\n\nDesigned without a dedicated laptop chamber, the ASTRA 102 is ideal for those looking for a lightweight, stylish, and versatile backpack focused on everyday carry.\n\nSimple, modern, and dependable — ASTRA 102 Backpack is built to deliver comfort, organization, and everyday performance in one sleek package.",
+  "desc": "ASTRA 102 Backpack\nMeet the ASTRA 102 Backpack — a smart everyday essential designed for those who value style, comfort, and functionality in one compact design. Whether for daily commuting, office, college, or casual outdoor use, this backpack is built to keep up with your routine while maintaining a clean and modern look.\nCrafted from durable Oxford fabric, the ASTRA 102 offers a strong and premium outer finish that stands up well to regular daily use. Inside, the backpack is lined with quality Polyester, adding extra durability and a neat interior finish for long-lasting performance.\nDesigned with practicality in mind, the ASTRA 102 comes with 5 well-organized chambers to keep your essentials sorted and easy to access. It features 1 spacious main chamber for books, documents, clothing, and daily necessities, 2 front pockets for quick-access items like chargers, wallets, keys, or notebooks, and 2 side pockets perfect for carrying a water bottle, umbrella, or other small accessories.\nThe backpack is also water resistant, helping protect your belongings from light rain and accidental splashes, making it a reliable choice for everyday commuting and outdoor movement.\nWith a practical size of 17.5 x 13 x 5.5 inches and an approximate 18-liter capacity, ASTRA 102 provides enough room for your daily essentials without feeling oversized or bulky. Weighing only 0.54 kg, it remains lightweight and comfortable to carry throughout the day.\nDesigned without a dedicated laptop chamber, the ASTRA 102 is ideal for those looking for a lightweight, stylish, and versatile backpack focused on everyday carry.\nSimple, modern, and dependable — ASTRA 102 Backpack is built to deliver comfort, organization, and everyday performance in one sleek package.",
+  "sku": "ASTRA GRAY",
   "vars": [
    {
     "n": "Gray",
@@ -204,7 +209,23 @@
      "https://reenlo.com/wp-content/uploads/2026/09/file_0000000094dc8209944d0b59777218ad.png"
     ],
     "sku": "ASTRA GRAY"
-   },
+   }
+  ]
+ },
+ {
+  "id": 209,
+  "name": "REENLO ASTRA BACKPACK (BLACK)",
+  "cat": "backpack",
+  "t": "backpack",
+  "price": 1290.0,
+  "cmp": 1600.0,
+  "cost": 0,
+  "feat": 0,
+  "active": 1,
+  "spec": {},
+  "desc": "ASTRA 102 Backpack\nMeet the ASTRA 102 Backpack — a smart everyday essential designed for those who value style, comfort, and functionality in one compact design. Whether for daily commuting, office, college, or casual outdoor use, this backpack is built to keep up with your routine while maintaining a clean and modern look.\nCrafted from durable Oxford fabric, the ASTRA 102 offers a strong and premium outer finish that stands up well to regular daily use. Inside, the backpack is lined with quality Polyester, adding extra durability and a neat interior finish for long-lasting performance.\nDesigned with practicality in mind, the ASTRA 102 comes with 5 well-organized chambers to keep your essentials sorted and easy to access. It features 1 spacious main chamber for books, documents, clothing, and daily necessities, 2 front pockets for quick-access items like chargers, wallets, keys, or notebooks, and 2 side pockets perfect for carrying a water bottle, umbrella, or other small accessories.\nThe backpack is also water resistant, helping protect your belongings from light rain and accidental splashes, making it a reliable choice for everyday commuting and outdoor movement.\nWith a practical size of 17.5 x 13 x 5.5 inches and an approximate 18-liter capacity, ASTRA 102 provides enough room for your daily essentials without feeling oversized or bulky. Weighing only 0.54 kg, it remains lightweight and comfortable to carry throughout the day.\nDesigned without a dedicated laptop chamber, the ASTRA 102 is ideal for those looking for a lightweight, stylish, and versatile backpack focused on everyday carry.\nSimple, modern, and dependable — ASTRA 102 Backpack is built to deliver comfort, organization, and everyday performance in one sleek package.",
+  "sku": "ASTRA BLACK",
+  "vars": [
    {
     "n": "Black",
     "hex": "#111111",
@@ -217,8 +238,8 @@
   ]
  },
  {
-  "id": 106,
-  "name": "REENLO Ultra-Light Backpack",
+  "id": 210,
+  "name": "REENLO Ultra-Light Backpack (BLACK)",
   "cat": "backpack",
   "t": "backpack",
   "price": 890.0,
@@ -226,20 +247,9 @@
   "cost": 0,
   "feat": 0,
   "active": 1,
-  "spec": {
-   "Model": "Black-102",
-   "Product Name": "REENLO Waterproof Backpack",
-   "Fabric": "Soft Rubbery Fabric",
-   "Size": "18 inches Long × 11.5 inches Wide",
-   "Weight": "350g (Ultra-Lightweight)",
-   "Available Colors": "Black, Grey",
-   "Laptop Compartment Size": "Up to 16.5 inches",
-   "Shoulder Strap": "Adjustable Shoulder Straps",
-   "Pattern Type": "Solid Color",
-   "Gender": "Unisex (Men & Women)",
-   "Occasion": "School, Work, Traveling, Hiking, Mountaineering, Camping"
-  },
-  "desc": "Compartments:\n\n• 3 Zippered Pockets\n\n• 1 Computer Compartment\n\n• 2 Side Pockets\n\nHigh-Quality Materials\n\nMade of premium soft rubbery fabric that is lightweight, breathable, wear-resistant, scratch-resistant, and water repellent.\n\nWaterproof Protection\n\nWater repellent coating protects laptops, electronics, books, and daily essentials from rain and splashes during travel or outdoor use.\n\nUltra-Lightweight Design\n\nWeighs only 350g, ensuring comfortable all-day carrying without shoulder strain even when fully loaded.\n\nLarge Capacity Storage\n\nSpacious interior fits laptops, clothes, umbrellas, books, and other daily necessities for school, office, or travel.\n\nOrganized Structure\n\nDesigned with 3 zippered pockets, a dedicated 16.5″ laptop compartment, and 2 side pockets for water bottles or umbrellas.\n\nThe REENLO Black-102 Waterproof Backpack is designed for lightweight daily use with water-resistant protection and smart storage organization.\n\nThe REENLO Black-102 Waterproof Backpack features a padded laptop compartment supporting devices up to 16.5 inches for safe and secure carrying.\n\nBuilt with premium rubbery fabric, the REENLO Black-102 Waterproof Backpack offers water-resistant and scratch-resistant protection for everyday use.\n\nWith multiple compartments, the REENLO Black-102 Waterproof Backpack keeps your accessories and essentials neatly organized.\n\nThe REENLO Black-102 Waterproof Backpack also includes adjustable shoulder straps for comfortable long-duration use.",
+  "spec": {},
+  "desc": "Model: Black-102\nProduct Name: REENLO Waterproof Backpack\nFabric: Soft Rubbery Fabric\nSize: 18 inches Long × 11.5 inches Wide\nWeight: 350g (Ultra-Lightweight)\nAvailable Colors: Black, Grey\nLaptop Compartment Size: Up to 16.5 inches\nShoulder Strap: Adjustable Shoulder Straps\nCompartments:\n• 3 Zippered Pockets\n• 1 Computer Compartment\n• 2 Side Pockets\nPattern Type: Solid Color\nGender: Unisex (Men & Women)\nOccasion: School, Work, Traveling, Hiking, Mountaineering, Camping\nHigh-Quality Materials\nMade of premium soft rubbery fabric that is lightweight, breathable, wear-resistant, scratch-resistant, and water repellent.\nWaterproof Protection\nWater repellent coating protects laptops, electronics, books, and daily essentials from rain and splashes during travel or outdoor use.\nUltra-Lightweight Design\nWeighs only 350g, ensuring comfortable all-day carrying without shoulder strain even when fully loaded.\nLarge Capacity Storage\nSpacious interior fits laptops, clothes, umbrellas, books, and other daily necessities for school, office, or travel.\nOrganized Structure\nDesigned with 3 zippered pockets, a dedicated 16.5″ laptop compartment, and 2 side pockets for water bottles or umbrellas.\nThe REENLO Black-102 Waterproof Backpack is designed for lightweight daily use with water-resistant protection and smart storage organization.\nThe REENLO Black-102 Waterproof Backpack features a padded laptop compartment supporting devices up to 16.5 inches for safe and secure carrying.\nBuilt with premium rubbery fabric, the REENLO Black-102 Waterproof Backpack offers water-resistant and scratch-resistant protection for everyday use.\nWith multiple compartments, the REENLO Black-102 Waterproof Backpack keeps your accessories and essentials neatly organized.\nThe REENLO Black-102 Waterproof Backpack also includes adjustable shoulder straps for comfortable long-duration use.",
+  "sku": "BLACK-102",
   "vars": [
    {
     "n": "Black",
@@ -251,7 +261,23 @@
      "https://reenlo.com/wp-content/uploads/2026/05/Gemini_Generated_Image_tyhyujtyhyujtyhy-752x800-1.png"
     ],
     "sku": "BLACK-102"
-   },
+   }
+  ]
+ },
+ {
+  "id": 211,
+  "name": "REENLO Ultra-Light Backpack (GRAY)",
+  "cat": "backpack",
+  "t": "backpack",
+  "price": 890.0,
+  "cmp": 1390.0,
+  "cost": 0,
+  "feat": 0,
+  "active": 1,
+  "spec": {},
+  "desc": "Model: GRAY-102\nProduct Name: REENLO Waterproof Backpack\nFabric: Soft Rubbery Fabric\nSize: 18 inches Long × 11.5 inches Wide\nWeight: 350g (Ultra-Lightweight)\nAvailable Colors: Black, Grey\nLaptop Compartment Size: Up to 16.5 inches\nShoulder Strap: Adjustable Shoulder Straps\nCompartments:\n• 3 Zippered Pockets\n• 1 Computer Compartment\n• 2 Side Pockets\nPattern Type: Solid Color\nGender: Unisex (Men & Women)\nOccasion: School, Work, Traveling, Hiking, Mountaineering, Camping\nHigh-Quality Materials\nMade of premium soft rubbery fabric that is lightweight, breathable, wear-resistant, scratch-resistant, and water repellent.\nWaterproof Protection\nWater repellent coating protects laptops, electronics, books, and daily essentials from rain and splashes during travel or outdoor use.\nUltra-Lightweight Design\nWeighs only 350g, ensuring comfortable all-day carrying without shoulder strain even when fully loaded.\nLarge Capacity Storage\nSpacious interior fits laptops, clothes, umbrellas, books, and other daily necessities for school, office, or travel.\nOrganized Structure\nDesigned with 3 zippered pockets, a dedicated 16.5″ laptop compartment, and 2 side pockets for water bottles or umbrellas.\nThe REENLO Black-102 Waterproof Backpack is designed for lightweight daily use with water-resistant protection and smart storage organization.\nThe REENLO Black-102 Waterproof Backpack features a padded laptop compartment supporting devices up to 16.5 inches for safe and secure carrying.\nBuilt with premium rubbery fabric, the REENLO Black-102 Waterproof Backpack offers water-resistant and scratch-resistant protection for everyday use.\nWith multiple compartments, the REENLO Black-102 Waterproof Backpack keeps your accessories and essentials neatly organized.\nThe REENLO Black-102 Waterproof Backpack also includes adjustable shoulder straps for comfortable long-duration use.",
+  "sku": "GRAY-102",
+  "vars": [
    {
     "n": "Gray",
     "hex": "#6b6b6b",
@@ -264,8 +290,8 @@
   ]
  },
  {
-  "id": 107,
-  "name": "REENLO Backpack R103",
+  "id": 212,
+  "name": "REENLO BACKPACK R103 (BLACK)",
   "cat": "backpack",
   "t": "backpack",
   "price": 760.0,
@@ -273,25 +299,9 @@
   "cost": 0,
   "feat": 0,
   "active": 1,
-  "spec": {
-   "Product Name": "Minimalist Large Capacity Backpack",
-   "Model": "R103",
-   "Type": "Softback",
-   "Material": "Oxford Polyester",
-   "Color": "Black",
-   "Closure Type": "Zipper",
-   "Interior": "Computer Interlayer",
-   "Carrying System": "Physiological Curve Back",
-   "Handle Type": "Soft Handle",
-   "Total Compartments": "5 Chambers",
-   "Main Chamber": "1",
-   "Front Pocket": "2",
-   "Side Pocket": "2",
-   "Height": "18 Inch",
-   "Width": "13 Inch",
-   "Depth": "5 Inch"
-  },
-  "desc": "Key Features\n\nCompartments\n\nDimensions & Capacity\n\n• Capacity: 22 Liter\n\n📌 Note: Screen resolution ও lighting এর কারণে ছবির সাথে রঙে সামান্য পার্থক্য হতে পারে।\n\nসার্ভিস পলিসি (Important Notice)\n\n• গ্রাহক কর্তৃক ক্ষতিগ্রস্ত প্রোডাক্ট সরাসরি পরিবর্তন করে দেয়া হবে না।\n\n• এই ব্যাগের উপর ১০ দিনের রিপ্লেসমেন্ট এবং ৩ মাসের ওয়ারেন্টি সেবা প্রদান করা হবে।\n\n• বিক্রয়ত্তর সেবা সর্বোচ্চ ৭ কর্মদিবসের মধ্যে প্রদান করা হবে।\n\n• উক্ত সেবা গ্রহণের জন্য বিক্রয় রশিদ সংরক্ষণ করা বাধ্যতামূলক।",
+  "spec": {},
+  "desc": "Key Features\n• Product Name: Minimalist Large Capacity Backpack\n• Model: R103\n• Type: Softback\n• Material: Oxford Polyester\n• Color: Black\n• Closure Type: Zipper\n• Interior: Computer Interlayer\n• Carrying System: Physiological Curve Back\n• Handle Type: Soft Handle\nCompartments\n• Total Compartments: 5 Chambers\n• Main Chamber: 1\n• Front Pocket: 2\n• Side Pocket: 2\nDimensions & Capacity\n• Height: 18 Inch\n• Width: 13 Inch\n• Depth: 5 Inch\n• Capacity: 22 Liter\n📌 Note: Screen resolution ও lighting এর কারণে ছবির সাথে রঙে সামান্য পার্থক্য হতে পারে।\nসার্ভিস পলিসি (Important Notice)\n• গ্রাহক কর্তৃক ক্ষতিগ্রস্ত প্রোডাক্ট সরাসরি পরিবর্তন করে দেয়া হবে না।\n• এই ব্যাগের উপর ১০ দিনের রিপ্লেসমেন্ট এবং ৩ মাসের ওয়ারেন্টি সেবা প্রদান করা হবে।\n• বিক্রয়ত্তর সেবা সর্বোচ্চ ৭ কর্মদিবসের মধ্যে প্রদান করা হবে।\n• উক্ত সেবা গ্রহণের জন্য বিক্রয় রশিদ সংরক্ষণ করা বাধ্যতামূলক।",
+  "sku": "R103-BLACK",
   "vars": [
    {
     "n": "Black",
@@ -307,8 +317,8 @@
   ]
  },
  {
-  "id": 108,
-  "name": "REENLO Fashion Backpack",
+  "id": 213,
+  "name": "REENLO FASHION BACKPACK (GRAY)",
   "cat": "backpack",
   "t": "backpack",
   "price": 990.0,
@@ -317,7 +327,8 @@
   "feat": 0,
   "active": 1,
   "spec": {},
-  "desc": "REENLO Fashion Backpack – Deep Gray\n\nUpgrade your everyday carry with the perfect balance of style, durability, and smart organization. The REENLO Fashion Backpack is designed for modern lifestyles—whether you're heading to work, university, or traveling.\n\nCrafted from high-quality Oxford fabric, this backpack offers excellent durability along with a sleek, minimal look. Its deep gray color gives a premium feel that matches any outfit, while the structured design ensures your essentials stay organized and protected.\n\nWith a spacious 20–35 liter capacity, it easily fits your daily necessities, including a laptop, books, gadgets, and more. The dedicated computer interlayer keeps your device safe, while multiple interior pockets help you stay organized on the go.\n\nThe smooth black zipper closure, flap pocket design, and water-resistant material make it both stylish and practical for everyday use.\n\nKey Features\n\n• Premium Oxford fabric with durable polyester lining\n\n• Large capacity (20–35L) for daily and travel needs\n\n• Dedicated laptop compartment (computer interlayer)\n\n• Multiple interior pockets for smart organization\n\n• Stylish flap pocket exterior design\n\n• Smooth and strong black zipper closure\n\n• Water-resistant and long-lasting build\n\nPerfect For\n\nDaily use • Office • University • Travel • Short trips\n\nNote\n\nColor may slightly vary due to lighting and screen settings.",
+  "desc": "REENLO Fashion Backpack – Deep Gray\nUpgrade your everyday carry with the perfect balance of style, durability, and smart organization. The REENLO Fashion Backpack is designed for modern lifestyles—whether you're heading to work, university, or traveling.\nCrafted from high-quality Oxford fabric, this backpack offers excellent durability along with a sleek, minimal look. Its deep gray color gives a premium feel that matches any outfit, while the structured design ensures your essentials stay organized and protected.\nWith a spacious 20–35 liter capacity, it easily fits your daily necessities, including a laptop, books, gadgets, and more. The dedicated computer interlayer keeps your device safe, while multiple interior pockets help you stay organized on the go.\nThe smooth black zipper closure, flap pocket design, and water-resistant material make it both stylish and practical for everyday use.\nKey Features\n• Premium Oxford fabric with durable polyester lining\n• Large capacity (20–35L) for daily and travel needs\n• Dedicated laptop compartment (computer interlayer)\n• Multiple interior pockets for smart organization\n• Stylish flap pocket exterior design\n• Smooth and strong black zipper closure\n• Water-resistant and long-lasting build\nPerfect For\nDaily use • Office • University • Travel • Short trips\nNote\nColor may slightly vary due to lighting and screen settings.",
+  "sku": "ZEBRA GRAY",
   "vars": [
    {
     "n": "Gray",
@@ -327,7 +338,23 @@
      "https://reenlo.com/wp-content/uploads/2026/05/SZ007_1-1.webp"
     ],
     "sku": "ZEBRA GRAY"
-   },
+   }
+  ]
+ },
+ {
+  "id": 214,
+  "name": "REENLO FASHION BACKPACK (BLACK)",
+  "cat": "backpack",
+  "t": "backpack",
+  "price": 990.0,
+  "cmp": 1190.0,
+  "cost": 0,
+  "feat": 0,
+  "active": 1,
+  "spec": {},
+  "desc": "REENLO Fashion Backpack – Black\nUpgrade your everyday carry with the perfect balance of style, durability, and smart organization. The REENLO Fashion Backpack is designed for modern lifestyles—whether you're heading to work, university, or traveling.\nCrafted from high-quality Oxford fabric, this backpack offers excellent durability along with a sleek, minimal look. Its classic black color delivers a bold and premium appearance that matches any outfit, while the structured design ensures your essentials stay organized and protected.\nWith a spacious 20–35 liter capacity, it easily fits your daily necessities, including a laptop, books, gadgets, and more. The dedicated computer interlayer keeps your device safe, while multiple interior pockets help you stay organized on the go.\nThe smooth black zipper closure, flap pocket design, and water-resistant material make it both stylish and practical for everyday use.\nKey Features\n• Premium Oxford fabric with durable polyester lining\n• Large capacity (20–35L) for daily and travel needs\n• Dedicated laptop compartment (computer interlayer)\n• Multiple interior pockets for smart organization\n• Stylish flap pocket exterior design\n• Smooth and strong black zipper closure\n• Water-resistant and long-lasting build\nPerfect For\nDaily Use • Office • University • Travel • Short Trips\nNote\nColor may slightly vary due to lighting and screen settings.",
+  "sku": "ZEBRA BLACK",
+  "vars": [
    {
     "n": "Black",
     "hex": "#111111",
@@ -340,8 +367,8 @@
   ]
  },
  {
-  "id": 109,
-  "name": "REENLO VELOX Duffel Bag",
+  "id": 215,
+  "name": "REENLO VELOX DUFFEL BAG (BLACK)",
   "cat": "gym",
   "t": "gym",
   "price": 990.0,
@@ -349,12 +376,9 @@
   "cost": 0,
   "feat": 0,
   "active": 1,
-  "spec": {
-   "Dimensions": "6\" (H) × 14\" (L) × 6\" (D)",
-   "Capacity": "10–14 Liters",
-   "Weight": "400g"
-  },
-  "desc": "REENLO Premium PU Leather Gym Bag with Separate Shoe Compartment\n\nStay organized and stylish with the REENLO Premium PU Leather Gym Bag, designed for fitness enthusiasts and travelers alike. Crafted from high-quality PU leather, this lightweight yet durable bag offers a sleek look while providing ample space for your daily essentials.\n\nKey Features:\n\n✅ Premium Quality PU Leather Construction\n✅ Dedicated Separate Shoe Compartment for Better Hygiene\n✅ Lightweight & Easy to Carry\n✅ Durable Zippers and Strong Stitching\n✅ Perfect for Gym, Sports, Travel, and Daily Use\n✅ Spacious Main Compartment for Clothes, Towel, Water Bottle, and Accessories\n\nIdeal for carrying your gym essentials such as towel, t-shirt, shorts, gloves, shaker bottle, and other workout accessories.\n\nWhy Choose REENLO?\n\nThe REENLO Gym Bag combines functionality, durability, and modern style. The dedicated shoe compartment keeps your footwear separate from clean clothes, while the spacious interior ensures all your essentials stay organized.\n\nWhether you're heading to the gym, office, or a short trip, the REENLO Premium Gym Bag is your perfect companion. 💪✈️👜",
+  "spec": {},
+  "desc": "REENLO Premium PU Leather Gym Bag with Separate Shoe Compartment\nStay organized and stylish with the REENLO Premium PU Leather Gym Bag, designed for fitness enthusiasts and travelers alike. Crafted from high-quality PU leather, this lightweight yet durable bag offers a sleek look while providing ample space for your daily essentials.\nKey Features:\n✅ Premium Quality PU Leather Construction\n✅ Dedicated Separate Shoe Compartment for Better Hygiene\n✅ Lightweight & Easy to Carry\n✅ Durable Zippers and Strong Stitching\n✅ Perfect for Gym, Sports, Travel, and Daily Use\n✅ Spacious Main Compartment for Clothes, Towel, Water Bottle, and Accessories\nSize\n• Dimensions: 6\" (H) × 14\" (L) × 6\" (D)\n• Capacity: 10–14 Liters\n• Weight: 400g\nIdeal for carrying your gym essentials such as towel, t-shirt, shorts, gloves, shaker bottle, and other workout accessories.\nWhy Choose REENLO?\nThe REENLO Gym Bag combines functionality, durability, and modern style. The dedicated shoe compartment keeps your footwear separate from clean clothes, while the spacious interior ensures all your essentials stay organized.\nWhether you're heading to the gym, office, or a short trip, the REENLO Premium Gym Bag is your perfect companion. 💪✈️👜",
+  "sku": "VELOX DUFFEL BLACK",
   "vars": [
    {
     "n": "Black",
@@ -367,46 +391,11 @@
      "https://reenlo.com/wp-content/uploads/2026/05/file_0000000012b071fa9ad400f75c5e36a9.png"
     ],
     "sku": "VELOX DUFFEL BLACK"
-   },
-   {
-    "n": "Pink",
-    "hex": "#e8a0b4",
-    "stock": null,
-    "imgs": [
-     "https://reenlo.com/wp-content/uploads/2026/09/ChatGPT-Image-Sep-5-2026-10_47_26-PM.png",
-     "https://reenlo.com/wp-content/uploads/2026/09/ChatGPT-Image-Sep-5-2026-10_47_44-PM.png",
-     "https://reenlo.com/wp-content/uploads/2026/09/ChatGPT-Image-Sep-5-2026-10_47_52-PM.png",
-     "https://reenlo.com/wp-content/uploads/2026/09/ChatGPT-Image-Sep-5-2026-10_48_03-PM.png"
-    ],
-    "sku": "VELOX DUFFEL PINK"
-   },
-   {
-    "n": "Blue",
-    "hex": "#1f4e79",
-    "stock": null,
-    "imgs": [
-     "https://reenlo.com/wp-content/uploads/2026/09/ChatGPT-Image-Sep-7-2026-10_38_55-AM.png",
-     "https://reenlo.com/wp-content/uploads/2026/09/ChatGPT-Image-Sep-7-2026-10_39_16-AM.png",
-     "https://reenlo.com/wp-content/uploads/2026/09/ChatGPT-Image-Sep-7-2026-10_38_48-AM.png"
-    ],
-    "sku": "VELOX DUFFEL BLUE"
-   },
-   {
-    "n": "Maroon",
-    "hex": "#6d1a1f",
-    "stock": null,
-    "imgs": [
-     "https://reenlo.com/wp-content/uploads/2026/09/ChatGPT-Image-Sep-7-2026-10_44_45-AM.png",
-     "https://reenlo.com/wp-content/uploads/2026/09/ChatGPT-Image-Sep-7-2026-10_44_24-AM.png",
-     "https://reenlo.com/wp-content/uploads/2026/09/ChatGPT-Image-Sep-7-2026-10_43_47-AM.png",
-     "https://reenlo.com/wp-content/uploads/2026/09/ChatGPT-Image-Sep-7-2026-10_44_10-AM.png"
-    ],
-    "sku": "VELOX DUFFEL MAROON"
    }
   ]
  },
  {
-  "id": 110,
+  "id": 216,
   "name": "Versatile Everyday Backpack for Work, Study & Travel",
   "cat": "backpack",
   "t": "backpack",
@@ -415,23 +404,9 @@
   "cost": 0,
   "feat": 0,
   "active": 1,
-  "spec": {
-   "Material": "Premium Nylon",
-   "Closure Type": "Zipper",
-   "Pattern": "Solid Color",
-   "Handle Type": "Soft Handle",
-   "Shoulder Strap": "Padded",
-   "Carrying System": "Air Cushion Strap",
-   "Water Protection": "Water-Resistant",
-   "Capacity": "16 Liters",
-   "Height": "17.5 Inches",
-   "Length": "11 Inches",
-   "Depth": "5 Inches",
-   "Main Chamber": "1",
-   "Front Pocket": "1",
-   "Side Pockets": "2"
-  },
-  "desc": "Premium Water-Resistant Backpack with USB Charging Port\n\nDesigned for modern lifestyles, this premium backpack combines functionality, comfort, and style in one sleek package. Whether you're commuting to work, attending classes, traveling, or carrying your daily essentials, this versatile backpack is built to keep you organized and comfortable throughout the day.\n\nKey Features:\n\n✅ Water-Resistant Nylon Material\n✅ Built-in USB Charging Port for Convenient Device Charging\n✅ Spacious 16-Liter Capacity\n✅ Multiple Storage Pockets for Easy Organization\n✅ Padded Shoulder Straps for Maximum Comfort\n✅ Air Cushion Carrying System Reduces Shoulder Pressure\n✅ Durable Zipper Closure\n✅ Lightweight and Easy to Carry\n✅ Modern Solid Color Design Suitable for Any Occasion\n\nDimensions:\n\nStorage Compartments:\n\nPerfect For:\n\n🎒 Office & Daily Commute\n🎒 College & University Students\n🎒 Business Travel\n🎒 Short Trips & Outdoor Activities\n🎒 Everyday Carry (EDC)\n\nStay organized, travel comfortably, and carry your essentials with confidence using this stylish and practical backpack. The water-resistant exterior, multiple compartments, and built-in USB charging port make it the perfect companion for work, study, and travel. ✨🎒🔋",
+  "spec": {},
+  "desc": "Premium Water-Resistant Backpack with USB Charging Port\nDesigned for modern lifestyles, this premium backpack combines functionality, comfort, and style in one sleek package. Whether you're commuting to work, attending classes, traveling, or carrying your daily essentials, this versatile backpack is built to keep you organized and comfortable throughout the day.\nKey Features:\n✅ Water-Resistant Nylon Material\n✅ Built-in USB Charging Port for Convenient Device Charging\n✅ Spacious 16-Liter Capacity\n✅ Multiple Storage Pockets for Easy Organization\n✅ Padded Shoulder Straps for Maximum Comfort\n✅ Air Cushion Carrying System Reduces Shoulder Pressure\n✅ Durable Zipper Closure\n✅ Lightweight and Easy to Carry\n✅ Modern Solid Color Design Suitable for Any Occasion\nSpecifications:\n• Material: Premium Nylon\n• Closure Type: Zipper\n• Pattern: Solid Color\n• Handle Type: Soft Handle\n• Shoulder Strap: Padded\n• Carrying System: Air Cushion Strap\n• Water Protection: Water-Resistant\n• Capacity: 16 Liters\nDimensions:\n• Height: 17.5 Inches\n• Length: 11 Inches\n• Depth: 5 Inches\nStorage Compartments:\n• Main Chamber: 1\n• Front Pocket: 1\n• Side Pockets: 2\nPerfect For:\n🎒 Office & Daily Commute\n🎒 College & University Students\n🎒 Business Travel\n🎒 Short Trips & Outdoor Activities\n🎒 Everyday Carry (EDC)\nStay organized, travel comfortably, and carry your essentials with confidence using this stylish and practical backpack. The water-resistant exterior, multiple compartments, and built-in USB charging port make it the perfect companion for work, study, and travel. ✨🎒🔋",
+  "sku": "Versatile bag",
   "vars": [
    {
     "n": "Standard",
@@ -446,8 +421,8 @@
   ]
  },
  {
-  "id": 111,
-  "name": "REENLO Classic Backpack",
+  "id": 217,
+  "name": "REENLO CLASSIC BACKPACK",
   "cat": "backpack",
   "t": "backpack",
   "price": 1360.0,
@@ -455,21 +430,13 @@
   "cost": 0,
   "feat": 0,
   "active": 1,
-  "spec": {
-   "Brand": "REENLO",
-   "Color": "Black & White",
-   "Material": "Water-Resistant Nylon",
-   "Laptop Compatibility": "Up to 16-inch laptops",
-   "Dimensions": "18\" (L) × 12\" (W) × 6\" (D)",
-   "Weight": "890g",
-   "Capacity": "20 Liters",
-   "Category": "Laptop Backpack / Travel Backpack"
-  },
-  "desc": "REENLO Premium Laptop Backpack – Black & White\n\nStorage & Compartments\n\n• 1 Spacious Main Compartment\n\n• 1 Front Quick-Access Compartment\n\n• 1 Dedicated Padded Laptop Compartment\n\n• 1 Hidden Anti-Theft Back Pocket\n\n• 2 Side Utility Pockets for water bottles, umbrellas, or accessories\n\nKey Features\n\n✔ Water-resistant nylon fabric for everyday protection\n✔ Dedicated laptop compartment fits devices up to 16 inches\n✔ Hidden back zipper pocket for valuables and personal items\n✔ Dual heavy-duty zipper closure for smooth access\n✔ Comfortable padded shoulder straps for all-day carrying\n✔ Lightweight design at only 890g\n✔ Stylish black finish with reflective white stripe detailing\n✔ Suitable for office, college, travel, commuting, and daily use\n\nProduct Description\n\nThe REENLO Premium Laptop Backpack combines style, comfort, and functionality in one sleek design. Crafted from durable water-resistant nylon, it offers reliable protection for your laptop and daily essentials. The spacious 20-liter capacity includes a dedicated laptop compartment, front organizer pocket, side utility pockets, and a hidden anti-theft back compartment for added security.\n\nIts modern black-and-white striped design, padded shoulder straps, and lightweight construction make it an ideal companion for students, professionals, commuters, and travelers who need a practical yet stylish backpack for everyday use.\n\nPerfect for: Work • College • Travel • Business • Daily Commute • Weekend Trips",
+  "spec": {},
+  "desc": "REENLO Premium Laptop Backpack – Black & White\nProduct Specifications\n• Brand: REENLO\n• Color: Black & White\n• Material: Water-Resistant Nylon\n• Laptop Compatibility: Up to 16-inch laptops\n• Dimensions: 18\" (L) × 12\" (W) × 6\" (D)\n• Weight: 890g\n• Capacity: 20 Liters\n• Category: Laptop Backpack / Travel Backpack\nStorage & Compartments\n• 1 Spacious Main Compartment\n• 1 Front Quick-Access Compartment\n• 1 Dedicated Padded Laptop Compartment\n• 1 Hidden Anti-Theft Back Pocket\n• 2 Side Utility Pockets for water bottles, umbrellas, or accessories\nKey Features\n✔ Water-resistant nylon fabric for everyday protection\n✔ Dedicated laptop compartment fits devices up to 16 inches\n✔ Hidden back zipper pocket for valuables and personal items\n✔ Dual heavy-duty zipper closure for smooth access\n✔ Comfortable padded shoulder straps for all-day carrying\n✔ Lightweight design at only 890g\n✔ Stylish black finish with reflective white stripe detailing\n✔ Suitable for office, college, travel, commuting, and daily use\nProduct Description\nThe REENLO Premium Laptop Backpack combines style, comfort, and functionality in one sleek design. Crafted from durable water-resistant nylon, it offers reliable protection for your laptop and daily essentials. The spacious 20-liter capacity includes a dedicated laptop compartment, front organizer pocket, side utility pockets, and a hidden anti-theft back compartment for added security.\nIts modern black-and-white striped design, padded shoulder straps, and lightweight construction make it an ideal companion for students, professionals, commuters, and travelers who need a practical yet stylish backpack for everyday use.\nPerfect for: Work • College • Travel • Business • Daily Commute • Weekend Trips",
+  "sku": "Classic Backpack",
   "vars": [
    {
-    "n": "Black",
-    "hex": "#111111",
+    "n": "Standard",
+    "hex": "#333333",
     "stock": null,
     "imgs": [
      "https://reenlo.com/wp-content/uploads/2026/06/reenlo-black-striped-backpack.webp",
@@ -484,8 +451,8 @@
   ]
  },
  {
-  "id": 112,
-  "name": "REENLO CARGO Premium Multi-Compartment Backpack",
+  "id": 218,
+  "name": "REENLO CARGO – Premium Multi-Compartment Backpack",
   "cat": "backpack",
   "t": "backpack",
   "price": 1590.0,
@@ -493,23 +460,13 @@
   "cost": 0,
   "feat": 0,
   "active": 1,
-  "spec": {
-   "Available Colors": "Black & Blue",
-   "Brand": "REENLO",
-   "Model": "CARGO X7",
-   "Material": "Premium Oxford Cloth",
-   "Dimensions": "20 × 9 × 10 Inches",
-   "Compartments": "7",
-   "Security": "Built-in Combination Lock System",
-   "Side Pockets": "2 Mesh Pockets",
-   "Zipper": "Heavy-Duty No. 10 Runner",
-   "Recommended For": "Travel, Office, University & Everyday Use"
-  },
-  "desc": "The REENLO CARGO is designed for travelers, students, professionals, and anyone who needs maximum storage with smart organization. Made from premium Oxford Cloth, this backpack combines durability, spacious storage, security, and a practical design for everyday use and travel.\n\nKey Features\n\n• Premium Oxford Cloth: Durable and designed for regular travel and everyday use.\n\n• 7 Smart Compartments: Multiple large and small compartments help keep your belongings organized, including a dedicated backside hidden compartment for extra security.\n\n• Large Storage Capacity: Plenty of space for clothes, books, gadgets, travel essentials, and daily necessities.\n\n• Built-in Combination Lock System: Provides an added layer of security for your important belongings while traveling.\n\n• Bottle & Umbrella Pockets: Two external mesh pockets on both sides, perfect for carrying a water bottle or umbrella.\n\n• Heavy-Duty Zippers: Equipped with strong No. 10 zipper runners for smooth operation and enhanced durability.\n\n• Travel-Friendly Design: Spacious and practical, making it an excellent choice for trips, commuting, and everyday carrying.\n\n• Comfortable Backpack Design: Designed for convenient carrying while keeping your essentials well organized.\n\nAvailable Colors: Black, Blue\n\nWhy Choose REENLO CARGO\n\nIf you need a backpack that offers more space, better organization, and added security, the REENLO CARGO is an excellent choice. Its seven-compartment design provides dedicated space for different essentials, while the side mesh pockets make it easy to carry your bottle or umbrella. The built-in combination lock adds extra security, making it especially suitable for travel.\n\nREENLO CARGO— More Space. Better Organization. Added Security. Ready for Every Journey.",
+  "spec": {},
+  "desc": "The REENLO CARGO is designed for travelers, students, professionals, and anyone who needs maximum storage with smart organization. Made from premium Oxford Cloth, this backpack combines durability, spacious storage, security, and a practical design for everyday use and travel.\nKey Features\n• Premium Oxford Cloth: Durable and designed for regular travel and everyday use.\n• 7 Smart Compartments: Multiple large and small compartments help keep your belongings organized, including a dedicated backside hidden compartment for extra security.\n• Large Storage Capacity: Plenty of space for clothes, books, gadgets, travel essentials, and daily necessities.\n• Built-in Combination Lock System: Provides an added layer of security for your important belongings while traveling.\n• Bottle & Umbrella Pockets: Two external mesh pockets on both sides, perfect for carrying a water bottle or umbrella.\n• Heavy-Duty Zippers: Equipped with strong No. 10 zipper runners for smooth operation and enhanced durability.\n• Travel-Friendly Design: Spacious and practical, making it an excellent choice for trips, commuting, and everyday carrying.\n• Comfortable Backpack Design: Designed for convenient carrying while keeping your essentials well organized.\n• Available Colors: Black & Blue\nProduct Specifications\nBrand: REENLO\nModel: CARGO X7\nMaterial: Premium Oxford Cloth\nDimensions: 20 × 9 × 10 Inches\nCompartments: 7\nSecurity: Built-in Combination Lock System\nSide Pockets: 2 Mesh Pockets\nZipper: Heavy-Duty No. 10 Runner\nAvailable Colors: Black, Blue\nRecommended For: Travel, Office, University & Everyday Use\nWhy Choose REENLO CARGO\nIf you need a backpack that offers more space, better organization, and added security, the REENLO CARGO is an excellent choice. Its seven-compartment design provides dedicated space for different essentials, while the side mesh pockets make it easy to carry your bottle or umbrella. The built-in combination lock adds extra security, making it especially suitable for travel.\nREENLO CARGO— More Space. Better Organization. Added Security. Ready for Every Journey.",
+  "sku": "CARGO BLACK",
   "vars": [
    {
-    "n": "Black",
-    "hex": "#111111",
+    "n": "Standard",
+    "hex": "#333333",
     "stock": null,
     "imgs": [
      "https://reenlo.com/wp-content/uploads/2026/08/reenlo-black-laptop-backpack.webp",
@@ -518,10 +475,26 @@
      "https://reenlo.com/wp-content/uploads/2026/08/InShot_20260812_144838477-scaled.jpg"
     ],
     "sku": "CARGO BLACK"
-   },
+   }
+  ]
+ },
+ {
+  "id": 219,
+  "name": "REENLO CARGO  – Premium Multi-Compartment Backpack",
+  "cat": "backpack",
+  "t": "backpack",
+  "price": 1590.0,
+  "cmp": 2290.0,
+  "cost": 0,
+  "feat": 0,
+  "active": 1,
+  "spec": {},
+  "desc": "The REENLO CARGO is designed for travelers, students, professionals, and anyone who needs maximum storage with smart organization. Made from premium Oxford Cloth, this backpack combines durability, spacious storage, security, and a practical design for everyday use and travel.\nKey Features\n• Premium Oxford Cloth: Durable and designed for regular travel and everyday use.\n• 7 Smart Compartments: Multiple large and small compartments help keep your belongings organized, including a dedicated backside hidden compartment for extra security.\n• Large Storage Capacity: Plenty of space for clothes, books, gadgets, travel essentials, and daily necessities.\n• Built-in Combination Lock System: Provides an added layer of security for your important belongings while traveling.\n• Bottle & Umbrella Pockets: Two external mesh pockets on both sides, perfect for carrying a water bottle or umbrella.\n• Heavy-Duty Zippers: Equipped with strong No. 10 zipper runners for smooth operation and enhanced durability.\n• Travel-Friendly Design: Spacious and practical, making it an excellent choice for trips, commuting, and everyday carrying.\n• Comfortable Backpack Design: Designed for convenient carrying while keeping your essentials well organized.\n• Available Colors: Black & Blue\nProduct Specifications\nBrand: REENLO\nModel: CARGO X7\nMaterial: Premium Oxford Cloth\nDimensions: 20 × 9 × 10 Inches\nCompartments: 7\nSecurity: Built-in Combination Lock System\nSide Pockets: 2 Mesh Pockets\nZipper: Heavy-Duty No. 10 Runner\nAvailable Colors: Black, Blue\nRecommended For: Travel, Office, University & Everyday Use\nWhy Choose REENLO CARGO\nIf you need a backpack that offers more space, better organization, and added security, the REENLO CARGO is an excellent choice. Its seven-compartment design provides dedicated space for different essentials, while the side mesh pockets make it easy to carry your bottle or umbrella. The built-in combination lock adds extra security, making it especially suitable for travel.\nREENLO CARGO— More Space. Better Organization. Added Security. Ready for Every Journey.",
+  "sku": "CARGO BLUE",
+  "vars": [
    {
-    "n": "Blue",
-    "hex": "#1f4e79",
+    "n": "Standard",
+    "hex": "#333333",
     "stock": null,
     "imgs": [
      "https://reenlo.com/wp-content/uploads/2026/08/reenlo-blue-laptop-backpack.webp",
@@ -534,8 +507,8 @@
   ]
  },
  {
-  "id": 113,
-  "name": "REENLO FLEX Duffle Bag",
+  "id": 220,
+  "name": "REENLO FLEX DUFFLE BAG",
   "cat": "gym",
   "t": "gym",
   "price": 1190.0,
@@ -543,19 +516,13 @@
   "cost": 0,
   "feat": 0,
   "active": 1,
-  "spec": {
-   "Material": "Premium Quality PU Leather",
-   "Dimensions": "6″ (H) × 18″ (L) × 6″ (D)",
-   "Capacity": "10–14 Liters",
-   "Weight": "500g",
-   "Type": "Duffel Bag",
-   "Usage": "Gym, Sports, Travel & Daily Use"
-  },
-  "desc": "REENLO FLEX DUFFLE BAG\n\nPremium PU Leather Duffel Bag with Separate Shoe Compartment\n\nStay stylish, organized, and ready for every journey with the REENLO FLEX DUFFLE BAG. Crafted from Premium Quality PU Leather, this lightweight and durable duffle bag combines a modern look with practical storage for your gym sessions, sports activities, travel, and everyday use.\n\nKey Features\n\n• Premium Quality PU Leather Construction – Stylish, durable, and designed for long-lasting use.\n\n• Dedicated Separate Shoe Compartment – Keeps your shoes separate from clothes and other belongings for better hygiene and organization.\n\n• Spacious Main Compartment – Easily carry clothes, towels, water bottles, accessories, and other daily essentials.\n\n• Lightweight & Easy to Carry – Weighing only 500g, it is comfortable to carry wherever you go.\n\n• Durable Zippers & Strong Stitching – Built with reliable zippers and strong stitching for everyday durability.\n\n• Versatile & Multi-Purpose – Perfect for Gym, Sports, Travel, Weekend Trips, and Daily Use.\n\nPerfect for Your Active Lifestyle\n\nWhether you're heading to the gym, sports ground, office, or a short trip, the REENLO FLEX DUFFLE BAG gives you the space and organization you need. The separate shoe compartment keeps footwear away from your clean clothes, while the spacious main compartment provides convenient storage for your essentials.\n\nWhy Choose REENLO FLEX?\n\nThe REENLO FLEX DUFFLE BAG brings together premium style, practical storage, lightweight construction, and everyday durability in one versatile bag.\n\nREENLO FLEX DUFFLE BAG — Built to Move With You.",
+  "spec": {},
+  "desc": "REENLO FLEX DUFFLE BAG\nPremium PU Leather Duffel Bag with Separate Shoe Compartment\nStay stylish, organized, and ready for every journey with the REENLO FLEX DUFFLE BAG. Crafted from Premium Quality PU Leather, this lightweight and durable duffle bag combines a modern look with practical storage for your gym sessions, sports activities, travel, and everyday use.\nKey Features\n• Premium Quality PU Leather Construction – Stylish, durable, and designed for long-lasting use.\n• Dedicated Separate Shoe Compartment – Keeps your shoes separate from clothes and other belongings for better hygiene and organization.\n• Spacious Main Compartment – Easily carry clothes, towels, water bottles, accessories, and other daily essentials.\n• Lightweight & Easy to Carry – Weighing only 500g, it is comfortable to carry wherever you go.\n• Durable Zippers & Strong Stitching – Built with reliable zippers and strong stitching for everyday durability.\n• Versatile & Multi-Purpose – Perfect for Gym, Sports, Travel, Weekend Trips, and Daily Use.\nProduct Specifications\nMaterial: Premium Quality PU Leather\nDimensions: 6″ (H) × 18″ (L) × 6″ (D)\nCapacity: 10–14 Liters\nWeight: 500g\nType: Duffel Bag\nUsage: Gym, Sports, Travel & Daily Use\nPerfect for Your Active Lifestyle\nWhether you're heading to the gym, sports ground, office, or a short trip, the REENLO FLEX DUFFLE BAG gives you the space and organization you need. The separate shoe compartment keeps footwear away from your clean clothes, while the spacious main compartment provides convenient storage for your essentials.\nWhy Choose REENLO FLEX?\nThe REENLO FLEX DUFFLE BAG brings together premium style, practical storage, lightweight construction, and everyday durability in one versatile bag.\nREENLO FLEX DUFFLE BAG — Built to Move With You.",
+  "sku": "FLEX DUFFLE",
   "vars": [
    {
-    "n": "Black",
-    "hex": "#111111",
+    "n": "Standard",
+    "hex": "#333333",
     "stock": null,
     "imgs": [
      "https://reenlo.com/wp-content/uploads/2026/08/file_0000000000ec820b86edf087f6be96d2.png",
@@ -568,8 +535,8 @@
   ]
  },
  {
-  "id": 114,
-  "name": "REENLO R05 Water-Resistant Business & Laptop Backpack",
+  "id": 221,
+  "name": "REENLO R05 WATER RESISTANCE BUSINESS & LAPTOP BACKPACK (BLACK)",
   "cat": "backpack",
   "t": "backpack",
   "price": 1690.0,
@@ -577,15 +544,9 @@
   "cost": 0,
   "feat": 0,
   "active": 1,
-  "spec": {
-   "Brand": "REENLO",
-   "Model": "R05",
-   "Dimensions": "18\" Height × 12\" Width × 6\" Depth",
-   "Material": "Premium DC Milan Fabric",
-   "Zipper": "Premium YKK Zippers",
-   "Water Resistance": "Yes"
-  },
-  "desc": "REENLO R05\n\nWATER-RESISTANT LAPTOP & BUSINESS BACKPACK\n\nDesigned for students, professionals, and everyday users, the REENLO R05 combines durability, functionality, and a clean modern design. It is ideal for carrying your laptop, books, notebooks, and daily essentials in an organized and comfortable way.\n\nPRODUCT SPECIFICATIONS\n\nSTORAGE & COMPARTMENTS\n\n• 1 Quick-Access Pocket for frequently used essentials\n\n• Main Compartment for books, notebooks, documents, and daily belongings\n\n• Front Compartment for additional organized storage\n\n• Dedicated Laptop Compartment inside the main compartment for secure laptop carrying\n\n• 2 Side Mesh Pockets for water bottles and other essentials\n\n• Hidden Back Pocket for keeping valuables and personal items more securely\n\nPERFECT FOR DAILY USE\n\nThe REENLO R05 is designed to make everyday carrying easier. Whether you're heading to the office, university, class, or traveling around the city, it provides enough space to comfortably carry your laptop, books, notebooks, documents, and other daily essentials.\n\nIts premium DC Milan fabric, YKK zippers, organized compartments, and water-resistant construction make the REENLO R05 a reliable choice for everyday use.\n\nREENLO R05 — Built for Work. Designed for Everyday Life.\n\nNOTE\n\nProduct color may vary slightly depending on lighting, photography, and display settings. Product dimensions are measured manually and may have a slight variation due to human measurement.",
+  "spec": {},
+  "desc": "REENLO R05\nWATER-RESISTANT LAPTOP & BUSINESS BACKPACK\nDesigned for students, professionals, and everyday users, the REENLO R05 combines durability, functionality, and a clean modern design. It is ideal for carrying your laptop, books, notebooks, and daily essentials in an organized and comfortable way.\nPRODUCT SPECIFICATIONS\n• Brand: REENLO\n• Model: R05\n• Dimensions: 18\" Height × 12\" Width × 6\" Depth\n• Material: Premium DC Milan Fabric\n• Zipper: Premium YKK Zippers\n• Water Resistance: Yes\nSTORAGE & COMPARTMENTS\n• 1 Quick-Access Pocket for frequently used essentials\n• Main Compartment for books, notebooks, documents, and daily belongings\n• Front Compartment for additional organized storage\n• Dedicated Laptop Compartment inside the main compartment for secure laptop carrying\n• 2 Side Mesh Pockets for water bottles and other essentials\n• Hidden Back Pocket for keeping valuables and personal items more securely\nPERFECT FOR DAILY USE\nThe REENLO R05 is designed to make everyday carrying easier. Whether you're heading to the office, university, class, or traveling around the city, it provides enough space to comfortably carry your laptop, books, notebooks, documents, and other daily essentials.\nIts premium DC Milan fabric, YKK zippers, organized compartments, and water-resistant construction make the REENLO R05 a reliable choice for everyday use.\nREENLO R05 — Built for Work. Designed for Everyday Life.\nNOTE\nProduct color may vary slightly depending on lighting, photography, and display settings. Product dimensions are measured manually and may have a slight variation due to human measurement.",
+  "sku": "R05-BLACK",
   "vars": [
    {
     "n": "Black",
@@ -597,7 +558,23 @@
      "https://reenlo.com/wp-content/uploads/2026/08/REENLO-backpack-black-white.jpg"
     ],
     "sku": "R05-BLACK"
-   },
+   }
+  ]
+ },
+ {
+  "id": 222,
+  "name": "REENLO R05 WATER RESISTANCE BUSINESS & LAPTOP BACKPACK (BLUE)",
+  "cat": "backpack",
+  "t": "backpack",
+  "price": 1690.0,
+  "cmp": 1990.0,
+  "cost": 0,
+  "feat": 0,
+  "active": 1,
+  "spec": {},
+  "desc": "REENLO R05\nWATER-RESISTANT LAPTOP & BUSINESS BACKPACK\nDesigned for students, professionals, and everyday users, the REENLO R05 combines durability, functionality, and a clean modern design. It is ideal for carrying your laptop, books, notebooks, and daily essentials in an organized and comfortable way.\nPRODUCT SPECIFICATIONS\n• Brand: REENLO\n• Model: R05\n• Dimensions: 18\" Height × 12\" Width × 6\" Depth\n• Material: Premium DC Milan Fabric\n• Zipper: Premium YKK Zippers\n• Water Resistance: Yes\nSTORAGE & COMPARTMENTS\n• 1 Quick-Access Pocket for frequently used essentials\n• Main Compartment for books, notebooks, documents, and daily belongings\n• Front Compartment for additional organized storage\n• Dedicated Laptop Compartment inside the main compartment for secure laptop carrying\n• 2 Side Mesh Pockets for water bottles and other essentials\n• Hidden Back Pocket for keeping valuables and personal items more securely\nPERFECT FOR DAILY USE\nThe REENLO R05 is designed to make everyday carrying easier. Whether you're heading to the office, university, class, or traveling around the city, it provides enough space to comfortably carry your laptop, books, notebooks, documents, and other daily essentials.\nIts premium DC Milan fabric, YKK zippers, organized compartments, and water-resistant construction make the REENLO R05 a reliable choice for everyday use.\nREENLO R05 — Built for Work. Designed for Everyday Life.\nNOTE\nProduct color may vary slightly depending on lighting, photography, and display settings. Product dimensions are measured manually and may have a slight variation due to human measurement.",
+  "sku": "R05-BLUE",
+  "vars": [
    {
     "n": "Blue",
     "hex": "#1f4e79",
@@ -609,7 +586,23 @@
      "https://reenlo.com/wp-content/uploads/2026/08/InShot_20260813_011820279-scaled.jpg"
     ],
     "sku": "R05-BLUE"
-   },
+   }
+  ]
+ },
+ {
+  "id": 223,
+  "name": "REENLO R05 WATER RESISTANCE BUSINESS & LAPTOP BACKPACK (ASH)",
+  "cat": "backpack",
+  "t": "backpack",
+  "price": 1690.0,
+  "cmp": 1990.0,
+  "cost": 0,
+  "feat": 0,
+  "active": 1,
+  "spec": {},
+  "desc": "REENLO R05\nWATER-RESISTANT LAPTOP & BUSINESS BACKPACK\nDesigned for students, professionals, and everyday users, the REENLO R05 combines durability, functionality, and a clean modern design. It is ideal for carrying your laptop, books, notebooks, and daily essentials in an organized and comfortable way.\nPRODUCT SPECIFICATIONS\n• Brand: REENLO\n• Model: R05\n• Dimensions: 18\" Height × 12\" Width × 6\" Depth\n• Material: Premium DC Milan Fabric\n• Zipper: Premium YKK Zippers\n• Water Resistance: Yes\nSTORAGE & COMPARTMENTS\n• 1 Quick-Access Pocket for frequently used essentials\n• Main Compartment for books, notebooks, documents, and daily belongings\n• Front Compartment for additional organized storage\n• Dedicated Laptop Compartment inside the main compartment for secure laptop carrying\n• 2 Side Mesh Pockets for water bottles and other essentials\n• Hidden Back Pocket for keeping valuables and personal items more securely\nPERFECT FOR DAILY USE\nThe REENLO R05 is designed to make everyday carrying easier. Whether you're heading to the office, university, class, or traveling around the city, it provides enough space to comfortably carry your laptop, books, notebooks, documents, and other daily essentials.\nIts premium DC Milan fabric, YKK zippers, organized compartments, and water-resistant construction make the REENLO R05 a reliable choice for everyday use.\nREENLO R05 — Built for Work. Designed for Everyday Life.\nNOTE\nProduct color may vary slightly depending on lighting, photography, and display settings. Product dimensions are measured manually and may have a slight variation due to human measurement.",
+  "sku": "R05-ASH",
+  "vars": [
    {
     "n": "Ash",
     "hex": "#9a9a9a",
@@ -626,8 +619,91 @@
   ]
  },
  {
-  "id": 115,
-  "name": "REENLO VELORA Duffel",
+  "id": 224,
+  "name": "REENLO VELOX DUFFEL BAG (PINK)",
+  "cat": "gym",
+  "t": "gym",
+  "price": 990.0,
+  "cmp": 1450.0,
+  "cost": 0,
+  "feat": 0,
+  "active": 1,
+  "spec": {},
+  "desc": "REENLO Premium PU Leather Gym Bag with Separate Shoe Compartment\nStay organized and stylish with the REENLO Premium PU Leather Gym Bag, designed for fitness enthusiasts and travelers alike. Crafted from high-quality PU leather, this lightweight yet durable bag offers a sleek look while providing ample space for your daily essentials.\nKey Features:\n✅ Premium Quality PU Leather Construction\n✅ Dedicated Separate Shoe Compartment for Better Hygiene\n✅ Lightweight & Easy to Carry\n✅ Durable Zippers and Strong Stitching\n✅ Perfect for Gym, Sports, Travel, and Daily Use\n✅ Spacious Main Compartment for Clothes, Towel, Water Bottle, and Accessories\nSize\n• Dimensions: 6\" (H) × 14\" (L) × 6\" (D)\n• Capacity: 10–14 Liters\n• Weight: 400g\nIdeal for carrying your gym essentials such as towel, t-shirt, shorts, gloves, shaker bottle, and other workout accessories.\nWhy Choose REENLO?\nThe REENLO Gym Bag combines functionality, durability, and modern style. The dedicated shoe compartment keeps your footwear separate from clean clothes, while the spacious interior ensures all your essentials stay organized.\nWhether you're heading to the gym, office, or a short trip, the REENLO Premium Gym Bag is your perfect companion. 💪✈️👜",
+  "sku": "VELOX DUFFEL PINK",
+  "vars": [
+   {
+    "n": "Pink",
+    "hex": "#e8a0b4",
+    "stock": null,
+    "imgs": [
+     "https://reenlo.com/wp-content/uploads/2026/09/ChatGPT-Image-Sep-5-2026-10_47_26-PM.png",
+     "https://reenlo.com/wp-content/uploads/2026/09/ChatGPT-Image-Sep-5-2026-10_47_44-PM.png",
+     "https://reenlo.com/wp-content/uploads/2026/09/ChatGPT-Image-Sep-5-2026-10_47_52-PM.png",
+     "https://reenlo.com/wp-content/uploads/2026/09/ChatGPT-Image-Sep-5-2026-10_48_03-PM.png"
+    ],
+    "sku": "VELOX DUFFEL PINK"
+   }
+  ]
+ },
+ {
+  "id": 225,
+  "name": "REENLO VELOX DUFFEL BAG (BLUE)",
+  "cat": "gym",
+  "t": "gym",
+  "price": 990.0,
+  "cmp": 1450.0,
+  "cost": 0,
+  "feat": 0,
+  "active": 1,
+  "spec": {},
+  "desc": "REENLO Premium PU Leather Gym Bag with Separate Shoe Compartment\nStay organized and stylish with the REENLO Premium PU Leather Gym Bag, designed for fitness enthusiasts and travelers alike. Crafted from high-quality PU leather, this lightweight yet durable bag offers a sleek look while providing ample space for your daily essentials.\nKey Features:\n✅ Premium Quality PU Leather Construction\n✅ Dedicated Separate Shoe Compartment for Better Hygiene\n✅ Lightweight & Easy to Carry\n✅ Durable Zippers and Strong Stitching\n✅ Perfect for Gym, Sports, Travel, and Daily Use\n✅ Spacious Main Compartment for Clothes, Towel, Water Bottle, and Accessories\nSize\n• Dimensions: 6\" (H) × 14\" (L) × 6\" (D)\n• Capacity: 10–14 Liters\n• Weight: 400g\nIdeal for carrying your gym essentials such as towel, t-shirt, shorts, gloves, shaker bottle, and other workout accessories.\nWhy Choose REENLO?\nThe REENLO Gym Bag combines functionality, durability, and modern style. The dedicated shoe compartment keeps your footwear separate from clean clothes, while the spacious interior ensures all your essentials stay organized.\nWhether you're heading to the gym, office, or a short trip, the REENLO Premium Gym Bag is your perfect companion. 💪✈️👜",
+  "sku": "VELOX DUFFEL BLUE",
+  "vars": [
+   {
+    "n": "Blue",
+    "hex": "#1f4e79",
+    "stock": null,
+    "imgs": [
+     "https://reenlo.com/wp-content/uploads/2026/09/ChatGPT-Image-Sep-7-2026-10_38_55-AM.png",
+     "https://reenlo.com/wp-content/uploads/2026/09/ChatGPT-Image-Sep-7-2026-10_39_16-AM.png",
+     "https://reenlo.com/wp-content/uploads/2026/09/ChatGPT-Image-Sep-7-2026-10_38_48-AM.png"
+    ],
+    "sku": "VELOX DUFFEL BLUE"
+   }
+  ]
+ },
+ {
+  "id": 226,
+  "name": "REENLO VELOX DUFFEL BAG (MAROON)",
+  "cat": "gym",
+  "t": "gym",
+  "price": 990.0,
+  "cmp": 1450.0,
+  "cost": 0,
+  "feat": 0,
+  "active": 1,
+  "spec": {},
+  "desc": "REENLO Premium PU Leather Gym Bag with Separate Shoe Compartment\nStay organized and stylish with the REENLO Premium PU Leather Gym Bag, designed for fitness enthusiasts and travelers alike. Crafted from high-quality PU leather, this lightweight yet durable bag offers a sleek look while providing ample space for your daily essentials.\nKey Features:\n✅ Premium Quality PU Leather Construction\n✅ Dedicated Separate Shoe Compartment for Better Hygiene\n✅ Lightweight & Easy to Carry\n✅ Durable Zippers and Strong Stitching\n✅ Perfect for Gym, Sports, Travel, and Daily Use\n✅ Spacious Main Compartment for Clothes, Towel, Water Bottle, and Accessories\nSize\n• Dimensions: 6\" (H) × 14\" (L) × 6\" (D)\n• Capacity: 10–14 Liters\n• Weight: 400g\nIdeal for carrying your gym essentials such as towel, t-shirt, shorts, gloves, shaker bottle, and other workout accessories.\nWhy Choose REENLO?\nThe REENLO Gym Bag combines functionality, durability, and modern style. The dedicated shoe compartment keeps your footwear separate from clean clothes, while the spacious interior ensures all your essentials stay organized.\nWhether you're heading to the gym, office, or a short trip, the REENLO Premium Gym Bag is your perfect companion. 💪✈️👜",
+  "sku": "VELOX DUFFEL MAROON",
+  "vars": [
+   {
+    "n": "Maroon",
+    "hex": "#6d1a1f",
+    "stock": null,
+    "imgs": [
+     "https://reenlo.com/wp-content/uploads/2026/09/ChatGPT-Image-Sep-7-2026-10_44_45-AM.png",
+     "https://reenlo.com/wp-content/uploads/2026/09/ChatGPT-Image-Sep-7-2026-10_44_24-AM.png",
+     "https://reenlo.com/wp-content/uploads/2026/09/ChatGPT-Image-Sep-7-2026-10_43_47-AM.png",
+     "https://reenlo.com/wp-content/uploads/2026/09/ChatGPT-Image-Sep-7-2026-10_44_10-AM.png"
+    ],
+    "sku": "VELOX DUFFEL MAROON"
+   }
+  ]
+ },
+ {
+  "id": 227,
+  "name": "REENLO VELORA DUFFEL (BLACK)",
   "cat": "gym",
   "t": "gym",
   "price": 1050.0,
@@ -635,12 +711,9 @@
   "cost": 0,
   "feat": 0,
   "active": 1,
-  "spec": {
-   "Dimensions": "6\" (H) × 18\" (L) × 6\" (D)",
-   "Capacity": "10–14 Liters",
-   "Weight": "400g"
-  },
-  "desc": "REENLO Premium PU Leather Gym Bag with Separate Shoe Compartment\n\nStay organized and stylish with the REENLO Premium PU Leather Gym Bag, designed for fitness enthusiasts and travelers alike. Crafted from high-quality PU leather, this lightweight yet durable bag offers a sleek look while providing ample space for your daily essentials.\n\nKey Features:\n\n✅ Premium Quality PU Leather Construction\n✅ Dedicated Separate Shoe Compartment for Better Hygiene\n✅ Lightweight & Easy to Carry\n✅ Durable Zippers and Strong Stitching\n✅ Perfect for Gym, Sports, Travel, and Daily Use\n✅ Spacious Main Compartment for Clothes, Towel, Water Bottle, and Accessories\n\nIdeal for carrying your gym essentials such as towel, t-shirt, shorts, gloves, shaker bottle, and other workout accessories.\n\nWhy Choose REENLO?\n\nThe REENLO Gym Bag combines functionality, durability, and modern style. The dedicated shoe compartment keeps your footwear separate from clean clothes, while the spacious interior ensures all your essentials stay organized.\n\nWhether you're heading to the gym, office, or a short trip, the REENLO Premium Gym Bag is your perfect companion. 💪✈️👜",
+  "spec": {},
+  "desc": "REENLO Premium PU Leather Gym Bag with Separate Shoe Compartment\nStay organized and stylish with the REENLO Premium PU Leather Gym Bag, designed for fitness enthusiasts and travelers alike. Crafted from high-quality PU leather, this lightweight yet durable bag offers a sleek look while providing ample space for your daily essentials.\nKey Features:\n✅ Premium Quality PU Leather Construction\n✅ Dedicated Separate Shoe Compartment for Better Hygiene\n✅ Lightweight & Easy to Carry\n✅ Durable Zippers and Strong Stitching\n✅ Perfect for Gym, Sports, Travel, and Daily Use\n✅ Spacious Main Compartment for Clothes, Towel, Water Bottle, and Accessories\nSize\n• Dimensions: 6\" (H) × 18\" (L) × 6\" (D)\n• Capacity: 10–14 Liters\n• Weight: 400g\nIdeal for carrying your gym essentials such as towel, t-shirt, shorts, gloves, shaker bottle, and other workout accessories.\nWhy Choose REENLO?\nThe REENLO Gym Bag combines functionality, durability, and modern style. The dedicated shoe compartment keeps your footwear separate from clean clothes, while the spacious interior ensures all your essentials stay organized.\nWhether you're heading to the gym, office, or a short trip, the REENLO Premium Gym Bag is your perfect companion. 💪✈️👜",
+  "sku": "VELORA BLACK",
   "vars": [
    {
     "n": "Black",
@@ -650,7 +723,23 @@
      "https://reenlo.com/wp-content/uploads/2026/09/file_00000000a0d482119255111edd35b9e5.png"
     ],
     "sku": "VELORA BLACK"
-   },
+   }
+  ]
+ },
+ {
+  "id": 228,
+  "name": "REENLO VELORA DUFFEL (ASH)",
+  "cat": "gym",
+  "t": "gym",
+  "price": 1050.0,
+  "cmp": 1450.0,
+  "cost": 0,
+  "feat": 0,
+  "active": 1,
+  "spec": {},
+  "desc": "REENLO Premium PU Leather Gym Bag with Separate Shoe Compartment\nStay organized and stylish with the REENLO Premium PU Leather Gym Bag, designed for fitness enthusiasts and travelers alike. Crafted from high-quality PU leather, this lightweight yet durable bag offers a sleek look while providing ample space for your daily essentials.\nKey Features:\n✅ Premium Quality PU Leather Construction\n✅ Dedicated Separate Shoe Compartment for Better Hygiene\n✅ Lightweight & Easy to Carry\n✅ Durable Zippers and Strong Stitching\n✅ Perfect for Gym, Sports, Travel, and Daily Use\n✅ Spacious Main Compartment for Clothes, Towel, Water Bottle, and Accessories\nSize\n• Dimensions: 6\" (H) × 18\" (L) × 6\" (D)\n• Capacity: 10–14 Liters\n• Weight: 400g\nIdeal for carrying your gym essentials such as towel, t-shirt, shorts, gloves, shaker bottle, and other workout accessories.\nWhy Choose REENLO?\nThe REENLO Gym Bag combines functionality, durability, and modern style. The dedicated shoe compartment keeps your footwear separate from clean clothes, while the spacious interior ensures all your essentials stay organized.\nWhether you're heading to the gym, office, or a short trip, the REENLO Premium Gym Bag is your perfect companion. 💪✈️👜",
+  "sku": "VELORA ASH",
+  "vars": [
    {
     "n": "Ash",
     "hex": "#9a9a9a",
@@ -663,27 +752,18 @@
   ]
  },
  {
-  "id": 116,
-  "name": "REENLO AURORA Premium Duffel Bag",
+  "id": 229,
+  "name": "REENLO AURORA PREMIUM DUFFEL BAG (PURPLE)",
   "cat": "travel",
-  "t": "gym",
+  "t": "travel",
   "price": 1490.0,
   "cmp": 2290.0,
   "cost": 0,
   "feat": 0,
   "active": 1,
-  "spec": {
-   "Brand": "REENLO",
-   "Model": "AURORA",
-   "Product Type": "Premium Duffel Bag",
-   "Category": "Travel Bag / Gym Bag",
-   "Capacity": "29 Litres",
-   "Dimensions": "18\" × 10\" × 10\"",
-   "Material": "Premium Nylon",
-   "Water Resistance": "Water-Resistant",
-   "Ideal For": "Gym, Sports, Short Trips & Weekend Travel"
-  },
-  "desc": "REENLO AURORA PREMIUM DUFFEL BAG\n\nCarry Your Confidence. Wherever Life Takes You.\n\nOne Bag. Endless Possibilities.\n\nWhether you're heading to the gym, planning a weekend getaway, attending sports practice, or travelling for a short trip, the REENLO AURORA PREMIUM DUFFEL BAG is designed to keep up with your lifestyle.\n\nCrafted from premium-quality nylon fabric, this duffel bag combines durability, lightweight comfort, and a modern aesthetic. Its water-resistant exterior helps protect your essentials from unexpected splashes and light rain, making it a reliable companion for everyday adventures.\n\nWith a spacious 29-litre storage capacity, there's plenty of room for your clothes, shoes, towels, toiletries, water bottles, and other travel essentials. The thoughtfully designed compartments help keep your belongings organized and easily accessible.\n\nFeaturing a sleek, contemporary design, the REENLO AURORA is more than just a travel bag — it's a perfect combination of functionality, versatility, and everyday style.\n\nFrom your daily workout to your next adventure, carry everything you need with confidence.\n\nKEY FEATURES\n\n• 29L Spacious Capacity: Ample storage for gym essentials, sportswear, and travel accessories.\n\n• Premium Nylon Fabric: Lightweight, durable, and suitable for everyday use.\n\n• Water-Resistant Exterior: Helps protect your belongings from splashes and light rain.\n\n• Multi-Purpose Design: Ideal for gym sessions, sports, short trips, and weekend getaways.\n\n• Travel-Friendly Size: Compact dimensions make it convenient to carry and store.\n\n• Modern Premium Look: Stylish design that complements your everyday lifestyle.\n\n• Versatile Carrying: Designed for convenient everyday and travel use.\n\nPRODUCT SPECIFICATIONS\n\nSpecification: Details\n\nCARE INSTRUCTIONS\n\n• Clean ge",
+  "spec": {},
+  "desc": "REENLO AURORA PREMIUM DUFFEL BAG\nCarry Your Confidence. Wherever Life Takes You.\nOne Bag. Endless Possibilities.\nWhether you're heading to the gym, planning a weekend getaway, attending sports practice, or travelling for a short trip, the REENLO AURORA PREMIUM DUFFEL BAG is designed to keep up with your lifestyle.\nCrafted from premium-quality nylon fabric, this duffel bag combines durability, lightweight comfort, and a modern aesthetic. Its water-resistant exterior helps protect your essentials from unexpected splashes and light rain, making it a reliable companion for everyday adventures.\nWith a spacious 29-litre storage capacity, there's plenty of room for your clothes, shoes, towels, toiletries, water bottles, and other travel essentials. The thoughtfully designed compartments help keep your belongings organized and easily accessible.\nFeaturing a sleek, contemporary design, the REENLO AURORA is more than just a travel bag — it's a perfect combination of functionality, versatility, and everyday style.\nFrom your daily workout to your next adventure, carry everything you need with confidence.\nKEY FEATURES\n• 29L Spacious Capacity: Ample storage for gym essentials, sportswear, and travel accessories.\n• Premium Nylon Fabric: Lightweight, durable, and suitable for everyday use.\n• Water-Resistant Exterior: Helps protect your belongings from splashes and light rain.\n• Multi-Purpose Design: Ideal for gym sessions, sports, short trips, and weekend getaways.\n• Travel-Friendly Size: Compact dimensions make it convenient to carry and store.\n• Modern Premium Look: Stylish design that complements your everyday lifestyle.\n• Versatile Carrying: Designed for convenient everyday and travel use.\nPRODUCT SPECIFICATIONS\nSpecification: Details\nBrand: REENLO\nModel: AURORA\nProduct Type: Premium Duffel Bag\nCategory: Travel Bag / Gym Bag\nCapacity: 29 Litres\nDimensions: 18\" × 10\" × 10\"\nMaterial: Premium Nylon\nWater Resistance: Water-Resistant\nIdeal For: Gym, Sports, Short Trips & Weekend Travel\nCARE INSTRUCTIONS\n• Clean gently using a soft, damp cloth.\n• Do not machine wash.\n• Avoid using harsh chemicals or detergents.\n• Allow the bag to air dry naturally.\n• Keep away from prolonged direct sunlight.\nWHY CHOOSE REENLO AURORA?\nBecause your everyday essentials deserve more than an ordinary bag.\nExperience the perfect balance of space, comfort, durability, and style with REENLO AURORA PREMIUM DUFFEL BAG.\nREENLO — CARRY YOUR CONFIDENCE.",
+  "sku": "AURORA PURPLE",
   "vars": [
    {
     "n": "Purple",
@@ -693,7 +773,23 @@
      "https://reenlo.com/wp-content/uploads/2026/11/Purple-Reenlo-Duffel-Bag-Product-Shot.png"
     ],
     "sku": "AURORA PURPLE"
-   },
+   }
+  ]
+ },
+ {
+  "id": 230,
+  "name": "REENLO AURORA PREMIUM DUFFEL BAG (MAROON)",
+  "cat": "travel",
+  "t": "travel",
+  "price": 1490.0,
+  "cmp": 2290.0,
+  "cost": 0,
+  "feat": 0,
+  "active": 1,
+  "spec": {},
+  "desc": "REENLO AURORA PREMIUM DUFFEL BAG\nCarry Your Confidence. Wherever Life Takes You.\nOne Bag. Endless Possibilities.\nWhether you're heading to the gym, planning a weekend getaway, attending sports practice, or travelling for a short trip, the REENLO AURORA PREMIUM DUFFEL BAG is designed to keep up with your lifestyle.\nCrafted from premium-quality nylon fabric, this duffel bag combines durability, lightweight comfort, and a modern aesthetic. Its water-resistant exterior helps protect your essentials from unexpected splashes and light rain, making it a reliable companion for everyday adventures.\nWith a spacious 29-litre storage capacity, there's plenty of room for your clothes, shoes, towels, toiletries, water bottles, and other travel essentials. The thoughtfully designed compartments help keep your belongings organized and easily accessible.\nFeaturing a sleek, contemporary design, the REENLO AURORA is more than just a travel bag — it's a perfect combination of functionality, versatility, and everyday style.\nFrom your daily workout to your next adventure, carry everything you need with confidence.\nKEY FEATURES\n• 29L Spacious Capacity: Ample storage for gym essentials, sportswear, and travel accessories.\n• Premium Nylon Fabric: Lightweight, durable, and suitable for everyday use.\n• Water-Resistant Exterior: Helps protect your belongings from splashes and light rain.\n• Multi-Purpose Design: Ideal for gym sessions, sports, short trips, and weekend getaways.\n• Travel-Friendly Size: Compact dimensions make it convenient to carry and store.\n• Modern Premium Look: Stylish design that complements your everyday lifestyle.\n• Versatile Carrying: Designed for convenient everyday and travel use.\nPRODUCT SPECIFICATIONS\nSpecification: Details\nBrand: REENLO\nModel: AURORA\nProduct Type: Premium Duffel Bag\nCategory: Travel Bag / Gym Bag\nCapacity: 29 Litres\nDimensions: 18\" × 10\" × 10\"\nMaterial: Premium Nylon\nWater Resistance: Water-Resistant\nIdeal For: Gym, Sports, Short Trips & Weekend Travel\nCARE INSTRUCTIONS\n• Clean gently using a soft, damp cloth.\n• Do not machine wash.\n• Avoid using harsh chemicals or detergents.\n• Allow the bag to air dry naturally.\n• Keep away from prolonged direct sunlight.\nWHY CHOOSE REENLO AURORA?\nBecause your everyday essentials deserve more than an ordinary bag.\nExperience the perfect balance of space, comfort, durability, and style with REENLO AURORA PREMIUM DUFFEL BAG.\nREENLO — CARRY YOUR CONFIDENCE.",
+  "sku": "AURORA MAROON",
+  "vars": [
    {
     "n": "Maroon",
     "hex": "#6d1a1f",
@@ -702,7 +798,23 @@
      "https://reenlo.com/wp-content/uploads/2026/11/Red-and-Cream-REENLO-Travel-Duffel.png"
     ],
     "sku": "AURORA MAROON"
-   },
+   }
+  ]
+ },
+ {
+  "id": 231,
+  "name": "REENLO AURORA PREMIUM DUFFEL BAG (OLIVE)",
+  "cat": "travel",
+  "t": "travel",
+  "price": 1490.0,
+  "cmp": 2290.0,
+  "cost": 0,
+  "feat": 0,
+  "active": 1,
+  "spec": {},
+  "desc": "REENLO AURORA PREMIUM DUFFEL BAG\nCarry Your Confidence. Wherever Life Takes You.\nOne Bag. Endless Possibilities.\nWhether you're heading to the gym, planning a weekend getaway, attending sports practice, or travelling for a short trip, the REENLO AURORA PREMIUM DUFFEL BAG is designed to keep up with your lifestyle.\nCrafted from premium-quality nylon fabric, this duffel bag combines durability, lightweight comfort, and a modern aesthetic. Its water-resistant exterior helps protect your essentials from unexpected splashes and light rain, making it a reliable companion for everyday adventures.\nWith a spacious 29-litre storage capacity, there's plenty of room for your clothes, shoes, towels, toiletries, water bottles, and other travel essentials. The thoughtfully designed compartments help keep your belongings organized and easily accessible.\nFeaturing a sleek, contemporary design, the REENLO AURORA is more than just a travel bag — it's a perfect combination of functionality, versatility, and everyday style.\nFrom your daily workout to your next adventure, carry everything you need with confidence.\nKEY FEATURES\n• 29L Spacious Capacity: Ample storage for gym essentials, sportswear, and travel accessories.\n• Premium Nylon Fabric: Lightweight, durable, and suitable for everyday use.\n• Water-Resistant Exterior: Helps protect your belongings from splashes and light rain.\n• Multi-Purpose Design: Ideal for gym sessions, sports, short trips, and weekend getaways.\n• Travel-Friendly Size: Compact dimensions make it convenient to carry and store.\n• Modern Premium Look: Stylish design that complements your everyday lifestyle.\n• Versatile Carrying: Designed for convenient everyday and travel use.\nPRODUCT SPECIFICATIONS\nSpecification: Details\nBrand: REENLO\nModel: AURORA\nProduct Type: Premium Duffel Bag\nCategory: Travel Bag / Gym Bag\nCapacity: 29 Litres\nDimensions: 18\" × 10\" × 10\"\nMaterial: Premium Nylon\nWater Resistance: Water-Resistant\nIdeal For: Gym, Sports, Short Trips & Weekend Travel\nCARE INSTRUCTIONS\n• Clean gently using a soft, damp cloth.\n• Do not machine wash.\n• Avoid using harsh chemicals or detergents.\n• Allow the bag to air dry naturally.\n• Keep away from prolonged direct sunlight.\nWHY CHOOSE REENLO AURORA?\nBecause your everyday essentials deserve more than an ordinary bag.\nExperience the perfect balance of space, comfort, durability, and style with REENLO AURORA PREMIUM DUFFEL BAG.\nREENLO — CARRY YOUR CONFIDENCE.",
+  "sku": "AUROR OLIVE",
+  "vars": [
    {
     "n": "Olive",
     "hex": "#6b6b3a",
@@ -711,7 +823,23 @@
      "https://reenlo.com/wp-content/uploads/2026/11/Olive-and-Cream-Reenlo-Travel-Duffel.png"
     ],
     "sku": "AUROR OLIVE"
-   },
+   }
+  ]
+ },
+ {
+  "id": 232,
+  "name": "REENLO AURORA PREMIUM DUFFEL BAG (BLACK)",
+  "cat": "travel",
+  "t": "travel",
+  "price": 1490.0,
+  "cmp": 2290.0,
+  "cost": 0,
+  "feat": 0,
+  "active": 1,
+  "spec": {},
+  "desc": "REENLO AURORA PREMIUM DUFFEL BAG\nCarry Your Confidence. Wherever Life Takes You.\nOne Bag. Endless Possibilities.\nWhether you're heading to the gym, planning a weekend getaway, attending sports practice, or travelling for a short trip, the REENLO AURORA PREMIUM DUFFEL BAG is designed to keep up with your lifestyle.\nCrafted from premium-quality nylon fabric, this duffel bag combines durability, lightweight comfort, and a modern aesthetic. Its water-resistant exterior helps protect your essentials from unexpected splashes and light rain, making it a reliable companion for everyday adventures.\nWith a spacious 29-litre storage capacity, there's plenty of room for your clothes, shoes, towels, toiletries, water bottles, and other travel essentials. The thoughtfully designed compartments help keep your belongings organized and easily accessible.\nFeaturing a sleek, contemporary design, the REENLO AURORA is more than just a travel bag — it's a perfect combination of functionality, versatility, and everyday style.\nFrom your daily workout to your next adventure, carry everything you need with confidence.\nKEY FEATURES\n• 29L Spacious Capacity: Ample storage for gym essentials, sportswear, and travel accessories.\n• Premium Nylon Fabric: Lightweight, durable, and suitable for everyday use.\n• Water-Resistant Exterior: Helps protect your belongings from splashes and light rain.\n• Multi-Purpose Design: Ideal for gym sessions, sports, short trips, and weekend getaways.\n• Travel-Friendly Size: Compact dimensions make it convenient to carry and store.\n• Modern Premium Look: Stylish design that complements your everyday lifestyle.\n• Versatile Carrying: Designed for convenient everyday and travel use.\nPRODUCT SPECIFICATIONS\nSpecification: Details\nBrand: REENLO\nModel: AURORA\nProduct Type: Premium Duffel Bag\nCategory: Travel Bag / Gym Bag\nCapacity: 29 Litres\nDimensions: 18\" × 10\" × 10\"\nMaterial: Premium Nylon\nWater Resistance: Water-Resistant\nIdeal For: Gym, Sports, Short Trips & Weekend Travel\nCARE INSTRUCTIONS\n• Clean gently using a soft, damp cloth.\n• Do not machine wash.\n• Avoid using harsh chemicals or detergents.\n• Allow the bag to air dry naturally.\n• Keep away from prolonged direct sunlight.\nWHY CHOOSE REENLO AURORA?\nBecause your everyday essentials deserve more than an ordinary bag.\nExperience the perfect balance of space, comfort, durability, and style with REENLO AURORA PREMIUM DUFFEL BAG.\nREENLO — CARRY YOUR CONFIDENCE.",
+  "sku": "AUROR BLACK",
+  "vars": [
    {
     "n": "Black",
     "hex": "#111111",
@@ -720,18 +848,50 @@
      "https://reenlo.com/wp-content/uploads/2026/11/REENLO-Black-and-Cream-Duffel-Bag.png"
     ],
     "sku": "AUROR BLACK"
-   },
+   }
+  ]
+ },
+ {
+  "id": 233,
+  "name": "REENLO AURORA PREMIUM DUFFEL BAG (NAVE BLUE)",
+  "cat": "travel",
+  "t": "travel",
+  "price": 1490.0,
+  "cmp": 2290.0,
+  "cost": 0,
+  "feat": 0,
+  "active": 1,
+  "spec": {},
+  "desc": "REENLO AURORA PREMIUM DUFFEL BAG\nCarry Your Confidence. Wherever Life Takes You.\nOne Bag. Endless Possibilities.\nWhether you're heading to the gym, planning a weekend getaway, attending sports practice, or travelling for a short trip, the REENLO AURORA PREMIUM DUFFEL BAG is designed to keep up with your lifestyle.\nCrafted from premium-quality nylon fabric, this duffel bag combines durability, lightweight comfort, and a modern aesthetic. Its water-resistant exterior helps protect your essentials from unexpected splashes and light rain, making it a reliable companion for everyday adventures.\nWith a spacious 29-litre storage capacity, there's plenty of room for your clothes, shoes, towels, toiletries, water bottles, and other travel essentials. The thoughtfully designed compartments help keep your belongings organized and easily accessible.\nFeaturing a sleek, contemporary design, the REENLO AURORA is more than just a travel bag — it's a perfect combination of functionality, versatility, and everyday style.\nFrom your daily workout to your next adventure, carry everything you need with confidence.\nKEY FEATURES\n• 29L Spacious Capacity: Ample storage for gym essentials, sportswear, and travel accessories.\n• Premium Nylon Fabric: Lightweight, durable, and suitable for everyday use.\n• Water-Resistant Exterior: Helps protect your belongings from splashes and light rain.\n• Multi-Purpose Design: Ideal for gym sessions, sports, short trips, and weekend getaways.\n• Travel-Friendly Size: Compact dimensions make it convenient to carry and store.\n• Modern Premium Look: Stylish design that complements your everyday lifestyle.\n• Versatile Carrying: Designed for convenient everyday and travel use.\nPRODUCT SPECIFICATIONS\nSpecification: Details\nBrand: REENLO\nModel: AURORA\nProduct Type: Premium Duffel Bag\nCategory: Travel Bag / Gym Bag\nCapacity: 29 Litres\nDimensions: 18\" × 10\" × 10\"\nMaterial: Premium Nylon\nWater Resistance: Water-Resistant\nIdeal For: Gym, Sports, Short Trips & Weekend Travel\nCARE INSTRUCTIONS\n• Clean gently using a soft, damp cloth.\n• Do not machine wash.\n• Avoid using harsh chemicals or detergents.\n• Allow the bag to air dry naturally.\n• Keep away from prolonged direct sunlight.\nWHY CHOOSE REENLO AURORA?\nBecause your everyday essentials deserve more than an ordinary bag.\nExperience the perfect balance of space, comfort, durability, and style with REENLO AURORA PREMIUM DUFFEL BAG.\nREENLO — CARRY YOUR CONFIDENCE.",
+  "sku": "AUROR NAVE BLUE",
+  "vars": [
    {
-    "n": "Navy Blue",
+    "n": "Nave Blue",
     "hex": "#1f2a44",
     "stock": null,
     "imgs": [
      "https://reenlo.com/wp-content/uploads/2026/11/Navy-and-Gray-Reenlo-Travel-Bag.png"
     ],
     "sku": "AUROR NAVE BLUE"
-   },
+   }
+  ]
+ },
+ {
+  "id": 234,
+  "name": "REENLO AURORA PREMIUM DUFFEL BAG (ROYEL BLUE)",
+  "cat": "travel",
+  "t": "travel",
+  "price": 1490.0,
+  "cmp": 2290.0,
+  "cost": 0,
+  "feat": 0,
+  "active": 1,
+  "spec": {},
+  "desc": "REENLO AURORA PREMIUM DUFFEL BAG\nCarry Your Confidence. Wherever Life Takes You.\nOne Bag. Endless Possibilities.\nWhether you're heading to the gym, planning a weekend getaway, attending sports practice, or travelling for a short trip, the REENLO AURORA PREMIUM DUFFEL BAG is designed to keep up with your lifestyle.\nCrafted from premium-quality nylon fabric, this duffel bag combines durability, lightweight comfort, and a modern aesthetic. Its water-resistant exterior helps protect your essentials from unexpected splashes and light rain, making it a reliable companion for everyday adventures.\nWith a spacious 29-litre storage capacity, there's plenty of room for your clothes, shoes, towels, toiletries, water bottles, and other travel essentials. The thoughtfully designed compartments help keep your belongings organized and easily accessible.\nFeaturing a sleek, contemporary design, the REENLO AURORA is more than just a travel bag — it's a perfect combination of functionality, versatility, and everyday style.\nFrom your daily workout to your next adventure, carry everything you need with confidence.\nKEY FEATURES\n• 29L Spacious Capacity: Ample storage for gym essentials, sportswear, and travel accessories.\n• Premium Nylon Fabric: Lightweight, durable, and suitable for everyday use.\n• Water-Resistant Exterior: Helps protect your belongings from splashes and light rain.\n• Multi-Purpose Design: Ideal for gym sessions, sports, short trips, and weekend getaways.\n• Travel-Friendly Size: Compact dimensions make it convenient to carry and store.\n• Modern Premium Look: Stylish design that complements your everyday lifestyle.\n• Versatile Carrying: Designed for convenient everyday and travel use.\nPRODUCT SPECIFICATIONS\nSpecification: Details\nBrand: REENLO\nModel: AURORA\nProduct Type: Premium Duffel Bag\nCategory: Travel Bag / Gym Bag\nCapacity: 29 Litres\nDimensions: 18\" × 10\" × 10\"\nMaterial: Premium Nylon\nWater Resistance: Water-Resistant\nIdeal For: Gym, Sports, Short Trips & Weekend Travel\nCARE INSTRUCTIONS\n• Clean gently using a soft, damp cloth.\n• Do not machine wash.\n• Avoid using harsh chemicals or detergents.\n• Allow the bag to air dry naturally.\n• Keep away from prolonged direct sunlight.\nWHY CHOOSE REENLO AURORA?\nBecause your everyday essentials deserve more than an ordinary bag.\nExperience the perfect balance of space, comfort, durability, and style with REENLO AURORA PREMIUM DUFFEL BAG.\nREENLO — CARRY YOUR CONFIDENCE.",
+  "sku": "AUROR ROYEL BLUE",
+  "vars": [
    {
-    "n": "Royal Blue",
+    "n": "Royel Blue",
     "hex": "#2547a8",
     "stock": null,
     "imgs": [
