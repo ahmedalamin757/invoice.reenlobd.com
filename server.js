@@ -227,10 +227,19 @@ async function api(req, res, url) {
     put('incomplete', { ...(ex || { id: nextId('incomplete'), st: 'New' }), date: bdNow(), phone, name: str(b.name, 80), addr: str(b.addr, 300), items }); return send(res, 200, { ok: 1 });
   }
   if (p === '/api/reviews' && m === 'POST') {
-    const b = await body(req); const pid = +b.pid, name = str(b.name, 60), text = str(b.text, 1000), r = Math.max(1, Math.min(5, Math.round(num(b.rating)))), phone = str(b.phone, 11);
+    if (limited('review:' + ipOf(req), 8)) return send(res, 429, { error: 'Too many reviews from this device. Please try again later.' });
+    const b = await body(req, 9e6); const pid = +b.pid, name = str(b.name, 60), text = str(b.text, 1000), r = Math.max(1, Math.min(5, Math.round(num(b.rating)))), phone = str(b.phone, 11);
     if (!get('products', pid) || !name || text.length < 3) return send(res, 400, { error: 'Please add your name and review.' });
+    const photos = [];
+    for (const d of (Array.isArray(b.photos) ? b.photos : []).slice(0, 3)) {
+      const mm = String(d || '').match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/); if (!mm) continue;
+      const buf = Buffer.from(mm[2], 'base64'); if (buf.length > 2.5e6 || buf.length < 100) continue;
+      const magic = buf.slice(0, 12).toString('hex'); const okType = magic.startsWith('ffd8ff') || magic.startsWith('89504e47') || (magic.startsWith('52494646') && buf.slice(8, 12).toString() === 'WEBP'); if (!okType) continue;
+      const ext = mm[1] === 'jpeg' ? 'jpg' : mm[1]; const fn = 'r' + Date.now().toString(36) + crypto.randomBytes(4).toString('hex') + '.' + ext;
+      fs.mkdirSync(path.join(DATA_DIR, 'uploads'), { recursive: true }); fs.writeFileSync(path.join(DATA_DIR, 'uploads', fn), buf); photos.push('/uploads/' + fn);
+    }
     const v = phoneOk(phone) && all('orders').some(o => o.phone === phone && o.status === 'Delivered') ? 1 : 0;
-    put('reviews', { id: nextId('reviews'), pid, name, phone, r, t: text, ok: 0, v, date: bdToday() }); return send(res, 200, { ok: 1 });
+    put('reviews', { id: nextId('reviews'), pid, name, phone, r, t: text, photos, ok: 0, v, date: bdToday() }); return send(res, 200, { ok: 1 });
   }
   if (p === '/api/coupon' && m === 'GET') { const sub = num(q.get('sub')), ship = num(q.get('ship')); const d = couponDisc(q.get('code'), sub, ship); return send(res, 200, d ? { disc: d } : { error: 'Invalid coupon or minimum order not reached.' }); }
   if (p === '/api/track' && m === 'GET') {
