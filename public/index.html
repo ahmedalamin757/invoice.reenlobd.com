@@ -249,6 +249,8 @@ footer a:hover,footer .fl:hover{color:#fff}
 .ring.r1{width:min(520px,110%);aspect-ratio:1}.ring.r2{width:min(640px,135%);aspect-ratio:1;opacity:.07}
 @media(max-width:700px){.slide .art{min-height:0}.hcard{width:min(260px,70vw);border-radius:22px}.ring.r1{width:330px}.ring.r2{width:420px}.hcta{justify-content:center}.htag{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.hcard{transition:none}}
+.slide.imgs{display:flex!important;align-items:center;padding:0!important;min-height:0!important;cursor:pointer;background:#f5f1ea}.slide.imgs img{width:100%;height:auto;display:block}
+.slides{align-items:stretch}
 .opts{gap:8px}.opt{padding:9px 12px;border-radius:12px;border-width:1.5px;gap:0;min-height:44px}
 .opt b{font-size:14px}.opt span{font-size:12px}.opt strong{font-size:15px}
 .co h2.st{font-size:17px;margin:16px 0 8px}
@@ -353,6 +355,7 @@ function trustBand(){const t=[[I.cod,'Cash on Delivery'],[I.swap,'15-Day Replace
 function vHome(){const h=D.settings.hero;const feat=D.products.filter(p=>p.feat);
 const light=c=>{const n=parseInt(String(c||'#000').slice(1),16);return ((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000>150};
 return `<section class="hero"><div class="slides" id="slides">${h.map((s,i)=>{const p=s.pid&&P(s.pid);const img=p&&imgOf(p);const lt=light(s.bg);const act=p&&!s.cat?`data-a="prod" data-id="${p.id}"`:`data-a="${s.cat?'cat':'all'}" data-id="${esc(s.cat||'')}"`;
+if(s.img)return `<div class="slide imgs" ${act} role="link" aria-label="${esc(s.h||'REENLO')}"><img src="${esc(s.img)}" alt="${esc(s.h||'REENLO')}" ${i?'loading="lazy"':'fetchpriority="high"'}></div>`;
 return `<div class="slide${lt?' lt':''}" style="background:${esc(s.bg)}"><div class="txt">${s.tag?`<span class="htag">${esc(s.tag)}</span>`:''}<h1>${esc(s.h)}</h1><p>${esc(s.p)}</p><div class="hcta"><button class="btn ${s.bg.toUpperCase()=='#A60002'?'k':'p'}" ${act}>${esc(s.b)} →</button>${p?`<span class="hprice">${p.cmp>p.price?`<s>${tk(p.cmp)}</s> `:''}<b>${tk(p.price)}</b></span>`:''}</div></div>
 <div class="art">${img?`<div class="hcard" ${p?`data-a="prod" data-id="${p.id}"`:''}><img src="${esc(img)}" alt="${esc(p.name)}" ${i?'loading="lazy"':'fetchpriority="high"'}><span class="hname">${esc(p.name)}</span></div><span class="ring r1"></span><span class="ring r2"></span>`:bag(s.t,s.c,1)}</div></div>`}).join('')}</div>
 <div class="dots">${h.map((s,i)=>`<button data-a="dot" data-i="${i}" class="${i?'':'on'}" aria-label="Slide ${i+1}"></button>`).join('')}</div></section>

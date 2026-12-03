@@ -80,6 +80,13 @@ if (!kget('hero_v2', false)) {
     { h: 'Ready for Every Journey', p: 'REENLO CARGO — 7 smart compartments and a built-in combination lock for office, campus and travel.', b: 'Shop Backpacks', tag: '7 compartments · Built-in lock', bg: '#F5F1EA', t: 'backpack', c: '#111111', cat: 'backpack', pid: 218 }]);
   kset('hero_v2', true);
 }
+/* hero v3: the owner's own designed cover images (Dec 2026) */
+if (!kget('hero_v3', false)) {
+  kset('hero', [
+    { img: '/banners/aurora-premium-duffel.jpg', h: 'AURORA Premium Duffel Bag', cat: 'travel', pid: 0, link: '' },
+    { img: '/banners/fashion-backpack.jpg', h: 'REENLO Fashion Backpack', cat: '', pid: 214, link: '' }]);
+  kset('hero_v3', true);
+}
 /* setup code for the very first admin account */
 let SETUP_CODE = null;
 if (!db.prepare('SELECT COUNT(*) c FROM users').get().c) {
@@ -172,7 +179,7 @@ async function sslFinish(b) {
 
 /* ---------- http ---------- */
 function send(res, code, obj, headers = {}) { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers }); res.end(JSON.stringify(obj)); }
-function body(req) { return new Promise((ok, no) => { let b = ''; req.on('data', c => { b += c; if (b.length > 1e6) { no(new Error('Too large')); req.destroy(); } }); req.on('end', () => { try { const t = req.headers['content-type'] || ''; ok(!b ? {} : t.includes('json') ? JSON.parse(b) : Object.fromEntries(new URLSearchParams(b))); } catch (e) { no(new Error('Bad request')); } }); }); }
+function body(req, max = 1e6) { return new Promise((ok, no) => { let b = ''; req.on('data', c => { b += c; if (b.length > max) { no(new Error('Too large')); req.destroy(); } }); req.on('end', () => { try { const t = req.headers['content-type'] || ''; ok(!b ? {} : t.includes('json') ? JSON.parse(b) : Object.fromEntries(new URLSearchParams(b))); } catch (e) { no(new Error('Bad request')); } }); }); }
 const ipOf = req => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 const originOf = req => 'https://' + String(req.headers['x-forwarded-host'] || req.headers.host || 'reenlobd.com').split(',')[0].trim();
 const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/admin': 'admin.html', '/admin/': 'admin.html' };
@@ -251,7 +258,7 @@ async function api(req, res, url) {
   if (!p.startsWith('/api/admin/')) return send(res, 404, { error: 'Not found' });
   const u = userOf(req); if (!u) return send(res, 401, { error: 'Please log in.' });
   const need = area => { if (!can(u, area)) { send(res, 403, { error: 'Your role cannot do this.' }); return false; } return true; };
-  const who = u.name || u.email; const parts = p.slice(11).split('/'); const b = m === 'POST' ? await body(req) : {};
+  const who = u.name || u.email; const parts = p.slice(11).split('/'); const b = m === 'POST' ? await body(req, parts[0] === 'upload' ? 12e6 : 1e6) : {};
 
   if (parts[0] === 'data') {
     const showCost = can(u, 'catalog') || can(u, 'finance'); const strip = o => showCost ? o : { ...o, items: o.items.map(({ cost, ...i }) => i) };
@@ -310,10 +317,16 @@ async function api(req, res, url) {
   if (parts[0] === 'expenses') { if (!need('finance')) return; if (parts[2] === 'delete') { del('expenses', parts[1]); return send(res, 200, { ok: 1 }); }
     const e = { id: nextId('expenses'), date: /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? b.date : bdToday(), cat: str(b.cat, 40), src: str(b.src, 120), usd: num(b.usd) || 0, bdt: num(b.bdt) || 0, by: who }; put('expenses', e); logAct(who, 'Added expense ' + e.cat); return send(res, 200, e); }
   if (parts[0] === 'blocked') { if (!need('orders')) return; const ph = str(b.phone, 11); let l = kget('blocked', []); l = l.includes(ph) ? l.filter(x => x !== ph) : [...l, ph]; kset('blocked', l); logAct(who, (l.includes(ph) ? 'Blocked ' : 'Unblocked ') + ph); return send(res, 200, l); }
+  if (parts[0] === 'upload') { if (!(can(u, 'content') || can(u, 'catalog'))) return send(res, 403, { error: 'Your role cannot upload.' });
+    const m2 = String(b.data || '').match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/); if (!m2) return send(res, 400, { error: 'Please choose a JPG, PNG or WEBP image.' });
+    const buf = Buffer.from(m2[2], 'base64'); if (buf.length > 8e6) return send(res, 400, { error: 'Image is too large (max 8 MB).' });
+    const ext = m2[1] === 'jpeg' ? 'jpg' : m2[1]; const name = Date.now().toString(36) + crypto.randomBytes(4).toString('hex') + '.' + ext;
+    fs.mkdirSync(path.join(DATA_DIR, 'uploads'), { recursive: true }); fs.writeFileSync(path.join(DATA_DIR, 'uploads', name), buf); logAct(who, 'Uploaded image ' + name);
+    return send(res, 200, { url: '/uploads/' + name }); }
   if (parts[0] === 'content') { if (!need('content')) return;
     if (b.ann) kset('ann', { show: b.ann.show ? 1 : 0, items: (b.ann.items || []).map(x => str(x, 80)).filter(Boolean).slice(0, 12), speed: Math.max(5, Math.min(90, num(b.ann.speed) || 25)), bg: str(b.ann.bg, 9), fg: str(b.ann.fg, 9), pause: b.ann.pause ? 1 : 0 });
     if (b.trust) kset('trust', b.trust.map(x => str(x, 140)).filter(Boolean).slice(0, 8));
-    if (b.hero) kset('hero', b.hero.slice(0, 6).map(h => ({ h: str(h.h, 80), p: str(h.p, 200), b: str(h.b, 30), tag: str(h.tag, 60), bg: str(h.bg, 9), t: str(h.t, 10), c: str(h.c, 9), cat: str(h.cat, 30), pid: Math.max(0, Math.round(num(h.pid))) })));
+    if (b.hero) kset('hero', b.hero.slice(0, 8).map(h => ({ img: /^(\/uploads\/|\/banners\/|https:\/\/)[^\s"'<>]+$/.test(str(h.img, 300)) ? str(h.img, 300) : '', h: str(h.h, 80), p: str(h.p, 200), b: str(h.b, 30), tag: str(h.tag, 60), bg: str(h.bg, 9) || '#A60002', t: str(h.t, 10) || 'backpack', c: str(h.c, 9) || '#111111', cat: str(h.cat, 30), pid: Math.max(0, Math.round(num(h.pid))) })));
     if (b.cats) kset('cats', b.cats.slice(0, 20).map(c => ({ id: str(c.id, 30).toLowerCase().replace(/[^a-z0-9-]/g, '-'), name: str(c.name, 40), hero: c.hero ? 1 : 0, c: str(c.c, 9) || '#333333' })));
     logAct(who, 'Updated website content'); return send(res, 200, { ok: 1 }); }
   if (parts[0] === 'settings') { if (u.role !== 'admin') return send(res, 403, { error: 'Only the admin can change settings.' });
@@ -356,6 +369,10 @@ http.createServer(async (req, res) => {
   let url; try { url = new URL(req.url || '/', 'http://x'); } catch (e) { res.writeHead(400); return res.end(); }
   try {
     if (url.pathname.startsWith('/api/') || url.pathname === '/health') return await api(req, res, url);
+    const sm = url.pathname.match(/^\/(banners|uploads)\/([a-z0-9][a-z0-9._-]*\.(jpg|jpeg|png|webp))$/i);
+    if (sm) { const dir = sm[1] === 'banners' ? path.join(PUB, 'banners') : path.join(DATA_DIR, 'uploads');
+      return fs.readFile(path.join(dir, sm[2]), (err, buf) => { if (err) { res.writeHead(404); return res.end('Not found'); }
+        res.writeHead(200, { 'content-type': { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[sm[3].toLowerCase()], 'cache-control': 'public, max-age=604800' }); res.end(buf); }); }
     const SHOP = /^\/(product\/[^/]+|category\/[\w-]+|shop|checkout|track-order|order-received|privacy-policy|refund-and-returns-policy|terms-and-conditions|contact)\/?$/;
     const file = PAGES[url.pathname] || (SHOP.test(url.pathname) ? 'index.html' : null);
     if (!file) { res.writeHead(302, { location: '/' }); return res.end(); }
