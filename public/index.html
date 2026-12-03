@@ -412,7 +412,7 @@ return `<div class="slide${lt?' lt':''}" style="background:${esc(s.bg)}"><div cl
 <section class="sec"><div class="wrap"><div class="sh"><h2>Shop by Category</h2></div>${(()=>{const list=D.settings.cats.filter(c=>c.hero&&!c.parent);const cardOf=c=>`<button class="cat" data-a="cat" data-id="${esc(c.id)}"><span class="cim">${(()=>{const p=D.products.find(x=>inCat(x,c.id)&&imgOf(x));return pic(c.img||(p&&imgOf(p)),c.name,bag(catType(c.id),c.c))})()}</span><span class="cap"><span><b>${esc(c.name)}</b><small>${(n=>n?n+' styles':'Coming soon')(D.products.filter(p=>inCat(p,c.id)).length)}</small></span><i aria-hidden="true">→</i></span></button>`;
 if(!D.settings.catSpin||!list.length)return `<div class="cats">${list.map(cardOf).join('')}</div>`;
 const reps=Math.max(2,Math.ceil(8/list.length));const half=Array.from({length:reps},()=>list.map(cardOf).join('')).join('');
-return `<div class="cats spin" style="--cs:${Math.max(18,list.length*reps*4.5)}s"><div class="ctrack">${half}${half}</div></div>`})()}</div></section>
+return `<div class="cats spin" style="--cs:${(+D.settings.catSpeed||18)*reps}s"><div class="ctrack">${half}${half}</div></div>`})()}</div></section>
 ${trustBand()}
 ${homeRails()}`}
 function bestSelling(){return D.products.filter(p=>p.feat)}
