@@ -232,13 +232,13 @@ footer a:hover,footer .fl:hover{color:#fff}
 .ci .th,.sri .th{overflow:hidden;font-size:0}.ci .th img,.sri .th img{width:100%;height:100%;object-fit:cover}
 .cat .cim{display:block;position:relative;aspect-ratio:1;border-radius:16px;overflow:hidden}.cat .cim img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:.3s}.cat:hover .cim img{transform:scale(1.06)}.cat .cim svg{width:78%}
 .desc{white-space:pre-line}
-.cats.spin{display:block!important;overflow:hidden;margin-inline:calc(-1*max(4vw,16px));padding:6px 0 10px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
-.ctrack{display:flex;gap:16px;width:max-content;animation:cmq var(--cs,36s) linear infinite}
+.cats.spin{display:block!important;overflow-x:auto;overflow-y:hidden;margin-inline:calc(-1*max(4vw,16px));padding:6px 0 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;cursor:grab;user-select:none;-webkit-user-select:none}
+.cats.spin::-webkit-scrollbar{display:none}
+.cats.spin.drag{cursor:grabbing}
+.cats.spin img{-webkit-user-drag:none;pointer-events:none}
+.ctrack{display:flex;gap:16px;width:max-content}
 .ctrack .cat{flex:none;width:clamp(150px,21vw,280px)}
-.cats.spin:hover .ctrack{animation-play-state:paused}
-@keyframes cmq{to{transform:translateX(-50%)}}
 @media(max-width:700px){.ctrack{gap:10px}.ctrack .cat{width:42vw}}
-@media(prefers-reduced-motion:reduce){.ctrack{animation-duration:200s}}
 .rsec{padding-block:clamp(26px,3.5vw,44px)}
 .sctl{display:flex;align-items:center;gap:8px}
 .rbtn{width:38px;height:38px;border-radius:50%;border:1px solid #e2dcd2;background:#fff;font-size:22px;line-height:1;display:grid;place-items:center;padding:0 0 3px;color:var(--ink);transition:.2s}.rbtn:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
@@ -412,13 +412,29 @@ return `<div class="slide${lt?' lt':''}" style="background:${esc(s.bg)}"><div cl
 <section class="sec"><div class="wrap"><div class="sh"><h2>Shop by Category</h2></div>${(()=>{const list=D.settings.cats.filter(c=>c.hero&&!c.parent);const cardOf=c=>`<button class="cat" data-a="cat" data-id="${esc(c.id)}"><span class="cim">${(()=>{const p=D.products.find(x=>inCat(x,c.id)&&imgOf(x));return pic(c.img||(p&&imgOf(p)),c.name,bag(catType(c.id),c.c))})()}</span><span class="cap"><span><b>${esc(c.name)}</b><small>${(n=>n?n+' styles':'Coming soon')(D.products.filter(p=>inCat(p,c.id)).length)}</small></span><i aria-hidden="true">→</i></span></button>`;
 if(!D.settings.catSpin||!list.length)return `<div class="cats">${list.map(cardOf).join('')}</div>`;
 const reps=Math.max(2,Math.ceil(8/list.length));const half=Array.from({length:reps},()=>list.map(cardOf).join('')).join('');
-return `<div class="cats spin" style="--cs:${(+D.settings.catSpeed||18)*reps}s"><div class="ctrack">${half}${half}</div></div>`})()}</div></section>
+return `<div class="cats spin" data-round="${(+D.settings.catSpeed||18)*reps}"><div class="ctrack">${half}${half}</div></div>`})()}</div></section>
 ${trustBand()}
 ${homeRails()}`}
 function bestSelling(){return D.products.filter(p=>p.feat)}
 function rail(title,list,link){if(!list.length)return '';return `<section class="sec rsec"><div class="wrap"><div class="sh"><h2>${esc(title)}</h2><div class="sctl"><button class="rbtn" data-a="rprev" aria-label="Previous">‹</button><button class="rbtn" data-a="rnext" aria-label="Next">›</button>${link}</div></div><div class="rail">${list.map(card).join('')}</div></div></section>`}
 function homeRails(){const order=['travel','backpack','gym'];const cats=D.settings.cats.filter(c=>!c.parent);const rest=cats.filter(c=>!order.includes(c.id)).map(c=>c.id);
 return rail('Best Selling',bestSelling(),'<a data-a="all">View all →</a>')+[...order,...rest].map(id=>{const c=C(id);if(!c)return '';const list=D.products.filter(p=>inCat(p,id));return rail(c.name,list,`<a data-a="cat" data-id="${esc(id)}">View all →</a>`)}).join('')}
+let catRaf;function catsAuto(){cancelAnimationFrame(catRaf);const el=document.querySelector('.cats.spin');if(!el)return;const tr=el.querySelector('.ctrack');const round=+el.dataset.round||36;const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let pos=1,last=0,hold=0,down=0,hover=0,drag=null,moved=0;const half=()=>{const c=tr.children,m=c.length/2;return m?c[m].offsetLeft-c[0].offsetLeft:0};el.scrollLeft=1;
+const wrap=()=>{const h=half();if(h<=0)return;if(el.scrollLeft>=h){el.scrollLeft-=h;pos=el.scrollLeft}else if(el.scrollLeft<=0){el.scrollLeft+=h;pos=el.scrollLeft}};
+el.addEventListener('scroll',()=>{if(down||Date.now()<hold){pos=el.scrollLeft;wrap()}},{passive:true});
+el.addEventListener('touchstart',()=>{down=1},{passive:true});
+el.addEventListener('touchend',()=>{down=0;hold=Date.now()+2500;pos=el.scrollLeft},{passive:true});
+el.addEventListener('touchcancel',()=>{down=0;hold=Date.now()+2500},{passive:true});
+el.addEventListener('mouseenter',()=>{hover=1});el.addEventListener('mouseleave',()=>{hover=0;hold=Date.now()+800});
+el.addEventListener('pointerdown',e=>{if(e.pointerType!='mouse'||e.button)return;down=1;moved=0;drag={x:e.clientX,s:el.scrollLeft}});
+addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>4){moved=1;el.classList.add('drag')}el.scrollLeft=drag.s-dx;wrap();if(el.scrollLeft!==drag.s-dx)drag.s=el.scrollLeft+dx});
+addEventListener('pointerup',()=>{if(!drag)return;drag=null;down=0;hold=Date.now()+1500;pos=el.scrollLeft;setTimeout(()=>el.classList.remove('drag'),0)});
+el.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=0}},true);
+el.addEventListener('wheel',()=>{hold=Date.now()+2500},{passive:true});
+const step=t=>{if(!document.body.contains(el))return;const dt=last?Math.min(t-last,100):0;last=t;
+if(!down&&!hover&&!reduce&&Date.now()>=hold){pos+=half()/round*dt/1000;const h=half();if(h>0&&pos>=h)pos-=h;el.scrollLeft=pos}else pos=el.scrollLeft;
+catRaf=requestAnimationFrame(step)};catRaf=requestAnimationFrame(step)}
 let railT;function railsAuto(){clearInterval(railT);const rails=[...document.querySelectorAll('.rail')];rails.forEach(r=>{r._hold=0;['pointerdown','touchstart','wheel','mouseenter'].forEach(ev=>r.addEventListener(ev,()=>{r._hold=Date.now()+(ev=='mouseenter'?60000:7000)},{passive:true}));r.addEventListener('mouseleave',()=>{r._hold=Date.now()+1500})});
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
 railT=setInterval(()=>{if(document.hidden||!rails[0]||!document.body.contains(rails[0])){clearInterval(railT);return}rails.forEach(r=>{if(r._hold>Date.now())return;const b=r.getBoundingClientRect();if(b.bottom<0||b.top>innerHeight)return;railStep(r,1)})},3500)}
@@ -496,7 +512,7 @@ contact:['Contact Us','Phone: 09643221188 · Email: reenlobd@gmail.com · Addres
 function vPage(){const p=pageOf(PAGES[S.page]?S.page:'privacy');return `<div class="wrap sec pagebody" style="max-width:760px"><h1 style="font-weight:900;margin-top:0">${esc(p.title)}</h1>${md(p.body)}</div>`}
 /* ---------- render ---------- */
 function render(){const body={home:vHome,list:vList,product:vProduct,checkout:vCheckout,thanks:vThanks,track:vTrack,page:vPage}[S.view]||vHome;
-$('#app').innerHTML=annBar()+header()+`<main>${body()}</main>`+footer();renderCart();if(S.view=='home'){heroAuto();railsAuto()}}
+$('#app').innerHTML=annBar()+header()+`<main>${body()}</main>`+footer();renderCart();if(S.view=='home'){heroAuto();railsAuto();catsAuto()}}
 function renderCart(){const b=$('#cbody'),f=$('#cfoot');if(!b)return;cart=cart.filter(c=>P(c.pid));
 if(!cart.length){b.innerHTML=`<div style="text-align:center;padding:40px 0"><div style="width:64px;margin:0 auto;color:#bbb">${I.cart}</div><p style="font-weight:800">Your cart is empty</p><button class="btn p" data-a="all">Start Shopping</button></div>`;f.innerHTML='';return}
 b.innerHTML=cart.map((c,i)=>{const p=P(c.pid);return `<div class="ci"><span class="th">${pic(c.img,p.name,bag(p.t,c.hex))}</span><div><b style="font-size:14.5px">${esc(p.name)}</b><div class="note">${esc(c.v)}</div><div class="pr" style="font-size:14px">${tk(unit(c))}</div><div class="qty" style="margin-top:6px"><button data-a="cq" data-i="${i}" data-d="-1">−</button><span>${c.qty}</span><button data-a="cq" data-i="${i}" data-d="1">+</button></div></div><button class="ib" data-a="crm" data-i="${i}" aria-label="Remove">${I.x}</button></div>`}).join('');
