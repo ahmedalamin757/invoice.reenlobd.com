@@ -223,12 +223,14 @@ footer a:hover,footer .fl:hover{color:#fff}
 .hbars i b{display:block;height:100%;background:var(--red);border-radius:6px}
 @media(max-width:860px){.adm{grid-template-columns:1fr}.side{display:none}.mtop{display:flex;gap:6px;overflow-x:auto;padding:10px;background:var(--ink);position:sticky;top:0;z-index:5}.mtop button{flex:none;background:#262626;color:#ddd;border:0;border-radius:9px;padding:8px 12px;font-weight:700;font-size:13px}.mtop button.on{background:var(--red);color:#fff}}
 @media(max-width:600px){.tbl{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid #eee}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
-.pc .im img,.gal .main img{width:100%;height:100%;object-fit:cover;display:block}
+.pc .im img,.gal .main img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.gal .main{position:relative;background:var(--ivory)}
+@media(max-width:800px){.pp{padding-top:10px!important;gap:16px!important}.gal .main{border-radius:18px}}
 .pc .im img{transition:.35s}.pc:hover .im img{transform:scale(1.05)}
 .thumbs{overflow-x:auto;scrollbar-width:none}.thumbs button{flex:none;overflow:hidden}.thumbs img{width:100%;height:100%;object-fit:cover}
 .gal .main{overflow:hidden}
 .ci .th,.sri .th{overflow:hidden}.ci .th img,.sri .th img{width:100%;height:100%;object-fit:cover}
-.cat .cim{display:block;aspect-ratio:1;border-radius:16px;overflow:hidden}.cat .cim img{width:100%;height:100%;object-fit:cover;transition:.3s}.cat:hover .cim img{transform:scale(1.06)}.cat .cim svg{width:78%}
+.cat .cim{display:block;position:relative;aspect-ratio:1;border-radius:16px;overflow:hidden}.cat .cim img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:.3s}.cat:hover .cim img{transform:scale(1.06)}.cat .cim svg{width:78%}
 .desc{white-space:pre-line}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
