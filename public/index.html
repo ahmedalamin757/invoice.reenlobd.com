@@ -232,11 +232,13 @@ footer a:hover,footer .fl:hover{color:#fff}
 .ci .th,.sri .th{overflow:hidden;font-size:0}.ci .th img,.sri .th img{width:100%;height:100%;object-fit:cover}
 .cat .cim{display:block;position:relative;aspect-ratio:1;border-radius:16px;overflow:hidden}.cat .cim img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:.3s}.cat:hover .cim img{transform:scale(1.06)}.cat .cim svg{width:78%}
 .desc{white-space:pre-line}
-.cats.spin .cim{perspective:900px}
-.cats.spin .cim>img,.cats.spin .cim>svg{animation:catspin 6s cubic-bezier(.45,0,.25,1) infinite;animation-delay:var(--d,0s);transform-style:preserve-3d}
-.cats.spin .cat:hover .cim>img,.cats.spin .cat:hover .cim>svg{animation-play-state:paused}
-@keyframes catspin{0%,72%{transform:rotateY(0)}92%{transform:rotateY(360deg) scale(1.03)}100%{transform:rotateY(360deg)}}
-@media(prefers-reduced-motion:reduce){.cats.spin .cim>img,.cats.spin .cim>svg{animation:none}}
+.cats.spin{display:block!important;overflow:hidden;margin-inline:calc(-1*max(4vw,16px));padding:6px 0 10px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+.ctrack{display:flex;gap:16px;width:max-content;animation:cmq var(--cs,36s) linear infinite}
+.ctrack .cat{flex:none;width:clamp(150px,21vw,280px)}
+.cats.spin:hover .ctrack{animation-play-state:paused}
+@keyframes cmq{to{transform:translateX(-50%)}}
+@media(max-width:700px){.ctrack{gap:10px}.ctrack .cat{width:42vw}}
+@media(prefers-reduced-motion:reduce){.ctrack{animation-duration:200s}}
 .rsec{padding-block:clamp(26px,3.5vw,44px)}
 .sctl{display:flex;align-items:center;gap:8px}
 .rbtn{width:38px;height:38px;border-radius:50%;border:1px solid #e2dcd2;background:#fff;font-size:22px;line-height:1;display:grid;place-items:center;padding:0 0 3px;color:var(--ink);transition:.2s}.rbtn:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
@@ -407,7 +409,10 @@ if(s.img)return `<div class="slide imgs" ${act} role="link" aria-label="${esc(s.
 return `<div class="slide${lt?' lt':''}" style="background:${esc(s.bg)}"><div class="txt">${s.tag?`<span class="htag">${esc(s.tag)}</span>`:''}<h1>${esc(s.h)}</h1><p>${esc(s.p)}</p><div class="hcta"><button class="btn ${s.bg.toUpperCase()=='#A60002'?'k':'p'}" ${act}>${esc(s.b)} →</button>${p?`<span class="hprice">${p.cmp>p.price?`<s>${tk(p.cmp)}</s> `:''}<b>${tk(p.price)}</b></span>`:''}</div></div>
 <div class="art">${img?`<div class="hcard" ${p?`data-a="prod" data-id="${p.id}"`:''}><img src="${esc(img)}" alt="${esc(p.name)}" ${i?'loading="lazy"':'fetchpriority="high"'}><span class="hname">${esc(p.name)}</span></div><span class="ring r1"></span><span class="ring r2"></span>`:bag(s.t,s.c,1)}</div></div>`}).join('')}</div>
 <div class="dots">${h.map((s,i)=>`<button data-a="dot" data-i="${i}" class="${i?'':'on'}" aria-label="Slide ${i+1}"></button>`).join('')}</div></section>
-<section class="sec"><div class="wrap"><div class="sh"><h2>Shop by Category</h2></div><div class="cats${D.settings.catSpin?' spin':''}">${D.settings.cats.filter(c=>c.hero&&!c.parent).map((c,i)=>`<button class="cat" data-a="cat" data-id="${esc(c.id)}" style="--d:${i*1.5}s"><span class="cim">${(()=>{const p=D.products.find(x=>inCat(x,c.id)&&imgOf(x));return pic(c.img||(p&&imgOf(p)),c.name,bag(catType(c.id),c.c))})()}</span><span class="cap"><span><b>${esc(c.name)}</b><small>${(n=>n?n+' styles':'Coming soon')(D.products.filter(p=>inCat(p,c.id)).length)}</small></span><i aria-hidden="true">→</i></span></button>`).join('')}</div></div></section>
+<section class="sec"><div class="wrap"><div class="sh"><h2>Shop by Category</h2></div>${(()=>{const list=D.settings.cats.filter(c=>c.hero&&!c.parent);const cardOf=c=>`<button class="cat" data-a="cat" data-id="${esc(c.id)}"><span class="cim">${(()=>{const p=D.products.find(x=>inCat(x,c.id)&&imgOf(x));return pic(c.img||(p&&imgOf(p)),c.name,bag(catType(c.id),c.c))})()}</span><span class="cap"><span><b>${esc(c.name)}</b><small>${(n=>n?n+' styles':'Coming soon')(D.products.filter(p=>inCat(p,c.id)).length)}</small></span><i aria-hidden="true">→</i></span></button>`;
+if(!D.settings.catSpin||!list.length)return `<div class="cats">${list.map(cardOf).join('')}</div>`;
+const reps=Math.max(2,Math.ceil(8/list.length));const half=Array.from({length:reps},()=>list.map(cardOf).join('')).join('');
+return `<div class="cats spin" style="--cs:${Math.max(18,list.length*reps*4.5)}s"><div class="ctrack">${half}${half}</div></div>`})()}</div></section>
 ${trustBand()}
 ${homeRails()}`}
 function bestSelling(){return D.products.filter(p=>p.feat)}
