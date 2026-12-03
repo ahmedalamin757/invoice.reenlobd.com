@@ -145,11 +145,32 @@ const THX_DEF = {
   rcBillTo: 'BILL TO', rcNoLabel: 'INVOICE #', rcDateLabel: 'DATE', rcDueLabel: 'DUE DATE', rcDue: 'On delivery', rcPaidLabel: 'Paid', rcDueBar: 'BALANCE DUE', rcPaidBar: 'PAID IN FULL',
   rcNote: 'Thank you for shopping with REENLO — Carry Your Confidence.', rcWaves: true, btnDownload: 'Download / Print',
 };
+const LP_RESERVED = ['product', 'category', 'shop', 'checkout', 'track-order', 'order-received', 'privacy-policy', 'refund-and-returns-policy', 'terms-and-conditions', 'contact', 'admin', 'api', 'uploads', 'banners', 'wp-content', 'wp-admin', 'health', 'cart', 'my-account', 'product-category', 'index-html'];
+const LP_DEF = { slug: 'travel-bag', on: true, metaTitle: 'প্রিমিয়াম ট্রাভেল ব্যাগ | REENLO', metaDesc: '২৪ ইঞ্চি প্রিমিয়াম ট্রাভেল ব্যাগ — ফ্রি ডেলিভারি, ১৫ দিনের রিপ্লেসমেন্ট, ক্যাশ অন ডেলিভারি।',
+  badge: 'স্পেশাল অফার', headline: 'প্রিমিয়াম ট্রাভেল ব্যাগ – স্টাইল, স্ট্রেংথ আর কমফোর্ট একসাথে', sub: '২৪ ইঞ্চি ট্রাভেল ব্যাগ — প্রয়োজনে বাড়িয়ে ২৮ ইঞ্চি', oldPrice: 1650, priceLabel: 'অফার মূল্য',
+  offers: 'ডেলিভারি চার্জ সম্পূর্ণ ফ্রি\n১৫ দিনের রিপ্লেসমেন্ট গ্যারান্টি\nসারা বাংলাদেশে দ্রুত ডেলিভারি\nপণ্য হাতে পেয়ে মূল্য পরিশোধ',
+  gallery: ['https://reenlo.com/wp-content/uploads/2026/01/524146702_122143871120794310_6947335581734909191_n-1.jpg', 'https://reenlo.com/wp-content/uploads/2025/12/MAROON-1.webp', 'https://reenlo.com/wp-content/uploads/2025/12/MAROON2.webp', 'https://reenlo.com/wp-content/uploads/2025/12/MAROON3.webp'],
+  cta: 'এখনি অর্ডার করুন',
+  banners: ['https://reenlo.com/wp-content/uploads/2025/12/Product-Banner-Design-01-scaled-1.webp', 'https://reenlo.com/wp-content/uploads/2025/12/Product-Banner-Design-05-scaled-1.webp', 'https://reenlo.com/wp-content/uploads/2025/12/Product-Banner-Design-04-scaled-1.webp', 'https://reenlo.com/wp-content/uploads/2025/12/Product-Banner-Design-02-scaled-1.webp', 'https://reenlo.com/wp-content/uploads/2025/12/Product-Banner-Design-07-1-scaled-1.webp', 'https://reenlo.com/wp-content/uploads/2025/12/Photoroom-20250511_022802.webp', 'https://reenlo.com/wp-content/uploads/2025/04/Gemini_Generated_Image_83c2c983c2c983c2.png', 'https://reenlo.com/wp-content/uploads/2025/04/Gemini_Generated_Image_r46iror46iror46i-1-1.png'],
+  ctaEvery: 1, featTitle: 'আমাদের ট্রাভেল ব্যাগ এর বৈশিষ্ট্য',
+  features: 'বড় ধারণক্ষমতা | অনেক জিনিস সহজেই এঁটে যায়, লম্বা ভ্রমণেও জায়গার অভাব হয় না।\nবহন করা সহজ | ভ্রমণ কিংবা প্রতিদিনের ব্যবহারে আরামদায়ক।\nমজবুত ও টেকসই | বছরের পর বছর ব্যবহারের জন্য তৈরি।\nস্মার্ট সাইজ ডিজাইন | বন্ধ অবস্থায় ২৪ ইঞ্চি, ভাঁজ খুললে প্রায় ২৮ ইঞ্চি।\nঅ্যাডজাস্টেবল সাইজ | প্রয়োজন অনুযায়ী ছোট বা বড় করা যায়।\nওয়াটার-রেজিস্ট্যান্ট ম্যাটেরিয়াল | হালকা পানি বা বৃষ্টি থেকে ভেতরের জিনিস সুরক্ষিত রাখে।',
+  whyTitle: 'কেন আমাদের থেকে কিনবেন?', why: '১৫ দিনের রিপ্লেসমেন্ট গ্যারান্টি\n১ বছরের সার্ভিসিং ওয়ারেন্টি\nডেলিভারি ম্যানের সামনে পণ্য দেখে তারপর মূল্য পরিশোধ\nপছন্দ না হলে শুধু ডেলিভারি চার্জ দিয়ে ফেরত দেওয়ার সুযোগ\nপণ্যে সমস্যা থাকলে ফ্রি এক্সচেঞ্জ\n২৪/৭ কাস্টমার কেয়ার',
+  cta2: 'অর্ডার করতে চাই', formTitle: 'অর্ডার করতে নিচের ফর্মটি পূরণ করুন', formSub: 'আপনার পছন্দের কালার ও পরিমাণ বেছে নিন',
+  pids: [201, 202, 203], defPid: 202, nameLabel: 'আপনার নাম', phoneLabel: 'মোবাইল নম্বর', addrLabel: 'সম্পূর্ণ ঠিকানা (এলাকা, থানা, জেলা)',
+  payNote: 'ক্যাশ অন ডেলিভারি — ব্যাগ হাতে পেয়ে মূল্য পরিশোধ করুন', btn: 'অর্ডার কনফার্ম করুন', confirmNote: 'উপরের বাটনে ক্লিক করলে আপনার অর্ডারটি সাথে সাথে কনফার্ম হয়ে যাবে',
+  agree: 'আমি রিফান্ড ও রিটার্ন পলিসি পড়েছি এবং সম্মত', showPolicy: true, policyTitle: 'রিফান্ড, রিটার্ন ও রিপ্লেসমেন্ট পলিসি', helpTitle: 'অর্ডার করতে সমস্যা হচ্ছে?', helpPhone: '01893907333' };
+const lpClean = (b, old) => { const o = { ...LP_DEF, ...(old || {}) }; for (const k of Object.keys(LP_DEF)) { if (!(k in b)) continue; const d = LP_DEF[k];
+    if (typeof d === 'boolean') o[k] = !!b[k]; else if (typeof d === 'number') o[k] = Math.max(0, Math.round(num(b[k])) || 0);
+    else if (Array.isArray(d)) o[k] = (Array.isArray(b[k]) ? b[k] : String(b[k] || '').split('\n')).map(x => k === 'pids' ? Math.round(num(x)) : str(x, 400)).filter(x => k === 'pids' ? x > 0 : /^(\/uploads\/|\/banners\/|https:\/\/)[^\s"'<>]+$/.test(x)).slice(0, 30);
+    else o[k] = str(b[k], k === 'features' || k === 'why' || k === 'offers' ? 3000 : 600); }
+  o.slug = slugify(o.slug).slice(0, 60); return o; };
+const landings = () => { let L = kget('landings', null); if (!L) { L = [LP_DEF]; kset('landings', L); } return L.map(x => ({ ...LP_DEF, ...x })); };
+const landingBy = slug => landings().find(x => x.slug === slug && x.on);
 const thxClean = (b, old) => { const o = { ...THX_DEF, ...(old || {}) }; for (const k of Object.keys(THX_DEF)) { if (!(k in b)) continue; const d = THX_DEF[k];
   if (typeof d === 'boolean') o[k] = !!b[k]; else if (typeof d === 'number') o[k] = Math.max(0, Math.min(12, Math.round(num(b[k])) || 0)); else o[k] = str(b[k], k === 'steps' ? 300 : 400); }
   const w = String(o.wa || '').replace(/\D/g, '').replace(/^0(1\d{9})$/, '880$1').replace(/^(1\d{9})$/, '880$1'); o.wa = /^8801\d{9}$/.test(w) ? w : ''; o.code = String(o.code || '').toUpperCase().trim(); return o; };
 const thanksPublic = () => { const t = { ...THX_DEF, ...(kget('thanks', {}) || {}) }; const c = t.code && all('coupons').find(x => x.code === t.code && x.on); return { ...t, code: c ? c.code : '' }; };
-const settingsPublic = () => ({ thanks: thanksPublic(), promise: kget('promise', []), catSpin: kget('catSpin', 1), catSpeed: kget('catSpeed', 18), footer: kget('footer', {}), pages: kget('pages', {}), ann: kget('ann'), ship: kget('ship'), trust: kget('trust'), hero: kget('hero'), cats: kget('cats'), pay: { cod: kget('pay').cod, ssl: kget('pay').ssl && !!kget('ssl').store_id } });
+const settingsPublic = () => ({ landings: landings().filter(x => x.on), thanks: thanksPublic(), promise: kget('promise', []), catSpin: kget('catSpin', 1), catSpeed: kget('catSpeed', 18), footer: kget('footer', {}), pages: kget('pages', {}), ann: kget('ann'), ship: kget('ship'), trust: kget('trust'), hero: kget('hero'), cats: kget('cats'), pay: { cod: kget('pay').cod, ssl: kget('pay').ssl && !!kget('ssl').store_id } });
 const productPublic = p => { const { cost, ...rest } = p; rest.vars = (p.vars || []).map(({ cost, ...v }) => v); return rest; };
 const orderTotal = o => o.items.reduce((a, c) => a + c.price * c.qty, 0) + o.ship - (o.disc || 0);
 function priceItems(items) {
@@ -317,7 +338,7 @@ async function api(req, res, url) {
     return send(res, 200, { me: u, perms: ROLES[u.role], orders: can(u, 'orders') ? all('orders').map(strip) : [], incomplete: can(u, 'orders') ? all('incomplete') : [],
       products: all('products').map(x => showCost ? x : productPublic(x)), reviews: all('reviews'), coupons: all('coupons'), expenses: can(u, 'finance') ? all('expenses') : [],
       stocklog: all('stocklog').slice(-200), activity: u.role === 'admin' ? all('activity').slice(-150).reverse() : [], users: u.role === 'admin' ? db.prepare('SELECT id,email,name,role,active FROM users').all() : [],
-      settings: { ...settingsPublic(), thanksRaw: { ...THX_DEF, ...(kget('thanks', {}) || {}) }, payRaw: kget('pay'), rate: kget('rate'), rules: kget('rules'), blocked: kget('blocked', []),
+      settings: { ...settingsPublic(), landingsAll: landings(), thanksRaw: { ...THX_DEF, ...(kget('thanks', {}) || {}) }, payRaw: kget('pay'), rate: kget('rate'), rules: kget('rules'), blocked: kget('blocked', []),
         steadfast: u.role === 'admin' ? { key: sf.key ? '••••' + sf.key.slice(-4) : '', secret: sf.secret ? '••••' : '', webhook: sf.webhook } : {},
         ssl: u.role === 'admin' ? { store_id: ssl.store_id, store_pass: ssl.store_pass ? '••••' : '', live: ssl.live } : {} } });
   }
@@ -417,6 +438,12 @@ async function api(req, res, url) {
     if (b.footer) { const f = b.footer; kset('footer', { logo: imgOk(f.logo), tagline: str(f.tagline, 80), about: str(f.about, 400), phone: str(f.phone, 40), email: str(f.email, 120), addr: str(f.addr, 200), fb: linkOk(f.fb), ig: linkOk(f.ig), tt: linkOk(f.tt), copy: str(f.copy, 300) }); }
     if (b.pages) { const cur = kget('pages', {}); for (const k of ['privacy', 'refund', 'terms', 'contact']) if (b.pages[k]) cur[k] = { title: str(b.pages[k].title, 80) || (cur[k] || {}).title || k, body: str(b.pages[k].body, 20000) }; kset('pages', cur); }
     logAct(who, 'Updated website content'); return send(res, 200, { ok: 1 }); }
+  if (parts[0] === 'landings') { if (!need('content')) return; const L = landings();
+    if (parts[1] === 'delete') { kset('landings', L.filter(x => x.slug !== b.slug)); logAct(who, 'Deleted landing page /' + b.slug); return send(res, 200, { ok: 1 }); }
+    const old = L.find(x => x.slug === b.orig); const x = lpClean(b, old || {}); if (!x.slug) return send(res, 400, { error: 'Please add a page address (URL).' });
+    if (LP_RESERVED.includes(x.slug)) return send(res, 400, { error: 'This address is used by the website. Please choose another.' });
+    if (L.some(y => y.slug === x.slug && y.slug !== b.orig)) return send(res, 400, { error: 'Another landing page already uses this address.' });
+    kset('landings', old ? L.map(y => y.slug === b.orig ? x : y) : [...L, x]); logAct(who, (old ? 'Edited' : 'Created') + ' landing page /' + x.slug); return send(res, 200, x); }
   if (parts[0] === 'migrate') { if (u.role !== 'admin') return send(res, 403, { error: 'Only the admin can do this.' });
     if (parts[1] === 'status') return send(res, 200, { job: imgJob || kget('imgjob_last', null), external: imgRefs().length, main: mainDomain() });
     if (parts[1] === 'images') { if (imgJob && imgJob.state === 'running') return send(res, 409, { error: 'Already running.' }); moveImages().catch(e => { imgJob = { ...(imgJob || {}), state: 'error', error: e.message }; }); logAct(who, 'Started moving images to this server'); return send(res, 200, { ok: 1 }); }
@@ -452,7 +479,9 @@ const escH = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<':
 function pageMeta(p, req) {
   let title = 'REENLO — Carry Your Confidence', desc = 'Premium bags and lifestyle accessories from REENLO. Cash on delivery all over Bangladesh, 15-day replacement guarantee.', img = '';
   const pu = p.match(/^\/product\/([a-z0-9-]+)\/?$/); const m = p.match(/^\/product\/.*?(\d+)\/?$/); const prod = (pu && all('products').find(x => x.active && x.url === pu[1])) || (m && get('products', m[1]));
-  if (prod && prod.active) { title = prod.name + ' | REENLO'; desc = '৳' + prod.price + ' · ' + String(prod.desc || desc).replace(/\s+/g, ' ').slice(0, 160); img = ((prod.vars.find(v => v.imgs && v.imgs.length) || {}).imgs || [])[0] || ''; }
+  const lpx = (p.match(/^\/([a-z0-9-]+)\/?$/) || [])[1]; const lp = lpx && !LP_RESERVED.includes(lpx) && landingBy(lpx);
+  if (lp) { title = lp.metaTitle || title; desc = lp.metaDesc || desc; img = (lp.gallery || [])[0] || ''; }
+  else if (prod && prod.active) { title = prod.name + ' | REENLO'; desc = '৳' + prod.price + ' · ' + String(prod.desc || desc).replace(/\s+/g, ' ').slice(0, 160); img = ((prod.vars.find(v => v.imgs && v.imgs.length) || {}).imgs || [])[0] || ''; }
   else { const c = p.match(/^\/category\/([\w-]+)/); const cat = c && (kget('cats', []) || []).find(x => x.id === c[1]); if (cat) title = cat.name + ' | REENLO'; }
   const u = originOf(req) + p;
   return `<title>${escH(title)}</title><meta name="description" content="${escH(desc)}"><meta property="og:type" content="${prod ? 'product' : 'website'}"><meta property="og:title" content="${escH(title)}"><meta property="og:description" content="${escH(desc)}"><meta property="og:url" content="${escH(u)}"><link rel="canonical" href="${escH(u)}">${img ? `<meta property="og:image" content="${escH(img)}">` : ''}`;
@@ -482,7 +511,7 @@ function oldLink(pathname) { // returns a new path for an old WooCommerce/WordPr
   return null; }
 const imgRefs = () => { const urls = new Set(); const add = v => { if (typeof v === 'string' && /^https?:\/\//i.test(v) && /\.(jpe?g|png|webp)(\?.*)?$/i.test(v)) urls.add(v); };
   for (const x of all('products')) { add(x.img); (x.gallery || []).forEach(add); (x.vars || []).forEach(v => (v.imgs || []).forEach(add)); (x.colors || []).forEach(c => add(c.img)); }
-  for (const h of kget('hero', []) || []) { add(h.img); add(h.imgM); } for (const c of kget('cats', []) || []) add(c.img); add((kget('footer', {}) || {}).logo); return [...urls]; };
+  for (const h of kget('hero', []) || []) { add(h.img); add(h.imgM); } for (const c of kget('cats', []) || []) add(c.img); add((kget('footer', {}) || {}).logo); for (const l of landings()) { (l.gallery || []).forEach(add); (l.banners || []).forEach(add); } return [...urls]; };
 let imgJob = null;
 async function moveImages() {
   const urls = imgRefs(); const map = kget('imgmap', {}) || {}; imgJob = { state: 'running', total: urls.length, done: 0, ok: 0, fail: [] };
@@ -499,6 +528,7 @@ async function moveImages() {
   for (const x of all('products')) { const before = JSON.stringify(x); x.img = sw(x.img); x.gallery = (x.gallery || []).map(sw); (x.vars || []).forEach(v => { v.imgs = (v.imgs || []).map(sw); }); (x.colors || []).forEach(c => { c.img = sw(c.img); }); if (JSON.stringify(x) !== before) put('products', x); }
   kset('hero', (kget('hero', []) || []).map(h => ({ ...h, img: sw(h.img), ...(h.imgM ? { imgM: sw(h.imgM) } : {}) }))); kset('cats', (kget('cats', []) || []).map(c => ({ ...c, img: sw(c.img) })));
   const f = kget('footer', {}) || {}; if (f.logo) kset('footer', { ...f, logo: sw(f.logo) });
+  kset('landings', landings().map(l => ({ ...l, gallery: (l.gallery || []).map(sw), banners: (l.banners || []).map(sw) })));
   imgJob.state = 'done'; imgJob.finished = bdNow(); kset('imgjob_last', imgJob); }
 http.createServer(async (req, res) => {
   for (const [k, v] of Object.entries(SEC)) res.setHeader(k, v);
@@ -516,7 +546,8 @@ http.createServer(async (req, res) => {
       return fs.readFile(path.join(dir, sm[2]), (err, buf) => { if (err) { res.writeHead(404); return res.end('Not found'); }
         res.writeHead(200, { 'content-type': { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[sm[3].toLowerCase()], 'cache-control': 'public, max-age=604800' }); res.end(buf); }); }
     const SHOP = /^\/(product\/[^/]+|category\/[\w-]+|shop|checkout|track-order|order-received|privacy-policy|refund-and-returns-policy|terms-and-conditions|contact)\/?$/;
-    const file = PAGES[url.pathname] || (SHOP.test(url.pathname) ? 'index.html' : null);
+    const lpm = url.pathname.match(/^\/([a-z0-9-]+)\/?$/); const isLp = lpm && !LP_RESERVED.includes(lpm[1]) && landingBy(lpm[1]);
+    const file = PAGES[url.pathname] || (SHOP.test(url.pathname) || isLp ? 'index.html' : null);
     if (!file) { res.writeHead(302, { location: '/' }); return res.end(); }
     fs.readFile(path.join(PUB, file), 'utf8', (err, html) => {
       if (err) { res.writeHead(500); return res.end('Error'); }

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>REENLO — Carry Your Confidence</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: premium, calm, confident bag brand — international not discount
    IDEA: a clean brand flagship store; red only where you act
@@ -225,6 +225,80 @@ details.acc[open] summary::after{content:'–'}
 .tcpn p{margin:0;font-size:13.5px;opacity:.9}
 @media(max-width:760px){.tgrid,.tgrow{grid-template-columns:1fr}.tsteps li{font-size:11px}.tsteps li span{width:30px;height:30px}.tsteps li:not(:last-child)::after{top:14px;left:calc(50% + 18px);right:calc(-50% + 18px)}}
 .btn svg{vertical-align:-3px}
+.lpm{background:#faf7f2;font-family:'Hind Siliguri',Nunito,system-ui,sans-serif}
+.lpw{max-width:1040px;margin:0 auto;padding-inline:clamp(14px,4vw,28px)}
+.lph{background:#fff;border-bottom:1px solid #eee;position:sticky;top:0;z-index:40}
+.lphr{display:flex;align-items:center;justify-content:space-between;height:62px}.lphr img{height:28px;display:block;cursor:pointer}
+.lpcall{display:flex;align-items:center;gap:8px;background:#A60002;color:#fff;text-decoration:none;font-weight:700;border-radius:999px;padding:8px 14px;font-size:14px}.lpcall svg{width:16px;height:16px}
+.lphero{padding:clamp(18px,4vw,44px) 0}
+.lpgrid{display:grid;grid-template-columns:1.05fr 1fr;gap:clamp(18px,4vw,44px);align-items:start}
+.lpmain{position:relative;border-radius:22px;overflow:hidden;background:#fff;aspect-ratio:1;box-shadow:0 10px 30px rgba(30,20,10,.08)}
+.lpmain img{width:100%;height:100%;object-fit:cover}
+.lpoff{position:absolute;top:14px;left:14px;background:#A60002;color:#fff;font-weight:800;padding:6px 12px;border-radius:999px;font-family:Nunito,sans-serif}
+.lpth{display:flex;gap:10px;margin-top:12px;overflow-x:auto;scrollbar-width:none}
+.lpth button{flex:none;width:70px;height:70px;border-radius:14px;overflow:hidden;border:2px solid transparent;padding:0;background:#fff;cursor:pointer}
+.lpth button.on{border-color:#A60002}.lpth img{width:100%;height:100%;object-fit:cover}
+.lpbadge{display:inline-block;background:#fbeaea;color:#A60002;font-weight:700;border-radius:999px;padding:5px 14px;font-size:14px}
+.lpinfo h1{font-size:clamp(26px,3.6vw,40px);line-height:1.3;margin:12px 0 8px;font-weight:700;color:#1a1a1a}
+.lpsub{color:#5f5a54;margin:0 0 14px;font-size:17px}
+.lpprice{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;background:#fff;border:1.5px dashed #e3c9c9;border-radius:16px;padding:12px 18px;margin:6px 0 16px}
+.lpprice s{color:#9a948c;font-size:20px}.lpprice b{color:#A60002;font-size:clamp(32px,4vw,42px);font-weight:700;line-height:1}.lpprice em{font-style:normal;background:#11713c;color:#fff;border-radius:8px;padding:3px 10px;font-size:13px;font-weight:600}
+.lpoffers{list-style:none;padding:0;margin:0 0 6px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lpoffers li{display:flex;gap:10px;align-items:center;background:#fff;border-radius:12px;padding:10px 12px;font-weight:600;font-size:15px;line-height:1.35;box-shadow:0 2px 10px rgba(30,20,10,.04)}
+.lpoffers i{flex:none;width:24px;height:24px;border-radius:50%;background:#11713c;color:#fff;display:grid;place-items:center;font-style:normal;font-size:13px}
+.lpctaw{display:flex;justify-content:center;margin:18px 0}
+.lpcta{display:inline-flex;align-items:center;justify-content:center;gap:10px;width:min(100%,460px);background:#A60002;color:#fff;border:0;border-radius:16px;padding:16px 22px;font:700 clamp(18px,2.2vw,21px)/1.2 'Hind Siliguri',sans-serif;cursor:pointer;box-shadow:0 10px 24px rgba(166,0,2,.3);animation:lppulse 2s infinite}
+.lpcta svg{width:22px;height:22px}
+@keyframes lppulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+@media(prefers-reduced-motion:reduce){.lpcta{animation:none}}
+.lpbanners .lpw{max-width:760px}.lpbanners img{display:block;width:100%;border-radius:18px;margin:0 auto;box-shadow:0 8px 24px rgba(30,20,10,.07)}
+.lpbanners .lpctaw{margin:16px 0 26px}
+.lpsec{padding:clamp(26px,5vw,54px) 0}
+.lpt{text-align:center;font-size:clamp(24px,3vw,32px);font-weight:700;margin:0 0 22px;position:relative}
+.lpt::after{content:"";display:block;width:64px;height:4px;border-radius:2px;background:#A60002;margin:10px auto 0}
+.lpfeat{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.lpfeat>div{background:#fff;border-radius:18px;padding:20px;box-shadow:0 4px 18px rgba(30,20,10,.05);border:1px solid #f0e9df}
+.lpfeat span{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#fbeaea;color:#A60002;font-weight:700;font-size:18px}
+.lpfeat h3{margin:12px 0 6px;font-size:19px;font-weight:700}.lpfeat p{margin:0;color:#5f5a54;line-height:1.6;font-size:15.5px}
+.lpdark{background:#1a1a1a;color:#fff}.lpdark .lpt{color:#fff}
+.lpwhy{list-style:none;padding:0;margin:0 auto;max-width:760px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lpwhy li{display:flex;gap:12px;align-items:center;background:#262626;border:1px solid #333;border-radius:14px;padding:14px 16px;font-size:16px;font-weight:500;line-height:1.4}
+.lpwhy i{flex:none;width:34px;height:34px;border-radius:10px;background:#A60002;display:grid;place-items:center}.lpwhy svg{width:18px;height:18px}
+.lpform{max-width:760px;margin:0 auto;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 14px 40px rgba(30,20,10,.1);border:1px solid #efe8dd}
+.lpfh{background:#A60002;color:#fff;text-align:center;padding:20px}.lpfh h2{margin:0;font-size:clamp(20px,2.6vw,26px);font-weight:700}.lpfh p{margin:4px 0 0;opacity:.9}
+.lpfb{padding:clamp(16px,3vw,28px);display:grid;gap:16px}
+.lpps{display:grid;gap:10px}
+.lpp{display:flex;align-items:center;gap:10px;border:2px solid #eee;border-radius:16px;padding:8px 10px;transition:.2s}
+.lpp.on{border-color:#A60002;background:#fffafa}.lpp.out{opacity:.55}
+.lppsel{flex:1;display:flex;align-items:center;gap:12px;background:none;border:0;padding:0;text-align:left;cursor:pointer;font:inherit;color:inherit;min-width:0}
+.lppi{flex:none;width:62px;height:62px;border-radius:12px;overflow:hidden;background:#f3eee6}.lppi img{width:100%;height:100%;object-fit:cover}
+.lppn{min-width:0;flex:1}.lppn b{display:block;font-size:15.5px;line-height:1.3}.lppn em{font-style:normal;color:#A60002;font-weight:700}.lppn s{color:#9a948c;font-weight:500}
+.lpck{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #ddd;display:grid;place-items:center;color:#fff;font-size:13px}.lpp.on .lpck{background:#A60002;border-color:#A60002}
+.lpqty{flex:none;display:flex;align-items:center;border:1.5px solid #e5e5e5;border-radius:12px;overflow:hidden}
+.lpqty button{width:34px;height:36px;border:0;background:#f6f3ee;font-size:18px;cursor:pointer}.lpqty b{width:30px;text-align:center}
+.lpfields{display:grid;gap:12px}.lpfields label{display:grid;gap:5px;font-weight:600;font-size:15px}
+.lpfields input,.lpfields textarea{border:1.5px solid #ddd;border-radius:12px;padding:12px 14px;font:500 16px 'Hind Siliguri',sans-serif;width:100%;background:#fff}
+.lpfields input:focus,.lpfields textarea:focus{outline:none;border-color:#A60002;box-shadow:0 0 0 3px #fbeaea}
+.lpzone{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lpzone button{border:1.5px solid #ddd;background:#fff;border-radius:12px;padding:10px;font:600 14px 'Hind Siliguri',sans-serif;cursor:pointer}.lpzone button.on{border-color:#A60002;color:#A60002;background:#fffafa}
+.lpsum{background:#faf7f2;border-radius:16px;padding:14px 16px}.lpsum>div{display:flex;justify-content:space-between;padding:6px 0;font-size:16px}
+.lptot{border-top:1.5px solid #e3dccf;margin-top:4px;padding-top:10px!important;font-size:19px!important}.lptot b{color:#A60002}
+.lpfree{font-style:normal;color:#11713c;font-weight:700}
+.lppay{display:flex;gap:8px;align-items:center;margin:8px 0 0;font-size:14px;color:#6b4a00;background:#fff4d6;border-radius:10px;padding:8px 10px}.lppay svg{width:18px;height:18px;flex:none}
+.lpagree{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.5;cursor:pointer}.lpagree input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:#A60002}.lpagree a{color:#A60002;font-weight:600;cursor:pointer;text-decoration:underline}
+.lperr{margin:0;color:#A60002;font-weight:600;min-height:0}.lperr:empty{display:none}
+.lpbtn{width:100%;background:#A60002;color:#fff;border:0;border-radius:16px;padding:17px;font:700 20px 'Hind Siliguri',sans-serif;cursor:pointer;box-shadow:0 10px 24px rgba(166,0,2,.28)}.lpbtn:disabled{opacity:.7}
+.lpnote{margin:0;text-align:center;color:#6f6a64;font-size:14px}
+.lppol{max-width:760px;margin:0 auto;background:#fff;border-radius:18px;padding:16px 20px;border:1px solid #efe8dd}.lppol summary{font-weight:700;font-size:18px;cursor:pointer}
+.lpsticky{position:fixed;left:0;right:0;bottom:0;z-index:50;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(250,247,242,.95) 30%);transition:transform .3s}
+.lpsticky.hide{transform:translateY(120%)}
+.lpsticky button{width:100%;max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:center;gap:10px;background:#A60002;color:#fff;border:0;border-radius:14px;padding:14px;font:700 18px 'Hind Siliguri',sans-serif;box-shadow:0 8px 24px rgba(166,0,2,.35);cursor:pointer}
+.lpsticky svg{width:20px;height:20px}.lpsticky b{background:rgba(255,255,255,.18);border-radius:8px;padding:2px 10px}
+@media(min-width:900px){.lpsticky{display:none}}
+.lphelp{text-align:center;padding:10px;font-family:'Hind Siliguri',sans-serif}.lphi{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#fbeaea;color:#A60002;font-weight:900;font-size:26px;margin:0 auto 8px}
+.lphelp h3{margin:0 0 6px}.lphelp p{color:#5f5a54;margin:0 0 14px}.lphb{display:grid;gap:8px}.lphb .btn{justify-content:center;display:flex;align-items:center;gap:8px;text-decoration:none}.lphb svg{width:18px;height:18px}
+@media(max-width:820px){.lpgrid{grid-template-columns:1fr}.lpfeat{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.lpfeat,.lpwhy{grid-template-columns:1fr}.lpoffers{grid-template-columns:1fr}.lpfeat>div{display:grid;grid-template-columns:38px 1fr;column-gap:12px;padding:16px}.lpfeat>div span{grid-row:span 2}.lpfeat h3{margin:4px 0 2px;font-size:17.5px}.lpp{padding:8px}.lppi{width:52px;height:52px}.lpck{display:none}.lppn b{font-size:14px}.lppn em{font-size:13.5px}.lpqty button{width:30px;height:34px}.lpqty b{width:24px}}
+
 .tgift{max-width:920px;margin:18px auto 0;position:relative;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;background:linear-gradient(120deg,#A60002 0%,#7a0001 100%);color:#fff;border-radius:22px;padding:clamp(20px,3vw,30px) clamp(20px,3.4vw,36px);overflow:hidden;box-shadow:0 14px 34px rgba(166,0,2,.22)}
 .tgift::before,.tgift::after{content:"";position:absolute;width:26px;height:26px;border-radius:50%;background:#fff;top:50%;transform:translateY(-50%)}
 .tgift::before{left:-13px}.tgift::after{right:-13px}
@@ -505,14 +579,15 @@ function closeModal(){$('#modal').classList.remove('on')}
 const slug=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 const purl=p=>'/product/'+(p.url||slug(p.name)+'-'+p.id);
 const PAGE_PATH={privacy:'privacy-policy',refund:'refund-and-returns-policy',terms:'terms-and-conditions',contact:'contact'};
-function pathOf(){switch(S.view){case 'product':{const p=P(S.pid);return p?purl(p):'/'}case 'list':return S.cat?'/category/'+S.cat:'/shop';case 'checkout':return '/checkout';case 'track':return '/track-order';case 'page':return '/'+(PAGE_PATH[S.page]||'contact');case 'thanks':return '/order-received';default:return '/'}}
+function pathOf(){switch(S.view){case 'product':{const p=P(S.pid);return p?purl(p):'/'}case 'list':return S.cat?'/category/'+S.cat:'/shop';case 'checkout':return '/checkout';case 'track':return '/track-order';case 'page':return '/'+(PAGE_PATH[S.page]||'contact');case 'thanks':return '/order-received';case 'landing':return '/'+S.lp;default:return '/'}}
 function fromPath(path){path=decodeURIComponent(path).replace(/\/+$/,'')||'/';let m;
 if((m=path.match(/^\/product\/([a-z0-9-]+)$/))){const q=D.products.find(x=>x.url&&x.url===m[1]);if(q)return {view:'product',pid:q.id,img:0,color:null,qty:1}}
 if((m=path.match(/^\/product\/.*?(\d+)$/))&&P(+m[1]))return {view:'product',pid:+m[1],img:0,color:null,qty:1};
 if((m=path.match(/^\/category\/([\w-]+)$/))&&C(m[1]))return {view:'list',cat:m[1],f:null};
+if((m=path.match(/^\/([a-z0-9-]+)$/))&&LPg(m[1]))return {view:'landing',lp:m[1]};
 if(path=='/shop')return {view:'list',cat:null,f:null};if(path=='/checkout')return {view:'checkout'};if(path=='/track-order')return {view:'track',tr:null};
 const pg=Object.keys(PAGE_PATH).find(k=>'/'+PAGE_PATH[k]==path);if(pg)return {view:'page',page:pg};return {view:'home'}}
-function setTitle(){const p=S.view=='product'&&P(S.pid);document.title=p?p.name+' | REENLO':S.view=='list'?(S.cat?(C(S.cat)?.name||'Shop'):'All Products')+' | REENLO':S.view=='checkout'?'Checkout | REENLO':S.view=='track'?'Track Order | REENLO':S.view=='page'?(pageOf(S.page).title||'REENLO')+' | REENLO':'REENLO — Carry Your Confidence'}
+function setTitle(){if(S.view=='landing'&&LPg(S.lp)){document.title=LPg(S.lp).metaTitle||'REENLO';return}const p=S.view=='product'&&P(S.pid);document.title=p?p.name+' | REENLO':S.view=='list'?(S.cat?(C(S.cat)?.name||'Shop'):'All Products')+' | REENLO':S.view=='checkout'?'Checkout | REENLO':S.view=='track'?'Track Order | REENLO':S.view=='page'?(pageOf(S.page).title||'REENLO')+' | REENLO':'REENLO — Carry Your Confidence'}
 function go(v,o,noPush){Object.assign(S,{view:v},o||{});closeAll();render();if(!noPush){const u=pathOf();if(u!==location.pathname)history.pushState(null,'',u)}setTitle();window.scrollTo(0,0)}
 window.addEventListener('popstate',()=>{const st=fromPath(location.pathname);if(st.view=='checkout'&&!lines().length)st.view='home';go(st.view,st,true)});
 /* ---------- storefront pieces ---------- */
@@ -683,8 +758,58 @@ refund:['Refund and Returns Policy','Every REENLO product comes with a 15-day re
 terms:['Terms & Conditions','By placing an order on reenlobd.com you agree to provide accurate delivery information. Prices and availability may change without notice. Delivery charges for Inside Dhaka and Outside Dhaka are shown at checkout. REENLO reserves the right to cancel orders that appear fraudulent.'],
 contact:['Contact Us','Phone: 09643221188 · Email: reenlobd@gmail.com · Address: 41/37C Chanmia Housing, Mohammadpur, Dhaka. We also reply on Facebook (/reenlobd) and Instagram.']};
 function vPage(){const p=pageOf(PAGES[S.page]?S.page:'privacy');return `<div class="wrap sec pagebody" style="max-width:760px"><h1 style="font-weight:900;margin-top:0">${esc(p.title)}</h1>${md(p.body)}</div>`}
+/* ---------- landing pages ---------- */
+const LPg=sl=>(D&&D.settings.landings||[]).find(x=>x.slug==sl);
+const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+const tkb=n=>'৳'+bn(Number(n||0).toLocaleString('en-IN'));
+const lines2=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
+function lpProds(L){return (L.pids||[]).map(id=>P(id)).filter(Boolean)}
+function lpQ(L){if(!S.lpq||S.lpqFor!=L.slug){S.lpqFor=L.slug;S.lpq={};const ps=lpProds(L);const d=ps.find(p=>p.id==L.defPid)||ps[0];if(d)S.lpq[d.id]=1}return S.lpq}
+function lpLines(L){const q=lpQ(L);return lpProds(L).filter(p=>q[p.id]>0).map(p=>({pid:p.id,v:p.vars[0].n,qty:q[p.id]}))}
+function lpTotals(L){const Ls=lpLines(L);const sub=Ls.reduce((a,c)=>a+unit(c)*c.qty,0);const sh=D.settings.ship;const free=Ls.some(c=>P(c.pid)?.freeShip)||(sh.free&&sub>=sh.free);const ship=free?0:(S.lpZone=='in'?+sh.in:+sh.out);return {sub,ship,free,total:sub+ship}}
+function lpHead(){const F=D.settings.footer||{};const L=LPg(S.lp);const tel=String(L.helpPhone||F.phone||'').replace(/[^\d+]/g,'');return `<header class="lph"><div class="lpw lphr"><a data-a="home" aria-label="REENLO home"><img src="${LR}" alt="REENLO" height="30"></a>${tel?`<a class="lpcall" href="tel:${esc(tel)}">${I.phone}<span>${esc(L.helpPhone||F.phone)}</span></a>`:''}</div></header>`}
+function lpCta(t){return `<div class="lpctaw"><button class="lpcta" data-a="lpgo">${I.cart}<span>${esc(t)}</span></button></div>`}
+function vLanding(){const L=LPg(S.lp);const ps=lpProds(L);const price=ps.length?Math.min(...ps.map(p=>p.price)):0;const g=L.gallery||[];const gi=Math.min(S.lpImg||0,Math.max(0,g.length-1));const q=lpQ(L);const t=lpTotals(L);const dr=S.lpd||{};
+const off=L.oldPrice>price&&price?Math.round((1-price/L.oldPrice)*100):0;const feats=lines2(L.features).map(x=>{const [a,...b]=x.split('|');return [a.trim(),b.join('|').trim()]});
+const T=thxT();const pol=pageOf('refund');
+return `<section class="lphero"><div class="lpw lpgrid"><div class="lpgal">${g.length?`<div class="lpmain"><img src="${esc(g[gi])}" alt="${esc(L.headline)}" fetchpriority="high">${off?`<span class="lpoff">-${bn(off)}%</span>`:''}</div>${g.length>1?`<div class="lpth">${g.map((u,i)=>`<button data-a="lpimg" data-i="${i}" class="${i==gi?'on':''}" aria-label="Image ${i+1}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div>`:''}`:''}</div>
+<div class="lpinfo">${L.badge?`<span class="lpbadge">${esc(L.badge)}</span>`:''}<h1>${esc(L.headline)}</h1>${L.sub?`<p class="lpsub">${esc(L.sub)}</p>`:''}
+${price?`<div class="lpprice">${L.oldPrice>price?`<s>${tkb(L.oldPrice)}</s>`:''}<b>${tkb(price)}</b>${L.priceLabel?`<em>${esc(L.priceLabel)}</em>`:''}</div>`:''}
+<ul class="lpoffers">${lines2(L.offers).map(x=>`<li><i>✓</i>${esc(x)}</li>`).join('')}</ul>${lpCta(L.cta)}</div></div></section>
+${(L.banners||[]).length?`<section class="lpbanners"><div class="lpw">${L.banners.map((u,i)=>`<img src="${esc(u)}" alt="" loading="lazy">${L.ctaEvery&&((i+1)%L.ctaEvery==0)?lpCta(L.cta):''}`).join('')}</div></section>`:''}
+${feats.length?`<section class="lpsec"><div class="lpw"><h2 class="lpt">${esc(L.featTitle)}</h2><div class="lpfeat">${feats.map((f,i)=>`<div><span>${bn(i+1)}</span><h3>${esc(f[0])}</h3>${f[1]?`<p>${esc(f[1])}</p>`:''}</div>`).join('')}</div>${lpCta(L.cta)}</div></section>`:''}
+${lines2(L.why).length?`<section class="lpsec lpdark"><div class="lpw"><h2 class="lpt">${esc(L.whyTitle)}</h2><ul class="lpwhy">${lines2(L.why).map(x=>`<li><i>${I.shield}</i>${esc(x)}</li>`).join('')}</ul>${lpCta(L.cta2||L.cta)}</div></section>`:''}
+<section class="lpsec" id="ordernow"><div class="lpw"><form class="lpform" id="lpf" novalidate><div class="lpfh"><h2>${esc(L.formTitle)}</h2>${L.formSub?`<p>${esc(L.formSub)}</p>`:''}</div>
+<div class="lpfb"><div class="lpps">${ps.map(p=>{const v=p.vars[0];const n=q[p.id]||0;const out=avail(v)<=0;const im=imgOf(p,v);return `<div class="lpp ${n?'on':''} ${out?'out':''}"><button type="button" class="lppsel" data-a="lpsel" data-id="${p.id}" ${out?'disabled':''}><span class="lppi">${im?`<img src="${esc(im)}" alt="" loading="lazy">`:''}</span><span class="lppn"><b>${esc(p.name)}</b><em>${tkb(p.price)}${p.cmp>p.price?` <s>${tkb(p.cmp)}</s>`:''}${out?' · Out of stock':''}</em></span><span class="lpck">${n?'✓':''}</span></button>
+<div class="lpqty"><button type="button" data-a="lpq" data-id="${p.id}" data-d="-1" aria-label="Less">−</button><b>${bn(n)}</b><button type="button" data-a="lpq" data-id="${p.id}" data-d="1" aria-label="More" ${out?'disabled':''}>+</button></div></div>`}).join('')}</div>
+<div class="lpfields"><label>${esc(L.nameLabel)} *<input id="lpn" autocomplete="name" value="${esc(dr.name||'')}" placeholder="যেমন: রহিম উদ্দিন"></label>
+<label>${esc(L.phoneLabel)} *<input id="lpp" inputmode="numeric" maxlength="11" autocomplete="tel" value="${esc(dr.phone||'')}" placeholder="01XXXXXXXXX"></label>
+<label>${esc(L.addrLabel)} *<textarea id="lpa" rows="2" autocomplete="street-address" placeholder="বাসা/রোড, এলাকা, থানা, জেলা">${esc(dr.addr||'')}</textarea></label>
+${t.free?'':`<div class="lpzone"><button type="button" data-a="lpzone" data-z="in" class="${S.lpZone=='in'?'on':''}">ঢাকার ভেতরে · ${tkb(D.settings.ship.in)}</button><button type="button" data-a="lpzone" data-z="out" class="${S.lpZone!='in'?'on':''}">ঢাকার বাইরে · ${tkb(D.settings.ship.out)}</button></div>`}</div>
+<div class="lpsum"><div><span>সাবটোটাল</span><b>${tkb(t.sub)}</b></div><div><span>ডেলিভারি চার্জ</span><b>${t.ship?tkb(t.ship):'<em class="lpfree">সম্পূর্ণ ফ্রি</em>'}</b></div><div class="lptot"><span>সর্বমোট</span><b>${tkb(t.total)}</b></div><p class="lppay">${I.cod} ${esc(L.payNote)}</p></div>
+<label class="lpagree"><input type="checkbox" id="lpag" ${dr.ag?'checked':''}> <span>${esc(L.agree)} — <a data-a="lppol">পলিসি দেখুন</a></span></label>
+<p class="lperr" id="lperr"></p><button class="lpbtn" ${S.busy?'disabled':''}>${S.busy?'অর্ডার হচ্ছে…':`${esc(L.btn)} · ${tkb(t.total)}`}</button><p class="lpnote">${esc(L.confirmNote)}</p></div></form></div></section>
+${L.showPolicy&&pol.body?`<section class="lpsec"><div class="lpw"><details class="lppol"><summary>${esc(L.policyTitle)}</summary><div class="rich">${md(pol.body)}</div></details></div></section>`:''}
+<div class="lpsticky" id="lpsticky"><button data-a="lpgo">${I.cart}<span>${esc(L.cta)}</span>${price?`<b>${tkb(price)}</b>`:''}</button></div>`}
+function lpAfter(){const st=$('#lpsticky'),f=$('#ordernow');if(!st||!f)return;if(window._lpio)window._lpio.disconnect();window._lpio=new IntersectionObserver(es=>es.forEach(e=>st.classList.toggle('hide',e.isIntersecting)),{threshold:.05});window._lpio.observe(f);}
+function lpCap(){S.lpd={name:$('#lpn')?.value||'',phone:($('#lpp')?.value||'').trim(),addr:$('#lpa')?.value||'',ag:$('#lpag')?.checked};return S.lpd}
+let lpIncT;function lpIncomplete(){clearTimeout(lpIncT);const d=lpCap(),L=LPg(S.lp);if(!/^01[3-9]\d{8}$/.test(d.phone))return;lpIncT=setTimeout(()=>api('/api/incomplete',{body:{phone:d.phone,name:d.name,addr:d.addr,items:lpLines(L)}}).catch(()=>{}),1500)}
+function lpHelp(msg){const L=LPg(S.lp)||{},T=thxT(),F=D.settings.footer||{};const tel=String(L.helpPhone||F.phone||'').replace(/[^\d+]/g,'');
+modal(`<div class="lphelp"><span class="lphi">!</span><h3>${esc(L.helpTitle||'Need help?')}</h3><p>${esc(msg)}</p><div class="lphb">${tel?`<a class="btn p" href="tel:${esc(tel)}">${I.phone} কল করুন</a>`:''}${T.wa?`<a class="btn wa" href="https://wa.me/${esc(T.wa)}" target="_blank" rel="noopener">${I.wa} WhatsApp</a>`:''}${F.fb?`<a class="btn" href="${esc(F.fb)}" target="_blank" rel="noopener">${I.fb} মেসেজ দিন</a>`:''}</div><button class="btn s" data-a="mclose" style="margin-top:10px">বন্ধ করুন</button></div>`)}
+async function lpOrder(){const L=LPg(S.lp);const d=lpCap();const er=$('#lperr');const Ls=lpLines(L);
+if(!Ls.length)return er.textContent='অন্তত একটি পণ্য বেছে নিন।';
+if(!d.name.trim())return er.textContent='আপনার নাম লিখুন।';
+if(!/^01[3-9]\d{8}$/.test(d.phone))return er.textContent='সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন (01XXXXXXXXX)।';
+if(d.addr.trim().length<6)return er.textContent='সম্পূর্ণ ঠিকানা লিখুন।';
+if(!d.ag)return er.textContent='অর্ডার করতে পলিসিতে সম্মতি দিন (টিক চিহ্ন)।';
+const t=lpTotals(L);S.busy=true;render();let utm='';try{utm=sessionStorage.getItem('reenlo_utm')||''}catch(e){}
+try{const r=await api('/api/orders',{body:{name:d.name,phone:d.phone,addr:d.addr,note:'Landing page: /'+L.slug,zone:S.lpZone=='in'?'in':'out',pay:'cod',coupon:'',utm:utm||('landing:'+L.slug),items:Ls}});
+const info={id:r.id,date:new Date().toISOString(),total:r.total,zone:S.lpZone=='in'?'in':'out',name:d.name,phone:d.phone,addr:d.addr,pay:'cod',warn:r.warn,sub:t.sub,ship:t.ship,disc:0,coupon:'',items:Ls.map(c=>{const p=P(c.pid),v=lineVar(c);return {pid:c.pid,name:p.name,v:c.v,img:imgOf(p,v),qty:c.qty,price:unit(c)}})};
+try{sessionStorage.setItem('reenlo_last',JSON.stringify(info))}catch(e){}S.busy=false;S.lpd=null;S.lpq=null;go('thanks',{order:info});scrollTo(0,0)}
+catch(x){S.busy=false;render();setTimeout(()=>{const e=$('#lperr');if(e)e.textContent=x.message;lpHelp(x.message)},30)}}
 /* ---------- render ---------- */
-function render(){const body={home:vHome,list:vList,product:vProduct,checkout:vCheckout,thanks:vThanks,track:vTrack,page:vPage}[S.view]||vHome;
+function render(){const body={home:vHome,list:vList,product:vProduct,checkout:vCheckout,thanks:vThanks,track:vTrack,page:vPage,landing:vLanding}[S.view]||vHome;
+if(S.view=='landing'&&LPg(S.lp)){$('#app').innerHTML=lpHead()+`<main class="lpm">${vLanding()}</main>`+footer();renderCart();lpAfter();return}
 $('#app').innerHTML=annBar()+header()+`<main>${body()}</main>`+footer();renderCart();if(S.view=='home'){heroAuto();railsAuto();catsAuto()}}
 function renderCart(){const b=$('#cbody'),f=$('#cfoot');if(!b)return;cart=cart.filter(c=>P(c.pid));
 if(!cart.length){b.innerHTML=`<div style="text-align:center;padding:40px 0"><div style="width:64px;margin:0 auto;color:#bbb">${I.cart}</div><p style="font-weight:800">Your cart is empty</p><button class="btn p" data-a="all">Start Shopping</button></div>`;f.innerHTML='';return}
@@ -720,6 +845,12 @@ case 'receipt':openReceipt();break;case 'rcclose':$('#rcm')?.classList.remove('o
 case 'rcprint':document.body.classList.add('rcprint');setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('rcprint'),500)},50);break;
 case 'share':{const o=S.order||{};const it=(o.items||[])[0];const p=it&&P(it.pid);const u=location.origin+(p?purl(p):'/');const d={title:'REENLO',text:thxT().shareMsg||'REENLO',url:u};if(navigator.share)navigator.share(d).catch(()=>{});else (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Link copied'),()=>toast(u));break}
 case 'trackme':{const ph=el.dataset.ph||'';if(!ph){go('track',{tr:null});break}api('/api/track?'+new URLSearchParams({phone:ph})).then(r=>go('track',{tr:{...r,phone:ph}}),()=>go('track',{tr:{phone:ph}}));break}
+case 'lppol':{e.preventDefault();const pg=pageOf('refund');modal(`<div class="rich" style="max-height:70vh;overflow:auto"><h2 style="margin-top:0">${esc(pg.title)}</h2>${md(pg.body)}</div><button class="btn p" data-a="mclose" style="margin-top:12px;width:100%">ঠিক আছে</button>`);break}
+case 'lpgo':$('#ordernow')?.scrollIntoView({behavior:'smooth',block:'start'});break;
+case 'lpimg':S.lpImg=+el.dataset.i;{const L=LPg(S.lp);const m=document.querySelector('.lpmain img');if(m&&L)m.src=L.gallery[S.lpImg];document.querySelectorAll('.lpth button').forEach((b,i)=>b.classList.toggle('on',i==S.lpImg))}break;
+case 'lpsel':{lpCap();const L=LPg(S.lp),q=lpQ(L);q[+id]=q[+id]?0:1;render();break}
+case 'lpq':{lpCap();const L=LPg(S.lp),q=lpQ(L);q[+id]=Math.max(0,Math.min(20,(q[+id]||0)+(+el.dataset.d)));render();break}
+case 'lpzone':lpCap();S.lpZone=el.dataset.z;render();break;
 case 'close':closeAll();break;case 'home':go('home');break;
 case 'cat':go('list',{cat:id||null,f:null});break;case 'all':go('list',{cat:null,f:null});break;
 case 'prod':if(e.target.closest('.qa'))return;go('product',{pid:+id,img:0,color:null,size:null,qty:1});break;
@@ -749,10 +880,11 @@ async function applyCoupon(code){if(!code){S.coupon=null;S.disc=0;render();retur
 $('#modal').addEventListener('click',e=>{if(e.target.id=='modal')closeModal()});
 ['contextmenu','dragstart'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('.prot'))e.preventDefault()}));
 document.addEventListener('keydown',e=>{if(e.key=='Escape'){closeAll();closeModal()}});
-document.addEventListener('input',e=>{const t=e.target;if(t.id=='sin')doSearch(t.value);if(['cn','cp','ca','cnote'].includes(t.id))capture()});
+document.addEventListener('input',e=>{const t=e.target;if(t.id=='sin')doSearch(t.value);if(['cn','cp','ca','cnote'].includes(t.id))capture();if(['lpn','lpp','lpa'].includes(t.id))lpIncomplete()});
 
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;const v=id=>(f.querySelector('#'+id)?.value||'').trim();
 if(f.id=='cof'){capture();if(!S.busy)placeOrder();return}
+if(f.id=='lpf'){if(!S.busy)lpOrder();return}
 if(f.id=='trf'){const phone=v('tph');try{const r=await api('/api/track?'+new URLSearchParams({phone}));S.tr={...r,phone}}catch(x){S.tr={phone,err:x.message}}render();return}
 if(f.id=='rvf'){const btn=f.querySelector('button.p');btn.disabled=true;btn.textContent='Sending…';try{await api('/api/reviews',{body:{pid:S.pid,name:v('rn'),phone:v('rph'),rating:+v('rr'),text:v('rt'),photos:revPhotos}});revPhotos=[];closeModal();toast('Thanks! Your review will appear after approval.')}catch(x){$('#rerr').textContent=x.message;btn.disabled=false;btn.textContent='Submit'}return}
 });
