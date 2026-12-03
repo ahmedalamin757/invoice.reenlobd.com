@@ -30,6 +30,11 @@ const kget = (k, d) => { const r = db.prepare('SELECT v FROM kv WHERE k=?').get(
 const kset = (k, v) => db.prepare('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v));
 const str = (v, n = 300) => String(v ?? '').trim().slice(0, n);
 const num = v => (Number.isFinite(+v) ? +v : 0);
+const ALLOWED = new Set(['p', 'br', 'b', 'strong', 'i', 'em', 'u', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'blockquote', 'hr']);
+const cleanHtml = h => String(h || '').slice(0, 20000).replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style|iframe|object|embed|svg|math)[\s\S]*?<\/\1\s*>/gi, '')
+  .replace(/<\/?([a-zA-Z0-9]+)\b[^>]*>/g, (m, t) => { t = t.toLowerCase(); if (t === 'div') t = 'p'; if (!ALLOWED.has(t)) return ''; return m[1] === '/' ? `</${t}>` : (t === 'br' || t === 'hr' ? `<${t}>` : `<${t}>`); })
+  .replace(/<(?![\/a-z])/gi, '&lt;');
+const htmlText = h => String(h || '').replace(/<br>|<\/(p|li|h\d)>/g, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\n{3,}/g, '\n\n').trim();
 const phoneOk = p => /^01[3-9]\d{8}$/.test(p);
 function logAct(who, what) { const id = nextId('activity'); put('activity', { id, at: bdNow(), who, what }); if (id % 50 === 0) db.prepare("DELETE FROM docs WHERE col='activity' AND id<?").run(id - 2000); }
 
@@ -124,14 +129,14 @@ function limited(ip, max = 10) { const now = Date.now(), t = (tries.get(ip) || [
 
 /* ---------- order math ---------- */
 const settingsPublic = () => ({ footer: kget('footer', {}), pages: kget('pages', {}), ann: kget('ann'), ship: kget('ship'), trust: kget('trust'), hero: kget('hero'), cats: kget('cats'), pay: { cod: kget('pay').cod, ssl: kget('pay').ssl && !!kget('ssl').store_id } });
-const productPublic = p => { const { cost, ...rest } = p; return rest; };
+const productPublic = p => { const { cost, ...rest } = p; rest.vars = (p.vars || []).map(({ cost, ...v }) => v); return rest; };
 const orderTotal = o => o.items.reduce((a, c) => a + c.price * c.qty, 0) + o.ship - (o.disc || 0);
 function priceItems(items) {
   const out = [];
   for (const it of (Array.isArray(items) ? items : []).slice(0, 20)) {
     const p = get('products', it.pid); if (!p || !p.active) throw new Error('A product in your cart is no longer available.');
     const v = p.vars.find(x => x.n === it.v) || p.vars[0]; const qty = Math.max(1, Math.min(20, Math.floor(num(it.qty))));
-    out.push({ pid: p.id, name: p.name, v: v.n, hex: v.hex, img: (v.imgs || [])[0] || '', qty, price: p.price, cost: p.cost, free: p.freeShip ? 1 : 0 });
+    out.push({ pid: p.id, name: p.name, v: v.n, hex: v.hex, img: (v.imgs || [])[0] || '', qty, price: v.price != null ? v.price : p.price, cost: v.cost != null ? v.cost : p.cost, free: p.freeShip ? 1 : 0 });
   }
   if (!out.length) throw new Error('Your cart is empty.');
   return out;
@@ -315,7 +320,8 @@ async function api(req, res, url) {
       put('stocklog', { id: nextId('stocklog'), at: bdNow(), pid: x.id, name: x.name, v: v.n, qty: qn, why: str(b.why, 100) || 'Stock adjustment', who }); logAct(who, `Stock ${qn > 0 ? '+' : ''}${qn}: ${x.name} (${v.n})`); return send(res, 200, x); }
     const id = +parts[1] || nextId('products'); const old = get('products', id) || {};
     const imgOk = v => /^(\/uploads\/|\/banners\/|https:\/\/)[^\s"'<>]+$/.test(str(v, 400)) ? str(v, 400) : '';
-    const name = str(b.name, 160) || 'New product', cat = str(b.cat, 40) || 'backpack';
+    const allCats = kget('cats', []).map(c => c.id); const cats = [...new Set((Array.isArray(b.cats) ? b.cats : [b.cat]).map(c => str(c, 40)).filter(c => allCats.includes(c)))].slice(0, 10);
+    const name = str(b.name, 160) || 'New product', cat = cats[0] || str(b.cat, 40) || 'backpack';
     const regular = Math.max(0, num(b.regular)), saleIn = Math.max(0, num(b.sale));
     const price = saleIn > 0 && (!regular || saleIn < regular) ? saleIn : regular, cmp = regular > price ? regular : 0;
     const img = imgOk(b.img), gallery = (Array.isArray(b.gallery) ? b.gallery : []).map(imgOk).filter(Boolean).slice(0, 12);
@@ -324,18 +330,23 @@ async function api(req, res, url) {
     const colors = (Array.isArray(b.colors) ? b.colors : []).map(c => ({ n: str(c.n, 30), img: imgOk(c.img), hex: /^#[0-9a-f]{6}$/i.test(c.hex) ? c.hex : '#333333' })).filter(c => c.n).slice(0, 20);
     const sizes = [...new Set((Array.isArray(b.sizes) ? b.sizes : []).map(z => str(z, 20)).filter(Boolean))].slice(0, 12);
     const combos = b.combos && typeof b.combos === 'object' ? b.combos : {};
+    const vprice = cb => { const r = num(cb && cb.regular) > 0 ? num(cb.regular) : regular; const sRaw = cb && cb.sale !== '' && cb.sale != null ? num(cb.sale) : (cb && num(cb.regular) > 0 ? 0 : saleIn); const sp = sRaw > 0 && sRaw < r ? sRaw : r; return { price: sp, cmp: r > sp ? r : 0, regular: r, sale: sRaw > 0 && sRaw < r ? sRaw : 0, cost: cb && cb.cost !== '' && cb.cost != null && num(cb.cost) >= 0 && String(cb.cost).trim() !== '' ? num(cb.cost) : Math.max(0, num(b.cost)) }; };
     const stockFor = c => manage ? Math.max(0, Math.round(num(c && c.stock))) : (status === 'outofstock' ? 0 : null);
     const back = (manage && backorder) || (!manage && status === 'onbackorder') ? 1 : 0;
     const vars = [];
-    if (!colors.length && !sizes.length) vars.push({ n: 'Standard', hex: '#333333', stock: manage ? Math.max(0, Math.round(num(b.stock))) : stockFor(), back, imgs: [img, ...gallery].filter(Boolean), sku });
+    if (!colors.length && !sizes.length) vars.push({ n: 'Standard', hex: '#333333', stock: manage ? Math.max(0, Math.round(num(b.stock))) : stockFor(), back, imgs: [img, ...gallery].filter(Boolean), sku, ...vprice(null) });
     else for (const c of (colors.length ? colors : [null])) for (const z of (sizes.length ? sizes : [null])) {
-      const key = (c ? c.n : '') + '|' + (z || ''); const cb = combos[key] || {};
-      vars.push({ n: [c && c.n, z].filter(Boolean).join(' / '), color: c ? c.n : '', size: z || '', hex: c ? c.hex : '#333333', stock: stockFor(cb), back, imgs: [...new Set([c && c.img, img, ...gallery].filter(Boolean))], sku: str(cb.sku, 60) || [sku, c && c.n, z].filter(Boolean).join('-').toUpperCase().replace(/\s+/g, '') });
+      const key = (c ? c.n : '') + '|' + (z || ''); const cb = combos[key] || {}; if (cb.on === 0 || cb.on === false) continue;
+      vars.push({ n: [c && c.n, z].filter(Boolean).join(' / '), color: c ? c.n : '', size: z || '', hex: c ? c.hex : '#333333', stock: stockFor(cb), back, imgs: [...new Set([c && c.img, img, ...gallery].filter(Boolean))], sku: str(cb.sku, 60) || [sku, c && c.n, z].filter(Boolean).join('-').toUpperCase().replace(/\s+/g, ''), ...vprice(cb) });
     }
+    if (!vars.length) return send(res, 400, { error: 'Turn on at least one variation.' });
+    const cheapest = vars.reduce((m, v) => (v.price < m.price ? v : m), vars[0]);
+    const descHtml = cleanHtml(b.descHtml);
     const spec = typeof b.spec === 'object' && b.spec ? Object.fromEntries(Object.entries(b.spec).slice(0, 20).map(([k, v]) => [str(k, 40), str(v, 120)])) : (old.spec || {});
-    const x = { ...old, id, name, cat, t: { backpack: 'backpack', travel: 'travel', cross: 'cross', gym: 'gym' }[cat] || old.t || 'backpack', desc: str(b.desc, 8000), pub: b.pub ? 1 : 0, active: 1, sample: 0,
-      regular, sale: saleIn && saleIn < regular ? saleIn : 0, price, cmp, cost: Math.max(0, num(b.cost)), feat: b.feat ? 1 : 0, freeShip: b.freeShip ? 1 : 0, protect: b.protect ? 1 : 0,
-      img, gallery, sku, manage, status, backorder, colors, sizes, vars, spec };
+    const top = kget('cats', []).find(c => c.id === cat) || {}; const tcat = top.parent || cat;
+    const x = { ...old, id, name, cat, cats: cats.length ? cats : [cat], t: { backpack: 'backpack', travel: 'travel', cross: 'cross', gym: 'gym' }[tcat] || old.t || 'backpack', desc: descHtml ? htmlText(descHtml) : str(b.desc, 8000), descHtml, pub: b.pub ? 1 : 0, active: 1, sample: 0,
+      regular, sale: saleIn && saleIn < regular ? saleIn : 0, price: cheapest.price, cmp: cheapest.cmp, cost: cheapest.cost, costBase: Math.max(0, num(b.cost)), feat: b.feat ? 1 : 0, freeShip: b.freeShip ? 1 : 0, protect: b.protect ? 1 : 0,
+      img, gallery, sku, manage, status, backorder, colors, sizes, combos: Object.fromEntries(Object.entries(combos).slice(0, 300).map(([k, c]) => [str(k, 70), { on: c.on === 0 || c.on === false ? 0 : 1 }])), vars, spec };
     put('products', x); logAct(who, (old.id ? 'Edited' : 'Added') + ' product ' + x.name); return send(res, 200, x); }
   if (parts[0] === 'reviews') { if (!need('catalog')) return; if (parts[2] === 'delete') { del('reviews', parts[1]); return send(res, 200, { ok: 1 }); } const r = get('reviews', parts[1]); if (!r) return send(res, 404, { error: 'Not found' }); r.ok = b.ok ? 1 : 0; put('reviews', r); return send(res, 200, r); }
   if (parts[0] === 'coupons') { if (!need('marketing')) return; const ex = all('coupons').find(c => c.code === str(b.code, 30).toUpperCase());
@@ -356,7 +367,7 @@ async function api(req, res, url) {
     if (b.hero) kset('hero', b.hero.slice(0, 8).map(h => ({ img: /^(\/uploads\/|\/banners\/|https:\/\/)[^\s"'<>]+$/.test(str(h.img, 300)) ? str(h.img, 300) : '', h: str(h.h, 80), p: str(h.p, 200), b: str(h.b, 30), tag: str(h.tag, 60), bg: str(h.bg, 9) || '#A60002', t: str(h.t, 10) || 'backpack', c: str(h.c, 9) || '#111111', cat: str(h.cat, 30), pid: Math.max(0, Math.round(num(h.pid))) })));
     const imgOk = v => /^(\/uploads\/|\/banners\/|https:\/\/)[^\s"'<>]+$/.test(str(v, 300)) ? str(v, 300) : '';
     const linkOk = v => /^https:\/\/[^\s"'<>]+$/.test(str(v, 300)) ? str(v, 300) : '';
-    if (b.cats) kset('cats', b.cats.slice(0, 20).map(c => ({ id: str(c.id, 30).toLowerCase().replace(/[^a-z0-9-]/g, '-'), name: str(c.name, 40), hero: c.hero ? 1 : 0, c: str(c.c, 9) || '#333333', img: imgOk(c.img) })));
+    if (b.cats) { const list = b.cats.slice(0, 60).map(c => ({ id: str(c.id, 30).toLowerCase().replace(/[^a-z0-9-]/g, '-'), name: str(c.name, 40), parent: str(c.parent, 30), hero: c.hero ? 1 : 0, c: str(c.c, 9) || '#333333', img: imgOk(c.img) })).filter(c => c.id && c.name); const ids = new Set(list.map(c => c.id)); list.forEach(c => { if (!ids.has(c.parent) || c.parent === c.id || (list.find(x => x.id === c.parent) || {}).parent) c.parent = ''; }); kset('cats', list); }
     if (b.footer) { const f = b.footer; kset('footer', { logo: imgOk(f.logo), tagline: str(f.tagline, 80), about: str(f.about, 400), phone: str(f.phone, 40), email: str(f.email, 120), addr: str(f.addr, 200), fb: linkOk(f.fb), ig: linkOk(f.ig), tt: linkOk(f.tt), copy: str(f.copy, 300) }); }
     if (b.pages) { const cur = kget('pages', {}); for (const k of ['privacy', 'refund', 'terms', 'contact']) if (b.pages[k]) cur[k] = { title: str(b.pages[k].title, 80) || (cur[k] || {}).title || k, body: str(b.pages[k].body, 20000) }; kset('pages', cur); }
     logAct(who, 'Updated website content'); return send(res, 200, { ok: 1 }); }
