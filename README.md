@@ -1,12 +1,22 @@
-# REENLO Website — Demo
+# REENLO Shop — reenlobd.com
 
-This repository now serves the REENLO e-commerce **demo** at https://invoice.reenlobd.com
-(the earlier invoice-maker app is in this repo's Git history — commit 59c858d — if it is ever needed again).
+Custom e-commerce site for REENLO: storefront at `/`, admin panel at `/admin`.
 
-- `/` — storefront demo (announcement bar, menu, hero, categories, products, product page, checkout)
-- `/admin` — admin panel demo (orders, fraud check, Steadfast, inventory, marketing, ads, accounting, staff)
+- Server: `server.js` — Node.js 22.13+, no npm packages, SQLite database `data/reenlo-shop.db`
+- Orders placed on the website are saved on the server and appear instantly in the admin panel
+- Admin login: email + password, roles Admin / Manager / Call Center / Inventory / Accountant
+- Steadfast courier API (book parcels, sync status, webhook `/api/steadfast/webhook`) and SSLCommerz online payment — keys are entered in Admin → Settings
+- (The earlier invoice-maker app is in this repo's Git history, commit 59c858d.)
 
-Demo only: data is sample data stored in each visitor's own browser; payments and courier calls are simulated.
+## First-time admin account
+After the first start the server writes a one-time setup code. In the VPS Web console:
+```
+cat /opt/reenlo-invoice/data/shop-setup-code.txt
+```
+Open https://reenlobd.com/admin, enter the code and create the admin account.
 
-Deploy: the VPS checks GitHub every 2 minutes and rebuilds the Docker container automatically
-(`/opt/reenlo-invoice/update.log`). The server is `server.js` (Node.js 22+, no npm packages) on port 3700 behind CloudPanel.
+## Update the live site
+```
+cd /opt/reenlo-invoice && git fetch origin main && git reset --hard origin/main && docker compose up -d --build app
+```
+Data lives in `/opt/reenlo-invoice/data` and is not touched by updates.

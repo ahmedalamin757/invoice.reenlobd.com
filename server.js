@@ -1,19 +1,330 @@
-// REENLO website demo — tiny static server (Node.js 22+, no npm packages).
-// "/" = storefront demo, "/admin" = admin panel demo.
+// REENLO shop — storefront + admin backend. Node.js 22.13+, no npm packages, SQLite in DATA_DIR.
+'use strict';
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
+const { DatabaseSync } = require('node:sqlite');
+
 const PORT = +process.env.PORT || 3000;
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const PUB = path.join(__dirname, 'public');
-const ROUTES = { '/': 'index.html', '/index.html': 'index.html', '/admin': 'admin.html', '/admin/': 'admin.html', '/admin.html': 'admin.html' };
-http.createServer((req, res) => {
-  const url = (req.url || '/').split('?')[0];
-  if (url === '/api/config' || url === '/health') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end('{"ok":true}'); }
-  const file = ROUTES[url];
-  if (!file) { res.writeHead(302, { location: '/' }); return res.end(); }
-  fs.readFile(path.join(PUB, file), (err, buf) => {
-    if (err) { res.writeHead(500); return res.end('Error'); }
-    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' });
-    res.end(buf);
-  });
-}).listen(PORT, () => console.log(`REENLO website demo running on :${PORT}`));
+fs.mkdirSync(DATA_DIR, { recursive: true });
+const db = new DatabaseSync(path.join(DATA_DIR, 'reenlo-shop.db'));
+db.exec(`PRAGMA journal_mode=WAL;
+CREATE TABLE IF NOT EXISTS docs(col TEXT NOT NULL, id INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY(col,id));
+CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, name TEXT, role TEXT NOT NULL, hash TEXT NOT NULL, active INTEGER DEFAULT 1);
+CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, uid INTEGER NOT NULL, expires INTEGER NOT NULL);`);
+
+/* ---------- helpers ---------- */
+const bdNow = () => new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
+const bdToday = () => bdNow().slice(0, 10);
+const J = s => JSON.parse(s);
+const all = col => db.prepare('SELECT data FROM docs WHERE col=? ORDER BY id').all(col).map(r => J(r.data));
+const get = (col, id) => { const r = db.prepare('SELECT data FROM docs WHERE col=? AND id=?').get(col, +id); return r ? J(r.data) : null; };
+const put = (col, o) => { db.prepare('INSERT INTO docs(col,id,data) VALUES(?,?,?) ON CONFLICT(col,id) DO UPDATE SET data=excluded.data').run(col, +o.id, JSON.stringify(o)); return o; };
+const del = (col, id) => db.prepare('DELETE FROM docs WHERE col=? AND id=?').run(col, +id);
+const nextId = (col, start = 1) => { const r = db.prepare('SELECT MAX(id) m FROM docs WHERE col=?').get(col); return Math.max(start, (r.m || 0) + 1); };
+const kget = (k, d) => { const r = db.prepare('SELECT v FROM kv WHERE k=?').get(k); return r ? J(r.v) : d; };
+const kset = (k, v) => db.prepare('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v));
+const str = (v, n = 300) => String(v ?? '').trim().slice(0, n);
+const num = v => (Number.isFinite(+v) ? +v : 0);
+const phoneOk = p => /^01[3-9]\d{8}$/.test(p);
+function logAct(who, what) { const id = nextId('activity'); put('activity', { id, at: bdNow(), who, what }); if (id % 50 === 0) db.prepare("DELETE FROM docs WHERE col='activity' AND id<?").run(id - 2000); }
+
+/* ---------- first-run seed ---------- */
+if (!kget('seeded', false)) {
+  const V = (n, hex, stock) => ({ n, hex, stock });
+  const P = [
+    [1, 'Urban Commuter Backpack', 'backpack', 'backpack', 2450, 2990, 1350, 1, [V('Black', '#111111', 14), V('Navy', '#2f3a46', 6), V('Brown', '#7a5c45', 4)], { Capacity: '25 L', Laptop: 'Fits up to 15.6"', Material: 'Water-resistant polyester', Compartments: '3 main + 4 pockets', Weight: '0.8 kg' }],
+    [2, 'Campus Pro Backpack', 'backpack', 'backpack', 1890, 2290, 1000, 0, [V('Blue', '#1f4e79', 20), V('Black', '#111111', 12), V('Red', '#A60002', 8)], { Capacity: '22 L', Laptop: 'Fits up to 14"', Material: 'Oxford fabric', Weight: '0.6 kg' }],
+    [3, 'Voyager Cabin Trolley 20"', 'travel', 'travel', 6490, 7490, 3900, 1, [V('Red', '#A60002', 5), V('Black', '#111111', 3), V('Silver', '#9a9a9a', 0)], { Size: '20 inch cabin', Wheels: '360° spinner', Lock: 'TSA number lock', Material: 'Polycarbonate', Weight: '2.6 kg' }],
+    [4, 'Velox Duffel', 'gym', 'gym', 2190, 2590, 1150, 1, [V('Black', '#111111', 2), V('Brown', '#7a5c45', 1)], { Capacity: '35 L', Feature: 'Separate shoe pocket', Material: 'Water-resistant fabric', Weight: '0.9 kg' }],
+    [5, 'Metro Sling Cross Bag', 'cross', 'cross', 1290, 1590, 650, 0, [V('Brown', '#7a5c45', 18), V('Black', '#111111', 12)], { Size: 'Fits 7.9" tablet', Material: 'PU leather', Weight: '0.35 kg' }],
+    [6, 'Core Gym Duffel', 'gym', 'gym', 1690, 1990, 880, 0, [V('Slate', '#2f3a46', 10), V('Red', '#A60002', 8)], { Capacity: '30 L', Feature: 'Wet pocket', Material: 'Polyester', Weight: '0.7 kg' }],
+    [7, 'Nomad Weekender', 'travel', 'gym', 3290, 3890, 1800, 0, [V('Brown', '#7a5c45', 7), V('Black', '#111111', 5)], { Capacity: '45 L', Feature: 'Trolley sleeve', Material: 'Canvas + PU trim', Weight: '1.1 kg' }],
+    [8, 'Executive Office Backpack', 'office', 'backpack', 2890, 3390, 1600, 0, [V('Charcoal', '#333333', 9), V('Black', '#111111', 6)], { Capacity: '24 L', Laptop: 'Fits up to 16"', Material: 'Ballistic nylon', Weight: '0.95 kg' }],
+  ];
+  P.forEach(([id, name, cat, t, price, cmp, cost, feat, vars, spec]) => put('products', { id, name, cat, t, price, cmp, cost, feat, vars, spec, active: 1, sample: 1 }));
+  kset('cats', [{ id: 'backpack', name: 'Backpack', hero: 1, c: '#111111' }, { id: 'travel', name: 'Travel Bag', hero: 1, c: '#A60002' }, { id: 'cross', name: 'Cross Bag', hero: 1, c: '#7a5c45' }, { id: 'gym', name: 'Gym Bag', hero: 1, c: '#2f3a46' }, { id: 'office', name: 'Office Bag', hero: 0, c: '#333333' }]);
+  kset('ann', { show: 1, items: ['Cash on Delivery', '15-Day Replacement Guarantee', 'Delivery All Over Bangladesh', 'Fast Delivery', 'Worry-Free Shopping'], speed: 25, bg: '#A60002', fg: '#FFFFFF', pause: 1 });
+  kset('ship', { in: 60, out: 130, free: 0 });
+  kset('trust', ['Cash on Delivery available', '15-Day Replacement Guarantee', 'Check the product at your door before paying', 'Delivery all over Bangladesh — Inside Dhaka 1–2 days, Outside Dhaka 2–4 days', '100% genuine REENLO product', 'Need help? Call 09643221188']);
+  kset('hero', [{ h: 'Carry Your Confidence', p: 'Premium bags built for the way Bangladesh moves — office, campus, travel and gym.', b: 'Shop Now', bg: '#A60002', t: 'backpack', c: '#111111', cat: '' }, { h: 'Travel Light. Travel Right.', p: 'Cabin-ready travel bags with smooth wheels and smart compartments.', b: 'Explore Travel', bg: '#111111', t: 'travel', c: '#A60002', cat: 'travel' }, { h: 'Built for the Grind', p: 'Gym duffels with separate shoe pockets and tough water-resistant fabric.', b: 'Shop Gym Bags', bg: '#7a5c45', t: 'gym', c: '#111111', cat: 'gym' }]);
+  kset('pay', { cod: 1, ssl: 0 });
+  kset('ssl', { store_id: '', store_pass: '', live: 0 });
+  kset('steadfast', { key: '', secret: '', webhook: crypto.randomBytes(12).toString('hex') });
+  kset('rules', { maxPerDay: 3 });
+  kset('rate', 122);
+  kset('blocked', []);
+  put('coupons', { id: 1, code: 'REENLO10', type: '%', val: 10, min: 1500, lim: 0, used: 0, on: 1 });
+  kset('seeded', true);
+}
+/* setup code for the very first admin account */
+let SETUP_CODE = null;
+if (!db.prepare('SELECT COUNT(*) c FROM users').get().c) {
+  SETUP_CODE = crypto.randomBytes(4).toString('hex').toUpperCase();
+  fs.writeFileSync(path.join(DATA_DIR, 'shop-setup-code.txt'), SETUP_CODE + '\n');
+  console.log('First-time admin setup code: ' + SETUP_CODE);
+}
+
+/* ---------- auth ---------- */
+const hashPw = pw => { const s = crypto.randomBytes(16).toString('hex'); return s + ':' + crypto.scryptSync(pw, s, 64).toString('hex'); };
+const checkPw = (pw, h) => { const [s, k] = String(h).split(':'); if (!s || !k) return false; const a = crypto.scryptSync(pw, s, 64), b = Buffer.from(k, 'hex'); return a.length === b.length && crypto.timingSafeEqual(a, b); };
+const ROLES = { admin: '*', manager: ['orders', 'catalog', 'customers', 'marketing', 'finance', 'content'], call: ['orders', 'customers'], inventory: ['catalog'], accountant: ['finance', 'orders'] };
+const can = (u, area) => u && (ROLES[u.role] === '*' || (ROLES[u.role] || []).includes(area));
+const cookies = req => Object.fromEntries((req.headers.cookie || '').split(';').map(c => c.trim().split('=')).filter(x => x[0]).map(([k, ...v]) => [k, decodeURIComponent(v.join('='))]));
+function userOf(req) {
+  const t = cookies(req).rs; if (!t) return null;
+  const s = db.prepare('SELECT uid,expires FROM sessions WHERE token=?').get(t); if (!s || s.expires < Date.now()) return null;
+  const u = db.prepare('SELECT id,email,name,role,active FROM users WHERE id=?').get(s.uid); return u && u.active ? u : null;
+}
+function newSession(res, req, uid) {
+  const t = crypto.randomBytes(32).toString('hex'); db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(t, uid, Date.now() + 30 * 864e5);
+  db.prepare('DELETE FROM sessions WHERE expires<?').run(Date.now());
+  const secure = (req.headers['x-forwarded-proto'] || '').includes('https') ? '; Secure' : '';
+  res.setHeader('Set-Cookie', `rs=${t}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${30 * 86400}${secure}`);
+}
+const tries = new Map();
+function limited(ip) { const now = Date.now(), t = (tries.get(ip) || []).filter(x => now - x < 15 * 60e3); t.push(now); tries.set(ip, t); return t.length > 10; }
+
+/* ---------- order math ---------- */
+const settingsPublic = () => ({ ann: kget('ann'), ship: kget('ship'), trust: kget('trust'), hero: kget('hero'), cats: kget('cats'), pay: { cod: kget('pay').cod, ssl: kget('pay').ssl && !!kget('ssl').store_id } });
+const productPublic = p => { const { cost, ...rest } = p; return rest; };
+const orderTotal = o => o.items.reduce((a, c) => a + c.price * c.qty, 0) + o.ship - (o.disc || 0);
+function priceItems(items) {
+  const out = [];
+  for (const it of (Array.isArray(items) ? items : []).slice(0, 20)) {
+    const p = get('products', it.pid); if (!p || !p.active) throw new Error('A product in your cart is no longer available.');
+    const v = p.vars.find(x => x.n === it.v) || p.vars[0]; const qty = Math.max(1, Math.min(20, Math.floor(num(it.qty))));
+    out.push({ pid: p.id, name: p.name, v: v.n, hex: v.hex, qty, price: p.price, cost: p.cost });
+  }
+  if (!out.length) throw new Error('Your cart is empty.');
+  return out;
+}
+function couponDisc(code, sub, ship) {
+  if (!code) return 0; const c = all('coupons').find(x => x.code === String(code).toUpperCase() && x.on);
+  if (!c || sub < c.min || (c.lim && c.used >= c.lim)) return 0;
+  return c.type === '%' ? Math.round(sub * c.val / 100) : c.type === 'ship' ? ship : Math.min(sub, c.val);
+}
+function moveStock(items, sign, why, who) {
+  for (const it of items) { const p = get('products', it.pid); if (!p) continue; const v = p.vars.find(x => x.n === it.v); if (!v) continue; v.stock = Math.max(0, v.stock + sign * it.qty); put('products', p);
+    put('stocklog', { id: nextId('stocklog'), at: bdNow(), pid: p.id, name: p.name, v: v.n, qty: sign * it.qty, why, who }); }
+}
+
+/* ---------- Steadfast ---------- */
+const SF = 'https://portal.packzy.com/api/v1';
+async function sfCall(method, p, body) {
+  const k = kget('steadfast'); if (!k.key || !k.secret) throw new Error('Add your Steadfast API key and secret in Settings first.');
+  const r = await fetch(SF + p, { method, headers: { 'Api-Key': k.key, 'Secret-Key': k.secret, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(20000) });
+  const j = await r.json().catch(() => ({})); if (!r.ok || (j.status && j.status !== 200)) throw new Error('Steadfast: ' + (j.message || j.errors && JSON.stringify(j.errors) || r.status)); return j;
+}
+async function sfSend(o, who) {
+  if (o.cn) return o;
+  const j = await sfCall('POST', '/create_order', { invoice: 'RN' + o.id, recipient_name: o.name, recipient_phone: o.phone, recipient_address: o.addr, cod_amount: o.pay === 'cod' || !o.paid ? orderTotal(o) : 0, note: o.note || '' });
+  o.cn = String(j.consignment?.consignment_id || ''); o.track = j.consignment?.tracking_code || ''; o.status = 'Shipped'; o.log.push(bdNow() + ' Sent to Steadfast ' + o.cn + ' (' + who + ')'); put('orders', o); return o;
+}
+const SF_MAP = { delivered: 'Delivered', partial_delivered: 'Partial', cancelled: 'Returned', hold: 'On Hold' };
+function sfApply(o, st, who) { const ns = SF_MAP[st]; if (ns && o.status !== ns) { o.log.push(bdNow() + ' Steadfast: ' + st + ' → ' + ns + ' (' + who + ')'); if (ns === 'Returned') moveStock(o.items, +1, 'Returned #' + o.id, 'Steadfast'); o.status = ns; put('orders', o); return 1; } return 0; }
+
+/* ---------- SSLCommerz ---------- */
+const sslBase = () => kget('ssl').live ? 'https://securepay.sslcommerz.com' : 'https://sandbox.sslcommerz.com';
+async function sslInit(o, origin) {
+  const s = kget('ssl'); const tran = 'RN' + o.id + '-' + crypto.randomBytes(3).toString('hex');
+  const f = new URLSearchParams({ store_id: s.store_id, store_passwd: s.store_pass, total_amount: String(orderTotal(o)), currency: 'BDT', tran_id: tran,
+    success_url: origin + '/api/ssl/success', fail_url: origin + '/api/ssl/fail', cancel_url: origin + '/api/ssl/cancel', ipn_url: origin + '/api/ssl/ipn',
+    cus_name: o.name, cus_email: 'customer@reenlobd.com', cus_add1: o.addr.slice(0, 100), cus_city: o.zone === 'in' ? 'Dhaka' : 'Bangladesh', cus_country: 'Bangladesh', cus_phone: o.phone,
+    shipping_method: 'NO', product_name: o.items.map(i => i.name).join(', ').slice(0, 250), product_category: 'Bags', product_profile: 'physical-goods', num_of_item: String(o.items.reduce((a, i) => a + i.qty, 0)), value_a: String(o.id) });
+  const r = await fetch(sslBase() + '/gwprocess/v4/api.php', { method: 'POST', body: f, signal: AbortSignal.timeout(20000) }); const j = await r.json().catch(() => ({}));
+  if (j.status !== 'SUCCESS' || !j.GatewayPageURL) throw new Error('Online payment is not available right now. Please choose Cash on Delivery.');
+  o.tran = tran; put('orders', o); return j.GatewayPageURL;
+}
+async function sslValidate(valId) {
+  const s = kget('ssl'); const r = await fetch(sslBase() + '/validator/api/validationserverAPI.php?' + new URLSearchParams({ val_id: valId, store_id: s.store_id, store_passwd: s.store_pass, format: 'json' }), { signal: AbortSignal.timeout(20000) });
+  return r.json().catch(() => ({}));
+}
+async function sslFinish(b) {
+  const id = +String(b.value_a || b.tran_id || '').replace(/^RN/, '').split('-')[0]; const o = get('orders', id); if (!o) return null;
+  if (b.val_id && !o.paid) { const v = await sslValidate(b.val_id);
+    if ((v.status === 'VALID' || v.status === 'VALIDATED') && v.tran_id === o.tran && Math.abs(num(v.amount) - orderTotal(o)) < 1) { o.paid = 1; o.payRef = v.bank_tran_id || b.val_id; o.log.push(bdNow() + ' Paid online via SSLCommerz (' + (v.card_type || '') + ')'); put('orders', o); } }
+  return o;
+}
+
+/* ---------- http ---------- */
+function send(res, code, obj, headers = {}) { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers }); res.end(JSON.stringify(obj)); }
+function body(req) { return new Promise((ok, no) => { let b = ''; req.on('data', c => { b += c; if (b.length > 1e6) { no(new Error('Too large')); req.destroy(); } }); req.on('end', () => { try { const t = req.headers['content-type'] || ''; ok(!b ? {} : t.includes('json') ? JSON.parse(b) : Object.fromEntries(new URLSearchParams(b))); } catch (e) { no(new Error('Bad request')); } }); }); }
+const ipOf = req => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+const originOf = req => 'https://' + String(req.headers['x-forwarded-host'] || req.headers.host || 'reenlobd.com').split(',')[0].trim();
+const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/admin': 'admin.html', '/admin/': 'admin.html' };
+const SEC = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'x-frame-options': 'SAMEORIGIN' };
+
+async function api(req, res, url) {
+  const m = req.method, p = url.pathname, q = url.searchParams;
+  /* ----- public ----- */
+  if (p === '/health' || p === '/api/config') return send(res, 200, { ok: true });
+  if (p === '/api/store' && m === 'GET') return send(res, 200, { settings: settingsPublic(), products: all('products').filter(x => x.active).map(productPublic), reviews: all('reviews').filter(r => r.ok).map(({ phone, ...r }) => r) });
+  if (p === '/api/orders' && m === 'POST') {
+    const b = await body(req); const name = str(b.name, 80), phone = str(b.phone, 11), addr = str(b.addr, 300);
+    if (!name || !phoneOk(phone) || addr.length < 6) return send(res, 400, { error: 'Please check your name, phone and address.' });
+    if (kget('blocked', []).includes(phone)) return send(res, 403, { error: 'We could not place this order. Please call 09643221188.' });
+    const todayCount = all('orders').filter(o => o.phone === phone && o.date.startsWith(bdToday())).length;
+    if (todayCount >= (kget('rules').maxPerDay || 3)) return send(res, 429, { error: 'Too many orders from this number today. Please call 09643221188.' });
+    let items; try { items = priceItems(b.items); } catch (e) { return send(res, 400, { error: e.message }); }
+    for (const it of items) { const v = get('products', it.pid).vars.find(x => x.n === it.v); if (!v || v.stock < it.qty) return send(res, 409, { error: `${it.name} (${it.v}) is out of stock.` }); }
+    const sh = kget('ship'), zone = b.zone === 'out' ? 'out' : 'in', sub = items.reduce((a, c) => a + c.price * c.qty, 0);
+    let ship = zone === 'in' ? sh.in : sh.out; if (sh.free && sub >= sh.free) ship = 0;
+    const disc = couponDisc(b.coupon, sub, ship); const pay = b.pay === 'ssl' && settingsPublic().pay.ssl ? 'ssl' : 'cod';
+    if (b.pay === 'ssl' && pay !== 'ssl') return send(res, 400, { error: 'Online payment is not available right now. Please choose Cash on Delivery.' });
+    const o = { id: nextId('orders', 1001), date: bdNow(), name, phone, addr, zone, pay, paid: 0, note: str(b.note, 300), items, ship, disc, coupon: disc ? str(b.coupon, 30).toUpperCase() : '', status: 'Pending', src: 'Website', camp: str(b.utm, 100), staff: 0, cn: '', notes: [], log: [bdNow() + ' Order placed on website'], ip: ipOf(req) };
+    put('orders', o); moveStock(items, -1, 'Order #' + o.id, 'Website');
+    if (o.coupon) { const c = all('coupons').find(x => x.code === o.coupon); if (c) { c.used++; put('coupons', c); } }
+    db.prepare("DELETE FROM docs WHERE col='incomplete' AND json_extract(data,'$.phone')=? AND json_extract(data,'$.st')='New'").run(phone);
+    if (pay === 'ssl') { try { return send(res, 200, { id: o.id, total: orderTotal(o), gateway: await sslInit(o, originOf(req)) }); } catch (e) { o.pay = 'cod'; o.log.push(bdNow() + ' Online payment failed to start — switched to COD'); put('orders', o); return send(res, 200, { id: o.id, total: orderTotal(o), warn: e.message }); } }
+    return send(res, 200, { id: o.id, total: orderTotal(o) });
+  }
+  if (p === '/api/incomplete' && m === 'POST') {
+    const b = await body(req); const phone = str(b.phone, 11); if (!phoneOk(phone)) return send(res, 400, { error: 'phone' });
+    const ex = all('incomplete').find(i => i.phone === phone && i.st === 'New'); const items = (Array.isArray(b.items) ? b.items : []).slice(0, 10).map(i => ({ pid: +i.pid, v: str(i.v, 30), qty: Math.max(1, Math.min(20, num(i.qty))) }));
+    put('incomplete', { ...(ex || { id: nextId('incomplete'), st: 'New' }), date: bdNow(), phone, name: str(b.name, 80), addr: str(b.addr, 300), items }); return send(res, 200, { ok: 1 });
+  }
+  if (p === '/api/reviews' && m === 'POST') {
+    const b = await body(req); const pid = +b.pid, name = str(b.name, 60), text = str(b.text, 1000), r = Math.max(1, Math.min(5, Math.round(num(b.rating)))), phone = str(b.phone, 11);
+    if (!get('products', pid) || !name || text.length < 3) return send(res, 400, { error: 'Please add your name and review.' });
+    const v = phoneOk(phone) && all('orders').some(o => o.phone === phone && o.status === 'Delivered') ? 1 : 0;
+    put('reviews', { id: nextId('reviews'), pid, name, phone, r, t: text, ok: 0, v, date: bdToday() }); return send(res, 200, { ok: 1 });
+  }
+  if (p === '/api/coupon' && m === 'GET') { const sub = num(q.get('sub')), ship = num(q.get('ship')); const d = couponDisc(q.get('code'), sub, ship); return send(res, 200, d ? { disc: d } : { error: 'Invalid coupon or minimum order not reached.' }); }
+  if (p === '/api/track' && m === 'GET') { const o = get('orders', q.get('id')); if (!o || o.phone !== q.get('phone')) return send(res, 404, { error: 'No order found with that number and phone.' }); return send(res, 200, { id: o.id, status: o.status, cn: o.cn, track: o.track || '', date: o.date }); }
+  if (/^\/api\/ssl\/(success|fail|cancel|ipn)$/.test(p)) {
+    const kind = p.split('/').pop(); const b = await body(req).catch(() => ({})); let o = null; try { o = await sslFinish(b); } catch (e) { console.error('ssl', e.message); }
+    if (kind === 'ipn') return send(res, 200, { ok: 1 });
+    res.writeHead(303, { location: '/?order=' + (o ? o.id : '') + '&pay=' + (o && o.paid ? 'paid' : kind === 'success' ? 'fail' : kind) }); return res.end();
+  }
+  if (p === '/api/steadfast/webhook' && m === 'POST') {
+    const tok = (req.headers.authorization || '').replace(/^Bearer\s+/i, ''); if (!tok || tok !== kget('steadfast').webhook) return send(res, 401, { error: 'unauthorized' });
+    const b = await body(req); const o = all('orders').find(x => x.cn && (x.cn === String(b.consignment_id) || x.id === +String(b.invoice || '').replace(/^RN/, '')));
+    if (o) sfApply(o, String(b.status || b.delivery_status || '').toLowerCase(), 'webhook'); return send(res, 200, { status: 'success' });
+  }
+  /* ----- auth ----- */
+  if (p === '/api/setup' && m === 'GET') return send(res, 200, { needed: !!SETUP_CODE });
+  if (p === '/api/setup' && m === 'POST') {
+    if (!SETUP_CODE) return send(res, 400, { error: 'Already set up.' }); if (limited(ipOf(req))) return send(res, 429, { error: 'Too many tries. Wait 15 minutes.' });
+    const b = await body(req); if (str(b.code, 20).toUpperCase() !== SETUP_CODE) return send(res, 403, { error: 'Wrong setup code.' });
+    const email = str(b.email, 120).toLowerCase(), pw = String(b.password || ''); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || pw.length < 8) return send(res, 400, { error: 'Enter a valid email and a password of at least 8 characters.' });
+    const r = db.prepare('INSERT INTO users(email,name,role,hash) VALUES(?,?,?,?)').run(email, str(b.name, 60) || 'Owner', 'admin', hashPw(pw));
+    SETUP_CODE = null; try { fs.unlinkSync(path.join(DATA_DIR, 'shop-setup-code.txt')); } catch (e) {}
+    newSession(res, req, Number(r.lastInsertRowid)); logAct(str(b.name, 60) || 'Owner', 'Created the admin account'); return send(res, 200, { ok: 1 });
+  }
+  if (p === '/api/login' && m === 'POST') {
+    if (limited(ipOf(req))) return send(res, 429, { error: 'Too many tries. Wait 15 minutes.' });
+    const b = await body(req); const u = db.prepare('SELECT * FROM users WHERE email=?').get(str(b.email, 120).toLowerCase());
+    if (!u || !u.active || !checkPw(String(b.password || ''), u.hash)) return send(res, 401, { error: 'Wrong email or password.' });
+    newSession(res, req, u.id); logAct(u.name, 'Logged in'); return send(res, 200, { ok: 1 });
+  }
+  if (p === '/api/logout' && m === 'POST') { const t = cookies(req).rs; if (t) db.prepare('DELETE FROM sessions WHERE token=?').run(t); return send(res, 200, { ok: 1 }, { 'Set-Cookie': 'rs=; Path=/; Max-Age=0' }); }
+  /* ----- admin ----- */
+  if (!p.startsWith('/api/admin/')) return send(res, 404, { error: 'Not found' });
+  const u = userOf(req); if (!u) return send(res, 401, { error: 'Please log in.' });
+  const need = area => { if (!can(u, area)) { send(res, 403, { error: 'Your role cannot do this.' }); return false; } return true; };
+  const who = u.name || u.email; const parts = p.slice(11).split('/'); const b = m === 'POST' ? await body(req) : {};
+
+  if (parts[0] === 'data') {
+    const showCost = can(u, 'catalog') || can(u, 'finance'); const strip = o => showCost ? o : { ...o, items: o.items.map(({ cost, ...i }) => i) };
+    const sf = kget('steadfast'), ssl = kget('ssl');
+    return send(res, 200, { me: u, perms: ROLES[u.role], orders: can(u, 'orders') ? all('orders').map(strip) : [], incomplete: can(u, 'orders') ? all('incomplete') : [],
+      products: all('products').map(x => showCost ? x : productPublic(x)), reviews: all('reviews'), coupons: all('coupons'), expenses: can(u, 'finance') ? all('expenses') : [],
+      stocklog: all('stocklog').slice(-200), activity: u.role === 'admin' ? all('activity').slice(-150).reverse() : [], users: u.role === 'admin' ? db.prepare('SELECT id,email,name,role,active FROM users').all() : [],
+      settings: { ...settingsPublic(), payRaw: kget('pay'), rate: kget('rate'), rules: kget('rules'), blocked: kget('blocked', []),
+        steadfast: u.role === 'admin' ? { key: sf.key ? '••••' + sf.key.slice(-4) : '', secret: sf.secret ? '••••' : '', webhook: sf.webhook } : {},
+        ssl: u.role === 'admin' ? { store_id: ssl.store_id, store_pass: ssl.store_pass ? '••••' : '', live: ssl.live } : {} } });
+  }
+  if (parts[0] === 'orders') {
+    if (!need('orders')) return;
+    if (parts[1] === 'new') { let items; try { items = priceItems(b.items); } catch (e) { return send(res, 400, { error: e.message }); } if (!phoneOk(str(b.phone, 11))) return send(res, 400, { error: 'Invalid phone number.' });
+      const sh = kget('ship'), zone = b.zone === 'out' ? 'out' : 'in'; const o = { id: nextId('orders', 1001), date: bdNow(), name: str(b.name, 80), phone: str(b.phone, 11), addr: str(b.addr, 300), zone, pay: 'cod', paid: 0, note: str(b.note, 300), items, ship: zone === 'in' ? sh.in : sh.out, disc: 0, status: 'Confirmed', src: str(b.src, 30) || 'Phone', camp: '', staff: u.id, cn: '', notes: [], log: [bdNow() + ' Manual order by ' + who] };
+      put('orders', o); moveStock(items, -1, 'Order #' + o.id, who); logAct(who, 'Created manual order #' + o.id); return send(res, 200, o); }
+    if (parts[1] === 'bulk') { const ids = (b.ids || []).map(Number); let n = 0; for (const id of ids) { const o = get('orders', id); if (!o) continue;
+        if (b.status && o.status !== b.status) { setStatus(o, b.status, who); n++; } if (b.staff !== undefined) { o.staff = +b.staff; o.log.push(bdNow() + ' Assigned by ' + who); } put('orders', o); }
+      logAct(who, 'Bulk update of ' + ids.length + ' orders'); return send(res, 200, { ok: n }); }
+    if (parts[1] === 'steadfast') { const ids = (b.ids || []).map(Number); const done = [], fail = [];
+      for (const id of ids) { const o = get('orders', id); if (!o) continue; try { await sfSend(o, who); done.push(id); } catch (e) { fail.push('#' + id + ': ' + e.message); if (/Settings/.test(e.message)) break; } }
+      if (done.length) logAct(who, 'Sent ' + done.length + ' orders to Steadfast'); return send(res, 200, { done, fail }); }
+    if (parts[1] === 'sync') { let n = 0; const errs = []; for (const o of all('orders').filter(x => x.cn && ['Shipped', 'On Hold'].includes(x.status)).slice(0, 60)) {
+        try { const j = await sfCall('GET', '/status_by_cid/' + o.cn); n += sfApply(o, String(j.delivery_status || ''), 'sync'); } catch (e) { errs.push(e.message); break; } }
+      return send(res, 200, { updated: n, error: errs[0] }); }
+    const o = get('orders', parts[1]); if (!o) return send(res, 404, { error: 'Order not found' });
+    if (b.status && b.status !== o.status) setStatus(o, b.status, who);
+    if (b.staff !== undefined) { o.staff = +b.staff; o.log.push(bdNow() + ' Assigned by ' + who); }
+    if (b.note) { o.notes.push(bdNow() + ' ' + who + ': ' + str(b.note, 300)); }
+    for (const k of ['name', 'addr']) if (b[k] !== undefined) o[k] = str(b[k], 300);
+    if (b.phone !== undefined && phoneOk(str(b.phone, 11))) o.phone = str(b.phone, 11);
+    if (b.zone) { o.zone = b.zone === 'out' ? 'out' : 'in'; o.ship = kget('ship')[o.zone]; }
+    if (Array.isArray(b.items)) { let items; try { items = b.items.length ? priceItems(b.items) : []; } catch (e) { return send(res, 400, { error: e.message }); }
+      if (!items.length) return send(res, 400, { error: 'An order needs at least one item.' }); const keep = !['Cancelled', 'Returned'].includes(o.status);
+      if (keep) moveStock(o.items, +1, 'Edit #' + o.id, who); o.items = items; if (keep) moveStock(o.items, -1, 'Edit #' + o.id, who); o.log.push(bdNow() + ' Items edited by ' + who); }
+    if (b.disc !== undefined) o.disc = Math.max(0, num(b.disc));
+    put('orders', o); return send(res, 200, o);
+  }
+  if (parts[0] === 'incomplete') { if (!need('orders')) return; const i = get('incomplete', parts[1]); if (!i) return send(res, 404, { error: 'Not found' });
+    if (parts[2] === 'convert') { let items; try { items = priceItems(i.items); } catch (e) { return send(res, 400, { error: e.message }); }
+      const sh = kget('ship'); const o = { id: nextId('orders', 1001), date: bdNow(), name: i.name || 'Customer', phone: i.phone, addr: i.addr || '(collect on call)', zone: 'in', pay: 'cod', paid: 0, note: '', items, ship: sh.in, disc: 0, status: 'Confirmed', src: 'Incomplete', camp: '', staff: u.id, cn: '', notes: [], log: [bdNow() + ' Recovered from incomplete checkout by ' + who] };
+      put('orders', o); moveStock(items, -1, 'Order #' + o.id, who); i.st = 'Converted'; put('incomplete', i); logAct(who, 'Recovered incomplete checkout → #' + o.id); return send(res, 200, o); }
+    if (b.st) i.st = str(b.st, 20); put('incomplete', i); return send(res, 200, i); }
+  if (parts[0] === 'products') { if (!need('catalog')) return;
+    if (parts[2] === 'delete') { const x = get('products', parts[1]); if (x) { x.active = 0; put('products', x); logAct(who, 'Archived product ' + x.name); } return send(res, 200, { ok: 1 }); }
+    if (parts[2] === 'stock') { const x = get('products', parts[1]); const v = x && x.vars[+b.vi]; if (!v) return send(res, 404, { error: 'Not found' }); const qn = Math.round(num(b.qty)); v.stock = Math.max(0, v.stock + qn); put('products', x);
+      put('stocklog', { id: nextId('stocklog'), at: bdNow(), pid: x.id, name: x.name, v: v.n, qty: qn, why: str(b.why, 100) || 'Stock adjustment', who }); logAct(who, `Stock ${qn > 0 ? '+' : ''}${qn}: ${x.name} (${v.n})`); return send(res, 200, x); }
+    const id = +parts[1] || nextId('products'); const old = get('products', id) || {};
+    const vars = (Array.isArray(b.vars) ? b.vars : []).slice(0, 20).map(v => ({ n: str(v.n, 30) || 'Default', hex: /^#[0-9a-f]{6}$/i.test(v.hex) ? v.hex : '#111111', stock: Math.max(0, Math.round(num(v.stock))) }));
+    const x = { ...old, id, name: str(b.name, 120) || 'New product', cat: str(b.cat, 40) || 'backpack', t: ['backpack', 'travel', 'cross', 'gym'].includes(b.t) ? b.t : 'backpack', price: Math.max(0, num(b.price)), cmp: Math.max(0, num(b.cmp)), cost: Math.max(0, num(b.cost)), feat: b.feat ? 1 : 0, active: b.active === 0 ? 0 : 1, vars: vars.length ? vars : [{ n: 'Default', hex: '#111111', stock: 0 }], spec: typeof b.spec === 'object' && b.spec ? Object.fromEntries(Object.entries(b.spec).slice(0, 12).map(([k, v]) => [str(k, 40), str(v, 120)])) : (old.spec || {}), desc: str(b.desc ?? old.desc, 2000), sample: 0 };
+    put('products', x); logAct(who, (old.id ? 'Edited' : 'Added') + ' product ' + x.name); return send(res, 200, x); }
+  if (parts[0] === 'reviews') { if (!need('catalog')) return; if (parts[2] === 'delete') { del('reviews', parts[1]); return send(res, 200, { ok: 1 }); } const r = get('reviews', parts[1]); if (!r) return send(res, 404, { error: 'Not found' }); r.ok = b.ok ? 1 : 0; put('reviews', r); return send(res, 200, r); }
+  if (parts[0] === 'coupons') { if (!need('marketing')) return; const ex = all('coupons').find(c => c.code === str(b.code, 30).toUpperCase());
+    const c = { ...(ex || { id: nextId('coupons'), used: 0 }), code: str(b.code, 30).toUpperCase(), type: ['%', '৳', 'ship'].includes(b.type) ? b.type : '%', val: Math.max(0, num(b.val)), min: Math.max(0, num(b.min)), lim: Math.max(0, num(b.lim)), on: b.on ? 1 : 0 };
+    if (!c.code) return send(res, 400, { error: 'Code needed' }); put('coupons', c); return send(res, 200, c); }
+  if (parts[0] === 'expenses') { if (!need('finance')) return; if (parts[2] === 'delete') { del('expenses', parts[1]); return send(res, 200, { ok: 1 }); }
+    const e = { id: nextId('expenses'), date: /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? b.date : bdToday(), cat: str(b.cat, 40), src: str(b.src, 120), usd: num(b.usd) || 0, bdt: num(b.bdt) || 0, by: who }; put('expenses', e); logAct(who, 'Added expense ' + e.cat); return send(res, 200, e); }
+  if (parts[0] === 'blocked') { if (!need('orders')) return; const ph = str(b.phone, 11); let l = kget('blocked', []); l = l.includes(ph) ? l.filter(x => x !== ph) : [...l, ph]; kset('blocked', l); logAct(who, (l.includes(ph) ? 'Blocked ' : 'Unblocked ') + ph); return send(res, 200, l); }
+  if (parts[0] === 'content') { if (!need('content')) return;
+    if (b.ann) kset('ann', { show: b.ann.show ? 1 : 0, items: (b.ann.items || []).map(x => str(x, 80)).filter(Boolean).slice(0, 12), speed: Math.max(5, Math.min(90, num(b.ann.speed) || 25)), bg: str(b.ann.bg, 9), fg: str(b.ann.fg, 9), pause: b.ann.pause ? 1 : 0 });
+    if (b.trust) kset('trust', b.trust.map(x => str(x, 140)).filter(Boolean).slice(0, 8));
+    if (b.hero) kset('hero', b.hero.slice(0, 6).map(h => ({ h: str(h.h, 80), p: str(h.p, 200), b: str(h.b, 30), bg: str(h.bg, 9), t: str(h.t, 10), c: str(h.c, 9), cat: str(h.cat, 30) })));
+    if (b.cats) kset('cats', b.cats.slice(0, 20).map(c => ({ id: str(c.id, 30).toLowerCase().replace(/[^a-z0-9-]/g, '-'), name: str(c.name, 40), hero: c.hero ? 1 : 0, c: str(c.c, 9) || '#333333' })));
+    logAct(who, 'Updated website content'); return send(res, 200, { ok: 1 }); }
+  if (parts[0] === 'settings') { if (u.role !== 'admin') return send(res, 403, { error: 'Only the admin can change settings.' });
+    if (b.ship) kset('ship', { in: num(b.ship.in), out: num(b.ship.out), free: num(b.ship.free) });
+    if (b.pay) kset('pay', { cod: b.pay.cod ? 1 : 0, ssl: b.pay.ssl ? 1 : 0 });
+    if (b.rate) kset('rate', num(b.rate)); if (b.rules) kset('rules', { maxPerDay: Math.max(1, num(b.rules.maxPerDay) || 3) });
+    if (b.steadfast) { const s = kget('steadfast'); if (b.steadfast.key && !b.steadfast.key.startsWith('••')) s.key = str(b.steadfast.key, 200); if (b.steadfast.secret && !b.steadfast.secret.startsWith('••')) s.secret = str(b.steadfast.secret, 200); kset('steadfast', s); }
+    if (b.ssl) { const s = kget('ssl'); s.store_id = str(b.ssl.store_id, 100); if (b.ssl.store_pass && !b.ssl.store_pass.startsWith('••')) s.store_pass = str(b.ssl.store_pass, 200); s.live = b.ssl.live ? 1 : 0; kset('ssl', s); }
+    logAct(who, 'Updated settings'); return send(res, 200, { ok: 1 }); }
+  if (parts[0] === 'users') { if (u.role !== 'admin') return send(res, 403, { error: 'Only the admin can manage staff.' });
+    if (parts[1] === 'new') { const email = str(b.email, 120).toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || String(b.password || '').length < 8 || !ROLES[b.role]) return send(res, 400, { error: 'Email, role and a password of at least 8 characters are needed.' });
+      try { db.prepare('INSERT INTO users(email,name,role,hash) VALUES(?,?,?,?)').run(email, str(b.name, 60), b.role, hashPw(String(b.password))); } catch (e) { return send(res, 400, { error: 'That email already has an account.' }); }
+      logAct(who, 'Added staff ' + email + ' (' + b.role + ')'); return send(res, 200, { ok: 1 }); }
+    const t = db.prepare('SELECT * FROM users WHERE id=?').get(+parts[1]); if (!t) return send(res, 404, { error: 'Not found' });
+    if (t.id === u.id && (b.active === 0 || (b.role && b.role !== 'admin'))) return send(res, 400, { error: 'You cannot remove your own admin access.' });
+    if (b.role && ROLES[b.role]) db.prepare('UPDATE users SET role=? WHERE id=?').run(b.role, t.id);
+    if (b.active !== undefined) { db.prepare('UPDATE users SET active=? WHERE id=?').run(b.active ? 1 : 0, t.id); if (!b.active) db.prepare('DELETE FROM sessions WHERE uid=?').run(t.id); }
+    if (b.password) { if (String(b.password).length < 8) return send(res, 400, { error: 'Password must be at least 8 characters.' }); db.prepare('UPDATE users SET hash=? WHERE id=?').run(hashPw(String(b.password)), t.id); db.prepare('DELETE FROM sessions WHERE uid=? AND token<>?').run(t.id, cookies(req).rs || ''); }
+    logAct(who, 'Updated staff ' + t.email); return send(res, 200, { ok: 1 }); }
+  return send(res, 404, { error: 'Not found' });
+}
+function setStatus(o, s, who) {
+  const S = ['Pending', 'Confirmed', 'Processing', 'Packed', 'Shipped', 'Delivered', 'Partial', 'Cancelled', 'Returned', 'On Hold', 'No Answer']; if (!S.includes(s)) return;
+  const wasOut = ['Cancelled', 'Returned'].includes(o.status), nowOut = ['Cancelled', 'Returned'].includes(s);
+  if (!wasOut && nowOut) moveStock(o.items, +1, s + ' #' + o.id, who); if (wasOut && !nowOut) moveStock(o.items, -1, 'Reopened #' + o.id, who);
+  o.log.push(bdNow() + ' ' + o.status + ' → ' + s + ' (' + who + ')'); o.status = s; logAct(who, 'Order #' + o.id + ' → ' + s);
+}
+
+http.createServer(async (req, res) => {
+  for (const [k, v] of Object.entries(SEC)) res.setHeader(k, v);
+  let url; try { url = new URL(req.url || '/', 'http://x'); } catch (e) { res.writeHead(400); return res.end(); }
+  try {
+    if (url.pathname.startsWith('/api/') || url.pathname === '/health') return await api(req, res, url);
+    const file = PAGES[url.pathname];
+    if (!file) { res.writeHead(302, { location: '/' }); return res.end(); }
+    fs.readFile(path.join(PUB, file), (err, buf) => { if (err) { res.writeHead(500); return res.end('Error'); } res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }); res.end(buf); });
+  } catch (e) { console.error(e); if (!res.headersSent) send(res, 500, { error: e.message || 'Server error' }); }
+}).listen(PORT, () => console.log(`REENLO shop running on :${PORT}`));
