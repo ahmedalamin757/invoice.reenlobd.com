@@ -139,9 +139,7 @@ const THX_DEF = {
   deliveryTitle: 'Delivery details', helpText: 'Something wrong? Call us now at', helpPhone: '09643221188',
   showTrack: true, btnTrack: 'Track Order', showShop: true, btnShop: 'Continue Shopping',
   wa: '', btnWa: 'WhatsApp us', waMsg: 'Hi REENLO, my order number is #{order}.', showReceipt: true, btnReceipt: 'View receipt',
-  code: '', couponTitle: 'A gift for your next order', note: 'Get ৳100 off your next order. Valid for 30 days.',
-  showFollow: true, followTitle: 'Follow REENLO', followText: 'New arrivals, offers and behind-the-scenes — follow us.',
-  showShare: true, shareTitle: 'Share with a friend', shareText: 'Loved your bag? Send it to a friend.', shareBtn: 'Share link', shareMsg: 'Check out this bag from REENLO',
+  code: '', couponTitle: 'A gift for your next order', note: 'Get ৳100 off your next order', couponRule: 'Use it with this same phone number after your current order is delivered. One use per number.', couponBtn: 'Copy code',
   showRel: true, relTitle: 'Complete your look', relCount: 4,
   rcTitle: 'INVOICE', rcCompany: 'REENLO', rcAddr: '41/37C Chanmia Housing, Mohammadpur, Dhaka', rcPhone: '09643221188', rcEmail: 'reenlobd@gmail.com', rcWeb: 'https://reenlobd.com',
   rcBillTo: 'BILL TO', rcNoLabel: 'INVOICE #', rcDateLabel: 'DATE', rcDueLabel: 'DUE DATE', rcDue: 'On delivery', rcPaidLabel: 'Paid', rcDueBar: 'BALANCE DUE', rcPaidBar: 'PAID IN FULL',
@@ -164,11 +162,18 @@ function priceItems(items) {
   if (!out.length) throw new Error('Your cart is empty.');
   return out;
 }
-function couponDisc(code, sub, ship) {
-  if (!code) return 0; const c = all('coupons').find(x => x.code === String(code).toUpperCase() && x.on);
-  if (!c || sub < c.min || (c.lim && c.used >= c.lim)) return 0;
-  return c.type === '%' ? Math.round(sub * c.val / 100) : c.type === 'ship' ? ship : Math.min(sub, c.val);
+function couponCheck(code, sub, ship, phone) {
+  if (!code) return { disc: 0 }; const c = all('coupons').find(x => x.code === String(code).toUpperCase().trim() && x.on);
+  if (!c) return { error: 'This coupon code is not valid.' };
+  if (c.lim && c.used >= c.lim) return { error: 'This coupon has reached its usage limit.' };
+  if (sub < c.min) return { error: `This coupon needs a minimum order of ৳${c.min}.` };
+  if (c.ret || c.once) { if (!phoneOk(String(phone || ''))) return { error: 'Please enter your phone number first — this coupon is linked to your number.' };
+    const mine = all('orders').filter(o => o.phone === phone);
+    if (c.ret && !mine.some(o => o.status === 'Delivered')) return { error: 'This coupon is for returning customers — it works on a number that has received an earlier order.' };
+    if (c.once && mine.some(o => o.coupon === c.code && !['Cancelled', 'Returned'].includes(o.status))) return { error: 'This coupon has already been used with this phone number.' }; }
+  return { disc: c.type === '%' ? Math.round(sub * c.val / 100) : c.type === 'ship' ? ship : Math.min(sub, c.val) };
 }
+const couponDisc = (code, sub, ship, phone) => couponCheck(code, sub, ship, phone).disc || 0;
 function moveStock(items, sign, why, who) {
   for (const it of items) { const p = get('products', it.pid); if (!p) continue; const v = p.vars.find(x => x.n === it.v); if (!v || v.stock == null) continue; v.stock = Math.max(0, v.stock + sign * it.qty); put('products', p);
     put('stocklog', { id: nextId('stocklog'), at: bdNow(), pid: p.id, name: p.name, v: v.n, qty: sign * it.qty, why, who }); }
@@ -236,7 +241,7 @@ async function api(req, res, url) {
     for (const it of items) { const v = get('products', it.pid).vars.find(x => x.n === it.v); if (!v || (v.stock != null && v.stock < it.qty && !v.back)) return send(res, 409, { error: `${it.name} (${it.v}) is out of stock.` }); }
     const sh = kget('ship'), zone = b.zone === 'out' ? 'out' : 'in', sub = items.reduce((a, c) => a + c.price * c.qty, 0);
     let ship = zone === 'in' ? sh.in : sh.out; if ((sh.free && sub >= sh.free) || items.some(i => i.free)) ship = 0;
-    const disc = couponDisc(b.coupon, sub, ship); const pay = b.pay === 'ssl' && settingsPublic().pay.ssl ? 'ssl' : 'cod';
+    const cc = couponCheck(b.coupon, sub, ship, phone); if (b.coupon && cc.error) return send(res, 400, { error: cc.error }); const disc = cc.disc || 0; const pay = b.pay === 'ssl' && settingsPublic().pay.ssl ? 'ssl' : 'cod';
     if (b.pay === 'ssl' && pay !== 'ssl') return send(res, 400, { error: 'Online payment is not available right now. Please choose Cash on Delivery.' });
     const o = { id: nextId('orders', 1001), date: bdNow(), name, phone, addr, zone, pay, paid: 0, note: str(b.note, 300), items, ship, disc, coupon: disc ? str(b.coupon, 30).toUpperCase() : '', status: 'Pending', src: 'Website', camp: str(b.utm, 100), staff: 0, cn: '', notes: [], log: [bdNow() + ' Order placed on website'], ip: ipOf(req) };
     put('orders', o); moveStock(items, -1, 'Order #' + o.id, 'Website');
@@ -265,7 +270,7 @@ async function api(req, res, url) {
     const v = phoneOk(phone) && all('orders').some(o => o.phone === phone && o.status === 'Delivered') ? 1 : 0;
     put('reviews', { id: nextId('reviews'), pid, name, phone, r, t: text, photos, ok: 0, v, date: bdToday() }); return send(res, 200, { ok: 1 });
   }
-  if (p === '/api/coupon' && m === 'GET') { const sub = num(q.get('sub')), ship = num(q.get('ship')); const d = couponDisc(q.get('code'), sub, ship); return send(res, 200, d ? { disc: d } : { error: 'Invalid coupon or minimum order not reached.' }); }
+  if (p === '/api/coupon' && m === 'GET') { if (limited('cpn:' + ipOf(req), 40)) return send(res, 429, { error: 'Too many tries. Please wait a few minutes.' }); const r = couponCheck(q.get('code'), num(q.get('sub')), num(q.get('ship')), str(q.get('phone'), 11)); return r.disc ? send(res, 200, { disc: r.disc }) : send(res, 400, { error: r.error || 'This coupon code is not valid.' }); }
   if (p === '/api/track' && m === 'GET') {
     if (limited('track:' + ipOf(req), 30)) return send(res, 429, { error: 'Too many searches. Please wait a few minutes.' });
     const phone = str(q.get('phone'), 11); if (!phoneOk(phone)) return send(res, 400, { error: 'Please enter a valid 11-digit phone number (01XXXXXXXXX).' });
@@ -383,7 +388,7 @@ async function api(req, res, url) {
     put('products', x); logAct(who, (old.id ? 'Edited' : 'Added') + ' product ' + x.name); return send(res, 200, x); }
   if (parts[0] === 'reviews') { if (!need('catalog')) return; if (parts[2] === 'delete') { del('reviews', parts[1]); return send(res, 200, { ok: 1 }); } const r = get('reviews', parts[1]); if (!r) return send(res, 404, { error: 'Not found' }); r.ok = b.ok ? 1 : 0; put('reviews', r); return send(res, 200, r); }
   if (parts[0] === 'coupons') { if (!need('marketing')) return; const ex = all('coupons').find(c => c.code === str(b.code, 30).toUpperCase());
-    const c = { ...(ex || { id: nextId('coupons'), used: 0 }), code: str(b.code, 30).toUpperCase(), type: ['%', '৳', 'ship'].includes(b.type) ? b.type : '%', val: Math.max(0, num(b.val)), min: Math.max(0, num(b.min)), lim: Math.max(0, num(b.lim)), on: b.on ? 1 : 0 };
+    const c = { ...(ex || { id: nextId('coupons'), used: 0 }), code: str(b.code, 30).toUpperCase(), type: ['%', '৳', 'ship'].includes(b.type) ? b.type : '%', val: Math.max(0, num(b.val)), min: Math.max(0, num(b.min)), lim: Math.max(0, num(b.lim)), ret: b.ret ? 1 : 0, once: b.once ? 1 : 0, on: b.on ? 1 : 0 };
     if (!c.code) return send(res, 400, { error: 'Code needed' }); put('coupons', c); return send(res, 200, c); }
   if (parts[0] === 'expenses') { if (!need('finance')) return; if (parts[2] === 'delete') { del('expenses', parts[1]); return send(res, 200, { ok: 1 }); }
     const e = { id: nextId('expenses'), date: /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? b.date : bdToday(), cat: str(b.cat, 40), src: str(b.src, 120), usd: num(b.usd) || 0, bdt: num(b.bdt) || 0, by: who }; put('expenses', e); logAct(who, 'Added expense ' + e.cat); return send(res, 200, e); }

@@ -225,6 +225,20 @@ details.acc[open] summary::after{content:'–'}
 .tcpn p{margin:0;font-size:13.5px;opacity:.9}
 @media(max-width:760px){.tgrid,.tgrow{grid-template-columns:1fr}.tsteps li{font-size:11px}.tsteps li span{width:30px;height:30px}.tsteps li:not(:last-child)::after{top:14px;left:calc(50% + 18px);right:calc(-50% + 18px)}}
 .btn svg{vertical-align:-3px}
+.tgift{max-width:920px;margin:18px auto 0;position:relative;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;background:linear-gradient(120deg,#A60002 0%,#7a0001 100%);color:#fff;border-radius:22px;padding:clamp(20px,3vw,30px) clamp(20px,3.4vw,36px);overflow:hidden;box-shadow:0 14px 34px rgba(166,0,2,.22)}
+.tgift::before,.tgift::after{content:"";position:absolute;width:26px;height:26px;border-radius:50%;background:#fff;top:50%;transform:translateY(-50%)}
+.tgift::before{left:-13px}.tgift::after{right:-13px}
+.tgl{display:flex;gap:16px;align-items:center;flex:1 1 320px}
+.tgi{flex:none;width:56px;height:56px;border-radius:16px;background:rgba(255,255,255,.14);display:grid;place-items:center}.tgi svg{width:30px;height:30px}
+.tgl small{font-weight:800;letter-spacing:.6px;text-transform:uppercase;font-size:12px;opacity:.85}
+.tgl h3{margin:4px 0 4px;font-size:clamp(18px,2.2vw,22px);line-height:1.3}
+.tgl p{margin:0;font-size:13.5px;opacity:.85;line-height:1.5}
+.tgr{display:flex;flex-direction:column;align-items:center;gap:10px;flex:0 0 auto;margin-inline:auto}
+.tgift .tcode{margin:0;padding:12px 26px;border:2px dashed rgba(255,255,255,.6);border-radius:14px;background:rgba(255,255,255,.06)}
+.tgift .tcode b{font-size:26px;letter-spacing:3px}
+.tgift .btn{background:#fff;color:#A60002;border-color:#fff;min-width:150px;justify-content:center}
+@media(max-width:600px){.tgl{flex-direction:column;text-align:center}.tgr{width:100%}.tgift .btn{width:100%}}
+
 .tgrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;max-width:920px;margin:18px auto 0}
 .tgrow .tcpn{display:flex;flex-direction:column;justify-content:center}
 .tmini{text-align:center;display:flex;flex-direction:column;align-items:center}
@@ -434,6 +448,7 @@ search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=
 cart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>',
 wa:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2m5.3 13.9c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8a10.9 10.9 0 0 1-4.4-3.9c-.6-.8-1-1.8-1-2.7 0-1 .5-1.5.8-1.8.2-.2.5-.3.6-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.3.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3"/></svg>',
 doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
+gift:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>',
 heart:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.7 4.2 7.2C19.5 16.4 12 21 12 21"/></svg>',
 share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>',
 x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
@@ -621,11 +636,9 @@ function vThanks(){const o=S.order;if(!o)return vHome();const bad=o.pay=='fail'|
 const items=o.items||[];const tot=o.total||0;const steps=String(T.steps||'').split('\n').map(x=>x.trim()).filter(Boolean);
 const pc=p=>(p.cats&&p.cats.length?p.cats:[p.cat]).filter(Boolean);const relIds=new Set(items.map(i=>i.pid));const cs=new Set(items.flatMap(i=>{const p=P(i.pid);return p?pc(p):[]}));
 let rel=D.products.filter(p=>!relIds.has(p.id)&&[...cs].some(c=>inCat(p,c)));if(rel.length<+T.relCount)rel=rel.concat(bestSelling().filter(p=>!relIds.has(p.id)&&!rel.includes(p)));rel=rel.slice(0,+T.relCount||0);
-const soc=[[F.fb,'Facebook',I.fb],[F.ig,'Instagram',I.ig],[F.tt,'TikTok',I.tt]].filter(x=>x[0]);
 const tel=String(T.helpPhone||F.phone||'').replace(/[^\d+]/g,'');
 const conf=bad||!T.confetti?'':`<div class="confetti" aria-hidden="true">${Array.from({length:22},(_,i)=>`<i style="left:${(i*4.6+3)%100}%;background:${['#A60002','#e8a500','#11713c','#d9c6a5','#A60002'][i%5]};animation-delay:${(i%7)*.12}s;--r:${(i*47)%360}deg"></i>`).join('')}</div>`;
 const acts=[T.showTrack&&`<button class="btn p" data-a="trackme" data-ph="${esc(o.phone||'')}">${esc(T.btnTrack)}</button>`,T.showReceipt&&items.length&&`<button class="btn k" data-a="receipt">${I.doc} ${esc(T.btnReceipt)}</button>`,T.wa&&`<a class="btn wa" href="https://wa.me/${esc(T.wa)}?text=${encodeURIComponent(String(T.waMsg||'').replace(/\{order\}/g,o.id))}" target="_blank" rel="noopener">${I.wa} ${esc(T.btnWa)}</a>`,T.showShop&&`<button class="btn" data-a="home">${esc(T.btnShop)}</button>`].filter(Boolean);
-const follow=T.showFollow&&soc.length,share=T.showShare;
 return `<div class="thx">${conf}<div class="wrap">
 <div class="thero"><div class="tck ${bad?'warn':''}"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/>${bad?'<path d="M26 14v16M26 37v1"/>':'<path d="M15 27l7 7 15-16"/>'}</svg></div>
 <h1>${bad?esc(T.badTitle):fill(T.heroTitle,o)}</h1><p class="tsub">${bad?fill(T.badText,o):fill(T.heroSub,o)}</p>
@@ -639,9 +652,7 @@ ${tot?`<div class="row t"><span>Total</span><span>${tk(tot)}</span></div>`:''}
 <div class="tpay ${paid?'ok':''}">${paid?fill(T.paidNote,o):fill(T.codNote,o)}</div>${o.warn?`<p class="note">${esc(o.warn)}</p>`:''}</div>
 <div class="tside">${o.addr||o.phone?`<div class="tcard"><h3>${esc(T.deliveryTitle)}</h3><p class="tad"><b>${esc(o.name||'')}</b><br>${esc(o.phone||'')}<br>${esc(o.addr||'')}</p>${T.helpText?`<p class="note" style="margin:8px 0 0">${esc(T.helpText)} <a href="tel:${esc(tel)}" style="color:#A60002;font-weight:800">${esc(T.helpPhone||F.phone||'')}</a></p>`:''}</div>`:''}
 ${acts.length?`<div class="tcard tact">${acts.join('')}</div>`:''}</div></div>
-${!bad&&(T.code||follow||share)?`<div class="tgrow">${T.code?`<div class="tcpn"><small>${esc(T.couponTitle)}</small><div class="tcode"><b>${esc(T.code)}</b><button type="button" data-a="cpycode" data-id="${esc(T.code)}">Copy</button></div>${T.note?`<p>${esc(T.note)}</p>`:''}</div>`:''}
-${follow?`<div class="tcard tmini"><span class="tmi">${I.heart}</span><h3>${esc(T.followTitle)}</h3>${T.followText?`<p>${esc(T.followText)}</p>`:''}<div class="tsoc">${soc.map(x=>`<a href="${esc(x[0])}" target="_blank" rel="noopener" aria-label="${x[1]}">${x[2]}<span>${x[1]}</span></a>`).join('')}</div></div>`:''}
-${share?`<div class="tcard tmini"><span class="tmi">${I.share}</span><h3>${esc(T.shareTitle)}</h3>${T.shareText?`<p>${esc(T.shareText)}</p>`:''}<button class="btn p s" data-a="share">${esc(T.shareBtn)}</button></div>`:''}</div>`:''}
+${!bad&&T.code?`<div class="tgift"><div class="tgl"><span class="tgi">${I.gift}</span><div><small>${esc(T.couponTitle)}</small><h3>${esc(T.note||'')}</h3>${T.couponRule?`<p>${esc(T.couponRule)}</p>`:''}</div></div><div class="tgr"><div class="tcode"><b>${esc(T.code)}</b></div><button type="button" class="btn s" data-a="cpycode" data-id="${esc(T.code)}">${esc(T.couponBtn||'Copy code')}</button></div></div>`:''}
 </div>${T.showRel&&rel.length&&!bad?`<section class="sec" style="padding-bottom:0"><div class="wrap"><div class="sh"><h2>${esc(T.relTitle)}</h2><a data-a="all" class="note" style="color:#A60002;font-weight:800;cursor:pointer">View all →</a></div><div class="grid">${rel.map(card).join('')}</div></div></section>`:''}</div>`}
 function receiptHtml(o){const T=thxT();const items=o.items||[];const paid=o.pay=='paid';const d=o.date?new Date(o.date):new Date();const ds=d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
 const sub=o.sub!=null?o.sub:items.reduce((a,i)=>a+i.price*i.qty,0);const tot=o.total||sub;const money=n=>'৳'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -732,7 +743,7 @@ let revPhotos=[];
 function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const m=1280,k=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.82))};im.onerror=()=>no(new Error('Could not read this image'));im.src=u})}
 document.addEventListener('change',async e=>{if(e.target.id!='rph2')return;const fs=[...e.target.files].slice(0,3);revPhotos=[];$('#rprev').innerHTML='<span class="note">Preparing photos…</span>';
 for(const f of fs){try{revPhotos.push(await shrink(f))}catch(x){}}$('#rprev').innerHTML=revPhotos.map(d=>`<img src="${d}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:10px">`).join('')+(e.target.files.length>3?'<span class="note">Only the first 3 photos are used.</span>':'')});
-async function applyCoupon(code){if(!code){S.coupon=null;S.disc=0;render();return}const t=totals();try{const r=await api('/api/coupon?'+new URLSearchParams({code,sub:t.sub,ship:t.ship}));S.coupon=code;S.disc=r.disc;toast('Coupon applied')}catch(e){S.coupon=null;S.disc=0;toast(e.message)}render()}
+async function applyCoupon(code){if(!code){S.coupon=null;S.disc=0;render();return}const t=totals();try{const r=await api('/api/coupon?'+new URLSearchParams({code,sub:t.sub,ship:t.ship,phone:(S.draft&&S.draft.phone)||''}));S.coupon=code;S.disc=r.disc;toast('Coupon applied')}catch(e){S.coupon=null;S.disc=0;toast(e.message)}render()}
 $('#modal').addEventListener('click',e=>{if(e.target.id=='modal')closeModal()});
 ['contextmenu','dragstart'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('.prot'))e.preventDefault()}));
 document.addEventListener('keydown',e=>{if(e.key=='Escape'){closeAll();closeModal()}});
