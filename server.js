@@ -128,7 +128,7 @@ const tries = new Map();
 function limited(ip, max = 10) { const now = Date.now(), t = (tries.get(ip) || []).filter(x => now - x < 15 * 60e3); t.push(now); tries.set(ip, t); if (tries.size > 5000) tries.clear(); return t.length > max; }
 
 /* ---------- order math ---------- */
-const settingsPublic = () => ({ footer: kget('footer', {}), pages: kget('pages', {}), ann: kget('ann'), ship: kget('ship'), trust: kget('trust'), hero: kget('hero'), cats: kget('cats'), pay: { cod: kget('pay').cod, ssl: kget('pay').ssl && !!kget('ssl').store_id } });
+const settingsPublic = () => ({ catSpin: kget('catSpin', 1), footer: kget('footer', {}), pages: kget('pages', {}), ann: kget('ann'), ship: kget('ship'), trust: kget('trust'), hero: kget('hero'), cats: kget('cats'), pay: { cod: kget('pay').cod, ssl: kget('pay').ssl && !!kget('ssl').store_id } });
 const productPublic = p => { const { cost, ...rest } = p; rest.vars = (p.vars || []).map(({ cost, ...v }) => v); return rest; };
 const orderTotal = o => o.items.reduce((a, c) => a + c.price * c.qty, 0) + o.ship - (o.disc || 0);
 function priceItems(items) {
@@ -377,6 +377,7 @@ async function api(req, res, url) {
     const imgOk = v => /^(\/uploads\/|\/banners\/|https:\/\/)[^\s"'<>]+$/.test(str(v, 300)) ? str(v, 300) : '';
     const linkOk = v => /^https:\/\/[^\s"'<>]+$/.test(str(v, 300)) ? str(v, 300) : '';
     if (b.cats) { const list = b.cats.slice(0, 60).map(c => ({ id: str(c.id, 30).toLowerCase().replace(/[^a-z0-9-]/g, '-'), name: str(c.name, 40), parent: str(c.parent, 30), hero: c.hero ? 1 : 0, c: str(c.c, 9) || '#333333', img: imgOk(c.img) })).filter(c => c.id && c.name); const ids = new Set(list.map(c => c.id)); list.forEach(c => { if (!ids.has(c.parent) || c.parent === c.id || (list.find(x => x.id === c.parent) || {}).parent) c.parent = ''; }); kset('cats', list); }
+    if (b.catSpin !== undefined) kset('catSpin', b.catSpin ? 1 : 0);
     if (b.footer) { const f = b.footer; kset('footer', { logo: imgOk(f.logo), tagline: str(f.tagline, 80), about: str(f.about, 400), phone: str(f.phone, 40), email: str(f.email, 120), addr: str(f.addr, 200), fb: linkOk(f.fb), ig: linkOk(f.ig), tt: linkOk(f.tt), copy: str(f.copy, 300) }); }
     if (b.pages) { const cur = kget('pages', {}); for (const k of ['privacy', 'refund', 'terms', 'contact']) if (b.pages[k]) cur[k] = { title: str(b.pages[k].title, 80) || (cur[k] || {}).title || k, body: str(b.pages[k].body, 20000) }; kset('pages', cur); }
     logAct(who, 'Updated website content'); return send(res, 200, { ok: 1 }); }
