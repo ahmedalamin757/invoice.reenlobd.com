@@ -223,6 +223,13 @@ footer a:hover,footer .fl:hover{color:#fff}
 .hbars i b{display:block;height:100%;background:var(--red);border-radius:6px}
 @media(max-width:860px){.adm{grid-template-columns:1fr}.side{display:none}.mtop{display:flex;gap:6px;overflow-x:auto;padding:10px;background:var(--ink);position:sticky;top:0;z-index:5}.mtop button{flex:none;background:#262626;color:#ddd;border:0;border-radius:9px;padding:8px 12px;font-weight:700;font-size:13px}.mtop button.on{background:var(--red);color:#fff}}
 @media(max-width:600px){.tbl{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid #eee}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+.pc .im img,.gal .main img{width:100%;height:100%;object-fit:cover;display:block}
+.pc .im img{transition:.35s}.pc:hover .im img{transform:scale(1.05)}
+.thumbs{overflow-x:auto;scrollbar-width:none}.thumbs button{flex:none;overflow:hidden}.thumbs img{width:100%;height:100%;object-fit:cover}
+.gal .main{overflow:hidden}
+.ci .th,.sri .th{overflow:hidden}.ci .th img,.sri .th img{width:100%;height:100%;object-fit:cover}
+.cat .cim{display:block;aspect-ratio:1;border-radius:16px;overflow:hidden}.cat .cim img{width:100%;height:100%;object-fit:cover;transition:.3s}.cat:hover .cim img{transform:scale(1.06)}.cat .cim svg{width:78%}
+.desc{white-space:pre-line}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -273,7 +280,9 @@ const saveCart=()=>{try{localStorage.setItem('reenlo_cart2',JSON.stringify(cart)
 const P=id=>D.products.find(p=>p.id==id);
 const C=id=>D.settings.cats.find(c=>c.id==id);
 const colors=p=>p.vars.map(v=>v.hex);
-const stockOf=p=>p.vars.reduce((a,v)=>a+v.stock,0);
+const avail=v=>v.stock==null?999:v.stock;const stockOf=p=>p.vars.reduce((a,v)=>a+avail(v),0);
+const imgOf=(p,v)=>((v||p.vars.find(x=>x.imgs&&x.imgs.length)||p.vars[0]).imgs||[])[0]||'';
+const pic=(src,alt,fallback)=>src?`<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" decoding="async">`:fallback;
 const varOf=(p,hex)=>p.vars.find(v=>v.hex==hex)||p.vars[0];
 const rating=pid=>{const r=D.reviews.filter(x=>x.pid==pid);return {n:r.length,a:r.length?r.reduce((s,x)=>s+x.r,0)/r.length:0}};
 const stars=(a,n)=>`<span class="stars">${'★'.repeat(Math.round(a))}${'☆'.repeat(5-Math.round(a))}${n!=null?`<em>(${n})</em>`:''}</span>`;
@@ -300,7 +309,7 @@ ${cats.map(c=>`<div class="mcat" data-a="cat" data-id="${esc(c.id)}"><span class
 <aside class="dr r" id="cdr"><div class="drh">Your Cart<button class="ib" data-a="close" aria-label="Close">${I.x}</button></div><div class="drb" id="cbody"></div><div class="drf" id="cfoot"></div></aside>
 <div class="so" id="so"><div class="wrap"><div style="display:flex;gap:10px;align-items:center"><input class="sin" id="sin" placeholder="Search backpacks, travel bags…" autocomplete="off"><button class="ib" data-a="close" aria-label="Close">${I.x}</button></div><div id="sres"></div></div></div>`}
 function card(p){const r=rating(p.id),off=p.cmp>p.price?Math.round((1-p.price/p.cmp)*100):0,st=stockOf(p);
-return `<div class="pc" data-a="prod" data-id="${p.id}"><div class="im">${bag(p.t,colors(p)[0])}${off?`<span class="off">-${off}%</span>`:''}${st<=0?'<span class="so2">Sold out</span>':st<=5?'<span class="so2" style="background:#e8a500;color:#111">Low stock</span>':''}${st>0?`<button class="qa" data-a="quick" data-id="${p.id}" aria-label="Add to cart">${I.plus}</button>`:''}</div>
+return `<div class="pc" data-a="prod" data-id="${p.id}"><div class="im">${pic(imgOf(p),p.name,bag(p.t,colors(p)[0]))}${off?`<span class="off">-${off}%</span>`:''}${st<=0?'<span class="so2">Sold out</span>':st<=5&&p.vars.every(v=>v.stock!=null)?'<span class="so2" style="background:#e8a500;color:#111">Low stock</span>':''}${st>0?`<button class="qa" data-a="quick" data-id="${p.id}" aria-label="Add to cart">${I.plus}</button>`:''}</div>
 <h3>${esc(p.name)}</h3>${r.n?stars(r.a,r.n):''}<div class="pr">${tk(p.price)}${p.cmp>p.price?`<s>${tk(p.cmp)}</s>`:''}</div></div>`}
 function footer(){return `<footer><div class="wrap fg"><div><img src="${LW}" alt="REENLO" style="height:22px"><p style="margin:12px 0 0;color:#fff;font-weight:800">Carry Your Confidence</p><p class="note" style="color:#a8a8a8;max-width:34ch">Premium bags and lifestyle accessories, delivered all over Bangladesh.</p>
 <div class="soc"><a href="https://facebook.com/reenlobd" target="_blank" rel="noopener" aria-label="Facebook">${I.fb}</a><a href="https://instagram.com/reenlo.com.bd" target="_blank" rel="noopener" aria-label="Instagram">${I.ig}</a><a href="https://tiktok.com" target="_blank" rel="noopener" aria-label="TikTok">${I.tt}</a></div></div>
@@ -313,7 +322,7 @@ function trustBand(){const t=[[I.cod,'Cash on Delivery'],[I.swap,'15-Day Replace
 function vHome(){const h=D.settings.hero;const feat=D.products.filter(p=>p.feat);
 return `<section class="hero"><div class="slides" id="slides">${h.map(s=>`<div class="slide" style="background:${esc(s.bg)}"><div><h1>${esc(s.h)}</h1><p>${esc(s.p)}</p><button class="btn ${s.bg=='#A60002'?'k':'p'}" data-a="${s.cat?'cat':'all'}" data-id="${esc(s.cat||'')}">${esc(s.b)} →</button></div><div class="art">${bag(s.t,s.c,1)}</div></div>`).join('')}</div>
 <div class="dots">${h.map((s,i)=>`<button data-a="dot" data-i="${i}" class="${i?'':'on'}" aria-label="Slide ${i+1}"></button>`).join('')}</div></section>
-<section class="sec"><div class="wrap"><div class="sh"><h2>Shop by Category</h2></div><div class="cats">${D.settings.cats.filter(c=>c.hero).map(c=>`<button class="cat" data-a="cat" data-id="${esc(c.id)}">${bag(catType(c.id),c.c)}<b>${esc(c.name)}</b><small>${D.products.filter(p=>p.cat==c.id).length} styles</small></button>`).join('')}</div></div></section>
+<section class="sec"><div class="wrap"><div class="sh"><h2>Shop by Category</h2></div><div class="cats">${D.settings.cats.filter(c=>c.hero).map(c=>`<button class="cat" data-a="cat" data-id="${esc(c.id)}"><span class="cim">${(()=>{const p=D.products.find(x=>x.cat==c.id&&imgOf(x));return pic(p&&imgOf(p),c.name,bag(catType(c.id),c.c))})()}</span><b>${esc(c.name)}</b><small>${D.products.filter(p=>p.cat==c.id).length} styles</small></button>`).join('')}</div></div></section>
 ${trustBand()}
 ${feat.length?`<section class="sec"><div class="wrap"><div class="sh"><h2>Best Sellers</h2><a data-a="all">View all →</a></div><div class="grid">${feat.map(card).join('')}</div></div></section>`:''}
 <section class="sec" style="padding-top:0"><div class="wrap"><div class="sh"><h2>New Arrivals</h2><a data-a="all">View all →</a></div><div class="grid">${D.products.slice().reverse().map(card).join('')}</div></div></section>`}
@@ -325,26 +334,26 @@ return `<section class="sec"><div class="wrap"><div class="crumb" data-a="home">
 <select id="fmax"><option value="">Any price</option>${[1500,2500,4000].map(v=>`<option value="${v}" ${f.max==v?'selected':''}>Under ${tk(v)}</option>`).join('')}</select>
 <label class="note" style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="fstock" ${f.stock?'checked':''}> In stock only</label></div>
 <div class="grid">${list.map(card).join('')||'<p>No products match.</p>'}</div></div></section>`}
-function vProduct(){const p=P(S.pid);if(!p)return vHome();const cols=colors(p);const col=S.color||cols[0];const vr=varOf(p,col);const r=rating(p.id);const revs=D.reviews.filter(x=>x.pid==p.id);
+function vProduct(){const p=P(S.pid);if(!p)return vHome();const cols=colors(p);const col=S.color||(p.vars.find(v=>avail(v)>0)||p.vars[0]).hex;const vr=varOf(p,col);const ims=vr.imgs&&vr.imgs.length?vr.imgs:null;if(ims&&S.img>=ims.length)S.img=0;const r=rating(p.id);const revs=D.reviews.filter(x=>x.pid==p.id);
 const off=p.cmp>p.price?Math.round((1-p.price/p.cmp)*100):0;const views=[0,1,2];
 const rel=D.products.filter(x=>x.id!=p.id&&(x.cat==p.cat||x.t==p.t)).concat(D.products.filter(x=>x.id!=p.id)).filter((x,i,a)=>a.indexOf(x)==i).slice(0,4);
 const dist=[5,4,3,2,1].map(s=>[s,revs.filter(x=>x.r==s).length]);const tr=[I.cod,I.swap,I.eye,I.truck,I.shield,I.phone];
-return `<div class="wrap ppage"><div class="pp"><div class="gal"><div class="main">${bag(p.t,col,S.img==1)}</div><div class="thumbs">${views.map(i=>`<button data-a="img" data-i="${i}" class="${S.img==i?'on':''}" aria-label="Image ${i+1}">${bag(p.t,i==2?cols[1]||col:col,i==1)}</button>`).join('')}</div></div>
+return `<div class="wrap ppage"><div class="pp"><div class="gal"><div class="main">${ims?`<img src="${esc(ims[S.img])}" alt="${esc(p.name)} ${esc(vr.n)}">`:bag(p.t,col,S.img==1)}</div>${ims&&ims.length<2?'':`<div class="thumbs">${ims?ims.map((u,i)=>`<button data-a="img" data-i="${i}" class="${S.img==i?'on':''}" aria-label="Image ${i+1}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join(''):views.map(i=>`<button data-a="img" data-i="${i}" class="${S.img==i?'on':''}" aria-label="Image ${i+1}">${bag(p.t,i==2?cols[1]||col:col,i==1)}</button>`).join('')}</div>`}</div>
 <div class="pi"><div class="crumb" data-a="cat" data-id="${esc(p.cat)}">Home / ${esc(C(p.cat)?.name||'')}</div><h1>${esc(p.name)}</h1>
 <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">${stars(r.a,r.n)}<span class="note">SKU: RN-${String(p.id).padStart(4,'0')}</span></div>
 <div style="margin:12px 0 4px;display:flex;gap:10px;align-items:center"><span class="pr">${tk(p.price)}${p.cmp>p.price?`<s>${tk(p.cmp)}</s>`:''}</span>${off?`<span class="chip" style="background:#fff0f0;color:var(--red)">Save ${off}%</span>`:''}</div>
-<div class="note" style="font-weight:700;color:${vr.stock<=0?'var(--red)':vr.stock<=5?'#b87900':'#11713c'}">${vr.stock<=0?'This color is sold out':vr.stock<=5?`Only ${vr.stock} left in stock`:'In stock'}</div>
-<div class="lbl" style="margin-top:16px">Color: <span style="font-weight:600">${esc(vr.n)}</span></div><div class="sw">${p.vars.map(v=>`<button data-a="color" data-c="${esc(v.hex)}" class="${v.hex==col?'on':''}" style="background:${esc(v.hex)};${v.stock?'':'opacity:.35'}" aria-label="${esc(v.n)}"></button>`).join('')}</div>
+<div class="note" style="font-weight:700;color:${avail(vr)<=0?'var(--red)':avail(vr)<=5?'#b87900':'#11713c'}">${avail(vr)<=0?'This color is sold out':avail(vr)<=5?`Only ${vr.stock} left in stock`:'In stock'}</div>
+<div class="lbl" style="margin-top:16px">Color: <span style="font-weight:600">${esc(vr.n)}</span></div><div class="sw">${p.vars.map(v=>`<button data-a="color" data-c="${esc(v.hex)}" class="${v.hex==col?'on':''}" style="background:${esc(v.hex)};${avail(v)?'':'opacity:.35'}" title="${esc(v.n)}" aria-label="${esc(v.n)}"></button>`).join('')}</div>
 <div class="lbl">Quantity</div><div class="qty" style="margin-top:6px"><button data-a="pq" data-d="-1">−</button><span>${S.qty}</span><button data-a="pq" data-d="1">+</button></div>
-<div class="acts"><button class="btn" data-a="add" ${vr.stock<=0?'disabled':''}>Add to Cart</button><button class="btn p" data-a="buy" ${vr.stock<=0?'disabled':''}>Order Now</button></div>
+<div class="acts"><button class="btn" data-a="add" ${avail(vr)<=0?'disabled':''}>Add to Cart</button><button class="btn p" data-a="buy" ${avail(vr)<=0?'disabled':''}>Order Now</button></div>
 <div class="trust">${D.settings.trust.map((t,i)=>`<div>${tr[i%tr.length]}${esc(t)}</div>`).join('')}</div>
-<details class="acc" open><summary>Description</summary><p>${esc(p.desc||`The ${p.name} is designed for everyday confidence — clean lines, durable materials and smart storage so everything has its place.`)}</p></details>
+<details class="acc" open><summary>Description</summary><p class="desc">${esc((p.desc||'').replace(/\n{2,}/g,'\n')||`The ${p.name} is designed for everyday confidence — clean lines, durable materials and smart storage so everything has its place.`)}</p></details>
 ${Object.keys(p.spec||{}).length?`<details class="acc"><summary>Specifications</summary><table class="spec">${Object.entries(p.spec).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table></details>`:''}
 <details class="acc"><summary>Delivery &amp; Returns</summary><p>Inside Dhaka ${tk(D.settings.ship.in)} (1–2 days). Outside Dhaka ${tk(D.settings.ship.out)} (2–4 days). Check the product at your door before paying. 15-day replacement guarantee on every product.</p></details></div></div>
 <section class="sec"><div class="sh"><h2>Customer Reviews</h2></div><div class="rv"><div><div class="rbig">${r.n?r.a.toFixed(1):'–'}</div>${stars(r.a)}<p class="note">${r.n} review${r.n==1?'':'s'}</p>${dist.map(([s,n])=>`<div class="bar"><span>${s}★</span><i><b style="width:${r.n?n/r.n*100:0}%"></b></i><span>${n}</span></div>`).join('')}<button class="btn w" style="margin-top:16px" data-a="wrev">Write a Review</button></div>
 <div>${revs.map(x=>`<div class="rc"><b>${esc(x.name)}</b>${x.v?'<span class="vb">Verified Buyer</span>':''}<div>${stars(x.r)} <span class="note">${esc(x.date)}</span></div><p style="margin:6px 0 0">${esc(x.t)}</p></div>`).join('')||'<p class="note">No reviews yet — be the first.</p>'}</div></div></section>
 ${rel.length?`<section class="sec" style="padding-top:0"><div class="sh"><h2>You May Also Like</h2></div><div class="grid">${rel.map(card).join('')}</div></section>`:''}</div>
-<div class="msticky"><button class="btn" data-a="add" ${vr.stock<=0?'disabled':''}>Add to Cart</button><button class="btn p" data-a="buy" ${vr.stock<=0?'disabled':''}>Order Now</button></div>`}
+<div class="msticky"><button class="btn" data-a="add" ${avail(vr)<=0?'disabled':''}>Add to Cart</button><button class="btn p" data-a="buy" ${avail(vr)<=0?'disabled':''}>Order Now</button></div>`}
 function lines(){return (S.buyNow?[S.buyNow]:cart).filter(c=>P(c.pid))}
 function totals(){const L=lines();const sub=L.reduce((a,c)=>a+P(c.pid).price*c.qty,0);const sh=D.settings.ship;let ship=S.zone=='in'?+sh.in:+sh.out;if(sh.free&&sub>=sh.free)ship=0;const disc=S.coupon?Math.min(S.disc,sub+ship):0;return {sub,ship,disc,total:sub+ship-disc}}
 function vCheckout(){const L=lines();if(!L.length)return `<div class="wrap sec" style="text-align:center"><h2>Your cart is empty</h2><button class="btn p" data-a="all">Continue Shopping</button></div>`;
@@ -358,7 +367,7 @@ return `<div class="wrap"><div class="co"><form class="f" id="cof" novalidate><h
 <label style="margin-top:8px">Order note (optional)<input id="cnote" value="${esc(dr.note||'')}" placeholder="Anything we should know?"></label>
 <div class="err" id="cerr"></div><button class="btn p w" style="height:58px;font-size:18px" type="submit" ${S.busy?'disabled':''}>${S.busy?'Placing your order…':'Confirm Order · '+tk(t.total)}</button>
 <p class="note" style="text-align:center;margin:0">🔒 Your information is safe. Check the product at your door before paying.</p></form>
-<aside class="sum"><b style="font-size:18px">Order Summary</b>${L.map(c=>{const p=P(c.pid);return `<div class="ci"><span class="th">${bag(p.t,c.hex)}</span><span><b style="font-size:14.5px">${esc(p.name)}</b><br><span class="note">${esc(c.v)} · Qty ${c.qty}</span></span><b>${tk(p.price*c.qty)}</b></div>`}).join('')}
+<aside class="sum"><b style="font-size:18px">Order Summary</b>${L.map(c=>{const p=P(c.pid);return `<div class="ci"><span class="th">${pic(c.img,p.name,bag(p.t,c.hex))}</span><span><b style="font-size:14.5px">${esc(p.name)}</b><br><span class="note">${esc(c.v)} · Qty ${c.qty}</span></span><b>${tk(p.price*c.qty)}</b></div>`}).join('')}
 <div style="display:flex;gap:8px;margin:14px 0"><input id="cpn" placeholder="Coupon code" value="${esc(S.coupon||'')}" style="flex:1;height:44px;border:1.5px solid #d6d6d6;border-radius:12px;padding:0 12px"><button class="btn s k" data-a="coupon" type="button" style="height:44px">Apply</button></div>
 <div class="row"><span>Subtotal</span><b>${tk(t.sub)}</b></div><div class="row"><span>Delivery (${S.zone=='in'?'Inside':'Outside'} Dhaka)</span><b>${tk(t.ship)}</b></div>${t.disc?`<div class="row" style="color:#11713c"><span>Discount (${esc(S.coupon)})</span><b>−${tk(t.disc)}</b></div>`:''}<div class="row t"><span>Total</span><span>${tk(t.total)}</span></div></aside></div></div>`}
 function vThanks(){const o=S.order;if(!o)return vHome();const bad=o.pay=='fail'||o.pay=='cancel';
@@ -382,15 +391,15 @@ function render(){const body={home:vHome,list:vList,product:vProduct,checkout:vC
 $('#app').innerHTML=annBar()+header()+`<main>${body()}</main>`+footer();renderCart();if(S.view=='home')heroAuto()}
 function renderCart(){const b=$('#cbody'),f=$('#cfoot');if(!b)return;cart=cart.filter(c=>P(c.pid));
 if(!cart.length){b.innerHTML=`<div style="text-align:center;padding:40px 0"><div style="width:64px;margin:0 auto;color:#bbb">${I.cart}</div><p style="font-weight:800">Your cart is empty</p><button class="btn p" data-a="all">Start Shopping</button></div>`;f.innerHTML='';return}
-b.innerHTML=cart.map((c,i)=>{const p=P(c.pid);return `<div class="ci"><span class="th">${bag(p.t,c.hex)}</span><div><b style="font-size:14.5px">${esc(p.name)}</b><div class="note">${esc(c.v)}</div><div class="pr" style="font-size:14px">${tk(p.price)}</div><div class="qty" style="margin-top:6px"><button data-a="cq" data-i="${i}" data-d="-1">−</button><span>${c.qty}</span><button data-a="cq" data-i="${i}" data-d="1">+</button></div></div><button class="ib" data-a="crm" data-i="${i}" aria-label="Remove">${I.x}</button></div>`}).join('');
+b.innerHTML=cart.map((c,i)=>{const p=P(c.pid);return `<div class="ci"><span class="th">${pic(c.img,p.name,bag(p.t,c.hex))}</span><div><b style="font-size:14.5px">${esc(p.name)}</b><div class="note">${esc(c.v)}</div><div class="pr" style="font-size:14px">${tk(p.price)}</div><div class="qty" style="margin-top:6px"><button data-a="cq" data-i="${i}" data-d="-1">−</button><span>${c.qty}</span><button data-a="cq" data-i="${i}" data-d="1">+</button></div></div><button class="ib" data-a="crm" data-i="${i}" aria-label="Remove">${I.x}</button></div>`}).join('');
 const sub=cart.reduce((a,c)=>a+P(c.pid).price*c.qty,0);f.innerHTML=`<div class="row" style="font-weight:900;font-size:18px"><span>Subtotal</span><span>${tk(sub)}</span></div><p class="note" style="margin:4px 0 12px">Delivery calculated at checkout · Cash on Delivery available</p><button class="btn p w" data-a="checkout">Checkout</button>`}
 let heroT;function heroAuto(){clearInterval(heroT);const s=$('#slides');if(!s)return;const set=()=>{const k=Math.round(s.scrollLeft/s.clientWidth);document.querySelectorAll('.dots button').forEach((b,j)=>b.classList.toggle('on',j==k))};s.addEventListener('scroll',set,{passive:true});
 heroT=setInterval(()=>{if(!document.body.contains(s)){clearInterval(heroT);return}const i=(Math.round(s.scrollLeft/s.clientWidth)+1)%D.settings.hero.length;s.scrollTo({left:i*s.clientWidth,behavior:'smooth'})},5000)}
 function closeAll(){['#ov','#mdr','#cdr','#so'].forEach(k=>$(k)?.classList.remove('on'))}
 function open(k){closeAll();$('#ov').classList.add('on');$(k).classList.add('on')}
-function addCart(pid,qty,hex){const p=P(pid);const v=varOf(p,hex||colors(p)[0]);if(v.stock<=0){toast('This color is sold out');return false}const e=cart.find(c=>c.pid==pid&&c.v==v.n);if(e)e.qty=Math.min(v.stock,e.qty+qty);else cart.push({pid,qty:Math.min(qty,v.stock),v:v.n,hex:v.hex});saveCart();renderCart();return true}
+function addCart(pid,qty,hex){const p=P(pid);const v=varOf(p,hex||(p.vars.find(x=>avail(x)>0)||p.vars[0]).hex);if(avail(v)<=0){toast('This color is sold out');return false}const e=cart.find(c=>c.pid==pid&&c.v==v.n);if(e)e.qty=Math.min(avail(v),20,e.qty+qty);else cart.push({pid,qty:Math.min(qty,avail(v),20),v:v.n,hex:v.hex,img:(v.imgs||[])[0]||''});saveCart();renderCart();return true}
 function doSearch(q){q=q.trim().toLowerCase();const r=$('#sres');if(!q){r.innerHTML=`<p class="note" style="margin-top:14px">Popular: ${['Backpack','Travel','Duffel','Cross'].map(t=>`<b style="cursor:pointer;color:var(--red)" data-a="sq" data-q="${t}">${t}</b>`).join(' · ')}</p>`;return}
-const m=D.products.filter(p=>(p.name+' '+(C(p.cat)?.name||'')).toLowerCase().includes(q));r.innerHTML=m.length?`<div class="sr">${m.map(p=>`<div class="sri" data-a="prod" data-id="${p.id}"><span class="th">${bag(p.t,colors(p)[0])}</span><span><b>${esc(p.name)}</b><br><span class="pr">${tk(p.price)}</span></span></div>`).join('')}</div>`:`<p style="margin-top:14px">No results for "<b>${esc(q)}</b>". Try "backpack" or "travel".</p>`}
+const m=D.products.filter(p=>(p.name+' '+(C(p.cat)?.name||'')).toLowerCase().includes(q));r.innerHTML=m.length?`<div class="sr">${m.map(p=>`<div class="sri" data-a="prod" data-id="${p.id}"><span class="th">${pic(imgOf(p),p.name,bag(p.t,colors(p)[0]))}</span><span><b>${esc(p.name)}</b><br><span class="pr">${tk(p.price)}</span></span></div>`).join('')}</div>`:`<p style="margin-top:14px">No results for "<b>${esc(q)}</b>". Try "backpack" or "travel".</p>`}
 let incT,incLast='';function capture(){S.draft={name:$('#cn')?.value||'',phone:($('#cp')?.value||'').trim(),addr:$('#ca')?.value||'',note:$('#cnote')?.value||''};const d=S.draft;
 if(/^01[3-9]\d{8}$/.test(d.phone)){clearTimeout(incT);incT=setTimeout(()=>{const key=d.phone+d.name+d.addr;if(key==incLast)return;incLast=key;api('/api/incomplete',{body:{phone:d.phone,name:d.name,addr:d.addr,items:lines().map(c=>({pid:c.pid,v:c.v,qty:c.qty}))}}).catch(()=>{})},1500)}}
 async function placeOrder(){const d=S.draft,er=$('#cerr');
@@ -413,12 +422,12 @@ case 'close':closeAll();break;case 'home':go('home');break;
 case 'cat':go('list',{cat:id||null,f:null});break;case 'all':go('list',{cat:null,f:null});break;
 case 'prod':if(e.target.closest('.qa'))return;go('product',{pid:+id,img:0,color:null,qty:1});break;
 case 'quick':e.stopPropagation();if(addCart(+id,1)){toast('Added to cart');open('#cdr')}break;
-case 'img':S.img=+el.dataset.i;render();break;case 'color':S.color=el.dataset.c;S.qty=1;render();break;
-case 'pq':{const v=varOf(P(S.pid),S.color||colors(P(S.pid))[0]);S.qty=Math.max(1,Math.min(Math.max(1,v.stock),S.qty+ +el.dataset.d));render();break}
+case 'img':S.img=+el.dataset.i;render();break;case 'color':S.color=el.dataset.c;S.qty=1;S.img=0;render();break;
+case 'pq':{const p=P(S.pid);const v=varOf(p,S.color||(p.vars.find(x=>avail(x)>0)||p.vars[0]).hex);S.qty=Math.max(1,Math.min(Math.min(20,Math.max(1,avail(v))),S.qty+ +el.dataset.d));render();break}
 case 'add':if(addCart(S.pid,S.qty,S.color)){toast('Added to cart');open('#cdr')}break;
-case 'buy':{const p=P(S.pid),v=varOf(p,S.color||colors(p)[0]);S.buyNow={pid:p.id,qty:S.qty,v:v.n,hex:v.hex};S.coupon=null;S.disc=0;go('checkout');break}
+case 'buy':{const p=P(S.pid),v=varOf(p,S.color||(p.vars.find(x=>avail(x)>0)||p.vars[0]).hex);S.buyNow={pid:p.id,qty:S.qty,v:v.n,hex:v.hex,img:(v.imgs||[])[0]||''};S.coupon=null;S.disc=0;go('checkout');break}
 case 'checkout':S.buyNow=null;go('checkout');break;
-case 'cq':{const c=cart[+el.dataset.i];const v=varOf(P(c.pid),c.hex);c.qty=Math.max(1,Math.min(v.stock||1,c.qty+ +el.dataset.d));saveCart();renderCart();break}
+case 'cq':{const c=cart[+el.dataset.i];const v=P(c.pid).vars.find(x=>x.n==c.v)||varOf(P(c.pid),c.hex);c.qty=Math.max(1,Math.min(Math.min(20,avail(v)||1),c.qty+ +el.dataset.d));saveCart();renderCart();break}
 case 'crm':cart.splice(+el.dataset.i,1);saveCart();renderCart();break;
 case 'dot':{const s=$('#slides');s.scrollTo({left:+el.dataset.i*s.clientWidth,behavior:'smooth'});break}
 case 'zone':capture();S.zone=el.dataset.z;if(S.coupon)applyCoupon(S.coupon);else render();break;case 'pay':capture();S.pay=el.dataset.p;render();break;

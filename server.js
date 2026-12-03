@@ -61,6 +61,15 @@ if (!kget('seeded', false)) {
   put('coupons', { id: 1, code: 'REENLO10', type: '%', val: 10, min: 1500, lim: 0, used: 0, on: 1 });
   kset('seeded', true);
 }
+/* one-time import of the WooCommerce catalog (Dec 2026) */
+if (!kget('import_wc_2026_12', false)) {
+  try {
+    const items = J(fs.readFileSync(path.join(__dirname, 'catalog-import.json'), 'utf8'));
+    for (const p of all('products')) if (p.sample && p.active) { p.active = 0; put('products', p); }
+    for (const p of items) if (!get('products', p.id)) put('products', { ...p, sample: 0 });
+    kset('import_wc_2026_12', true); console.log('Imported ' + items.length + ' products from catalog-import.json');
+  } catch (e) { console.error('Catalog import failed:', e.message); }
+}
 /* setup code for the very first admin account */
 let SETUP_CODE = null;
 if (!db.prepare('SELECT COUNT(*) c FROM users').get().c) {
@@ -98,7 +107,7 @@ function priceItems(items) {
   for (const it of (Array.isArray(items) ? items : []).slice(0, 20)) {
     const p = get('products', it.pid); if (!p || !p.active) throw new Error('A product in your cart is no longer available.');
     const v = p.vars.find(x => x.n === it.v) || p.vars[0]; const qty = Math.max(1, Math.min(20, Math.floor(num(it.qty))));
-    out.push({ pid: p.id, name: p.name, v: v.n, hex: v.hex, qty, price: p.price, cost: p.cost });
+    out.push({ pid: p.id, name: p.name, v: v.n, hex: v.hex, img: (v.imgs || [])[0] || '', qty, price: p.price, cost: p.cost });
   }
   if (!out.length) throw new Error('Your cart is empty.');
   return out;
@@ -109,7 +118,7 @@ function couponDisc(code, sub, ship) {
   return c.type === '%' ? Math.round(sub * c.val / 100) : c.type === 'ship' ? ship : Math.min(sub, c.val);
 }
 function moveStock(items, sign, why, who) {
-  for (const it of items) { const p = get('products', it.pid); if (!p) continue; const v = p.vars.find(x => x.n === it.v); if (!v) continue; v.stock = Math.max(0, v.stock + sign * it.qty); put('products', p);
+  for (const it of items) { const p = get('products', it.pid); if (!p) continue; const v = p.vars.find(x => x.n === it.v); if (!v || v.stock == null) continue; v.stock = Math.max(0, v.stock + sign * it.qty); put('products', p);
     put('stocklog', { id: nextId('stocklog'), at: bdNow(), pid: p.id, name: p.name, v: v.n, qty: sign * it.qty, why, who }); }
 }
 
@@ -171,7 +180,7 @@ async function api(req, res, url) {
     const todayCount = all('orders').filter(o => o.phone === phone && o.date.startsWith(bdToday())).length;
     if (todayCount >= (kget('rules').maxPerDay || 3)) return send(res, 429, { error: 'Too many orders from this number today. Please call 09643221188.' });
     let items; try { items = priceItems(b.items); } catch (e) { return send(res, 400, { error: e.message }); }
-    for (const it of items) { const v = get('products', it.pid).vars.find(x => x.n === it.v); if (!v || v.stock < it.qty) return send(res, 409, { error: `${it.name} (${it.v}) is out of stock.` }); }
+    for (const it of items) { const v = get('products', it.pid).vars.find(x => x.n === it.v); if (!v || (v.stock != null && v.stock < it.qty)) return send(res, 409, { error: `${it.name} (${it.v}) is out of stock.` }); }
     const sh = kget('ship'), zone = b.zone === 'out' ? 'out' : 'in', sub = items.reduce((a, c) => a + c.price * c.qty, 0);
     let ship = zone === 'in' ? sh.in : sh.out; if (sh.free && sub >= sh.free) ship = 0;
     const disc = couponDisc(b.coupon, sub, ship); const pay = b.pay === 'ssl' && settingsPublic().pay.ssl ? 'ssl' : 'cod';
@@ -273,11 +282,11 @@ async function api(req, res, url) {
     if (b.st) i.st = str(b.st, 20); put('incomplete', i); return send(res, 200, i); }
   if (parts[0] === 'products') { if (!need('catalog')) return;
     if (parts[2] === 'delete') { const x = get('products', parts[1]); if (x) { x.active = 0; put('products', x); logAct(who, 'Archived product ' + x.name); } return send(res, 200, { ok: 1 }); }
-    if (parts[2] === 'stock') { const x = get('products', parts[1]); const v = x && x.vars[+b.vi]; if (!v) return send(res, 404, { error: 'Not found' }); const qn = Math.round(num(b.qty)); v.stock = Math.max(0, v.stock + qn); put('products', x);
+    if (parts[2] === 'stock') { const x = get('products', parts[1]); const v = x && x.vars[+b.vi]; if (!v) return send(res, 404, { error: 'Not found' }); const qn = Math.round(num(b.qty)); v.stock = Math.max(0, (v.stock || 0) + qn); put('products', x);
       put('stocklog', { id: nextId('stocklog'), at: bdNow(), pid: x.id, name: x.name, v: v.n, qty: qn, why: str(b.why, 100) || 'Stock adjustment', who }); logAct(who, `Stock ${qn > 0 ? '+' : ''}${qn}: ${x.name} (${v.n})`); return send(res, 200, x); }
     const id = +parts[1] || nextId('products'); const old = get('products', id) || {};
-    const vars = (Array.isArray(b.vars) ? b.vars : []).slice(0, 20).map(v => ({ n: str(v.n, 30) || 'Default', hex: /^#[0-9a-f]{6}$/i.test(v.hex) ? v.hex : '#111111', stock: Math.max(0, Math.round(num(v.stock))) }));
-    const x = { ...old, id, name: str(b.name, 120) || 'New product', cat: str(b.cat, 40) || 'backpack', t: ['backpack', 'travel', 'cross', 'gym'].includes(b.t) ? b.t : 'backpack', price: Math.max(0, num(b.price)), cmp: Math.max(0, num(b.cmp)), cost: Math.max(0, num(b.cost)), feat: b.feat ? 1 : 0, active: b.active === 0 ? 0 : 1, vars: vars.length ? vars : [{ n: 'Default', hex: '#111111', stock: 0 }], spec: typeof b.spec === 'object' && b.spec ? Object.fromEntries(Object.entries(b.spec).slice(0, 12).map(([k, v]) => [str(k, 40), str(v, 120)])) : (old.spec || {}), desc: str(b.desc ?? old.desc, 2000), sample: 0 };
+    const vars = (Array.isArray(b.vars) ? b.vars : []).slice(0, 20).map(v => ({ n: str(v.n, 30) || 'Default', hex: /^#[0-9a-f]{6}$/i.test(v.hex) ? v.hex : '#111111', stock: v.stock === null || v.stock === '' || v.stock === undefined ? null : Math.max(0, Math.round(num(v.stock))), imgs: (Array.isArray(v.imgs) ? v.imgs : []).map(u => str(u, 400)).filter(u => /^https:\/\/[^\s"'<>]+$/.test(u)).slice(0, 8), sku: str(v.sku, 40) }));
+    const x = { ...old, id, name: str(b.name, 120) || 'New product', cat: str(b.cat, 40) || 'backpack', t: ['backpack', 'travel', 'cross', 'gym'].includes(b.t) ? b.t : 'backpack', price: Math.max(0, num(b.price)), cmp: Math.max(0, num(b.cmp)), cost: Math.max(0, num(b.cost)), feat: b.feat ? 1 : 0, active: b.active === 0 ? 0 : 1, vars: vars.length ? vars : [{ n: 'Default', hex: '#111111', stock: null, imgs: [] }], spec: typeof b.spec === 'object' && b.spec ? Object.fromEntries(Object.entries(b.spec).slice(0, 20).map(([k, v]) => [str(k, 40), str(v, 120)])) : (old.spec || {}), desc: str(b.desc ?? old.desc, 4000), sample: 0 };
     put('products', x); logAct(who, (old.id ? 'Edited' : 'Added') + ' product ' + x.name); return send(res, 200, x); }
   if (parts[0] === 'reviews') { if (!need('catalog')) return; if (parts[2] === 'delete') { del('reviews', parts[1]); return send(res, 200, { ok: 1 }); } const r = get('reviews', parts[1]); if (!r) return send(res, 404, { error: 'Not found' }); r.ok = b.ok ? 1 : 0; put('reviews', r); return send(res, 200, r); }
   if (parts[0] === 'coupons') { if (!need('marketing')) return; const ex = all('coupons').find(c => c.code === str(b.code, 30).toUpperCase());
