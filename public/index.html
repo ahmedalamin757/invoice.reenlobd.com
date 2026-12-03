@@ -242,6 +242,7 @@ footer a:hover,footer .fl:hover{color:#fff}
 @media(max-width:800px){.pp{padding-top:10px!important;gap:16px!important}.gal .main{border-radius:18px}}
 .pc .im img{transition:.35s}.pc:hover .im img{transform:scale(1.05)}
 .thumbs{overflow-x:auto;scrollbar-width:none}.thumbs button{flex:none;overflow:hidden}.thumbs img{width:100%;height:100%;object-fit:cover}
+.thumbs.few{justify-content:center}
 .gal .main{overflow:hidden}
 .ci .th,.sri .th{overflow:hidden;font-size:0}.ci .th img,.sri .th img{width:100%;height:100%;object-fit:cover}
 .cat .cim{display:block;position:relative;aspect-ratio:1;border-radius:16px;overflow:hidden}.cat .cim img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:.3s}.cat:hover .cim img{transform:scale(1.06)}.cat .cim svg{width:78%}
@@ -465,7 +466,7 @@ const vp=vr.price!=null?vr.price:p.price,vc=vr.price!=null?(vr.cmp||0):p.cmp;con
 let rel=D.products.filter(x=>x.id!=p.id&&(p.cats||[p.cat]).some(c=>inCat(x,c)));if(!rel.length)rel=D.products.filter(x=>x.id!=p.id).slice(0,4);
 const dist=[5,4,3,2,1].map(s=>[s,revs.filter(x=>x.r==s).length]);const tr=[I.cod,I.swap,I.eye,I.truck,I.shield,I.phone];
 const st=vr.stock===0&&vr.back?'back':avail(vr)<=0?'out':vr.stock!=null&&vr.stock<=5?'low':vr.stock==null&&vr.back?'back':'in';
-return `<div class="wrap ppage"><div class="pp"><div class="gal${p.protect?' prot':''}"><div class="main">${ims?`<img src="${esc(ims[S.img])}" alt="${esc(p.name)} ${esc(vr.n)}" draggable="false">`:bag(p.t,col,S.img==1)}</div>${ims&&ims.length<2?'':`<div class="thumbs">${ims?ims.map((u,i)=>`<button data-a="img" data-i="${i}" class="${S.img==i?'on':''}" aria-label="Image ${i+1}"><img src="${esc(u)}" alt="" loading="lazy" draggable="false"></button>`).join(''):views.map(i=>`<button data-a="img" data-i="${i}" class="${S.img==i?'on':''}" aria-label="Image ${i+1}">${bag(p.t,col,i==1)}</button>`).join('')}</div>`}</div>
+return `<div class="wrap ppage"><div class="pp"><div class="gal${p.protect?' prot':''}"><div class="main">${ims?`<img src="${esc(ims[S.img])}" alt="${esc(p.name)} ${esc(vr.n)}" draggable="false">`:bag(p.t,col,S.img==1)}</div>${ims&&ims.length<2?'':`<div class="thumbs${(ims?ims.length:views.length)<4?' few':''}">${ims?ims.map((u,i)=>`<button data-a="img" data-i="${i}" class="${S.img==i?'on':''}" aria-label="Image ${i+1}"><img src="${esc(u)}" alt="" loading="lazy" draggable="false"></button>`).join(''):views.map(i=>`<button data-a="img" data-i="${i}" class="${S.img==i?'on':''}" aria-label="Image ${i+1}">${bag(p.t,col,i==1)}</button>`).join('')}</div>`}</div>
 <div class="pi"><div class="crumb" data-a="cat" data-id="${esc(p.cat)}">Home / ${esc(C(p.cat)?.name||'')}</div><h1>${esc(p.name)}</h1>
 <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">${stars(r.a,r.n)}<span class="note">SKU: ${esc(vr.sku||p.sku||'RN-'+String(p.id).padStart(4,'0'))}</span></div>
 <div style="margin:12px 0 4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="pr">${tk(vp)}${vc>vp?`<s>${tk(vc)}</s>`:''}</span>${off?`<span class="chip" style="background:#fff0f0;color:var(--red)">Save ${off}%</span>`:''}${p.freeShip?`<span class="chip" style="background:#e9f6ee;color:#11713c">🚚 Free Delivery</span>`:''}</div>
