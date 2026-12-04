@@ -350,18 +350,154 @@ let metaBusy = false;
 async function metaSync(from, to, only) { if (metaBusy) throw new Error('A sync is already running — try again in a minute.'); metaBusy = true; const log = { at: bdNow(), from, to, res: [] };
   try { for (const a of macc().filter(x => x.active && x.token && (!only || x.id === only))) { try { const n = await metaSyncAcc(a, from, to); log.res.push({ id: a.id, name: a.name, ok: 1, n }); } catch (e) { log.res.push({ id: a.id, name: a.name, ok: 0, msg: e.message }); } } }
   finally { metaBusy = false; kset('msync', log); } return log; }
-function metaDaily(from, to) { const out = []; for (const a of macc()) { const rate = +a.rate || 130; const cur = (kget('mai:' + a.id, {}) || {}).currency || 'USD';
-  for (const r of kvRange.all('mi:' + a.id + '|' + from, 'mi:' + a.id + '|' + to)) { const list = J(r.v) || []; const sp = list.reduce((x, y) => x + y[6], 0); if (!sp) continue;
-    const usd = cur === 'BDT' ? sp / rate : sp; out.push({ date: r.k.split('|')[1], acc: a.id, name: a.name, usd: Math.round(usd * 100) / 100, rate, bdt: Math.round((cur === 'BDT' ? sp : sp * rate) * 100) / 100 }); } }
-  return out.sort((x, y) => y.date.localeCompare(x.date) || x.name.localeCompare(y.name)); }
-function metaData(from, to, acc) { const ads = {}, daily = {}; const accs = macc().filter(a => !acc || a.id === acc);
-  for (const a of accs) { const rate = +a.rate || 130; const cur = (kget('mai:' + a.id, {}) || {}).currency || 'USD'; const k = cur === 'BDT' ? 1 : rate; const cs = kget('mc:' + a.id, {}) || {};
-    for (const r of kvRange.all('mi:' + a.id + '|' + from, 'mi:' + a.id + '|' + to)) { const d = r.k.split('|')[1]; const dd = daily[d] = daily[d] || { date: d, spend: 0, pur: 0, pval: 0, clk: 0, impr: 0 };
-      for (const x of J(r.v) || []) { const key = x[4]; const o = ads[key] = ads[key] || { acc: a.id, accName: a.name, cid: x[0], cn: x[1], sid: x[2], sn: x[3], aid: x[4], an: x[5], st: (cs[x[0]] || {}).s || '', bud: (cs[x[0]] || {}).b || 0, spend: 0, impr: 0, clk: 0, lclk: 0, lpv: 0, atc: 0, ic: 0, pur: 0, pval: 0, msg: 0 };
+/* ---------- Ad platforms: shared storage (rows per account per day) ---------- */
+// row: [cid, cname, setId, setName, adId, adName, spend, impr, clicks, linkClicks, lpv, atc, checkout, purchases, purchaseValue, messages]
+const ADBUSY = {};
+const PLAT = {
+  meta: { n: 'Meta', acc: () => macc(), pub: () => maccPub(), mi: 'mi:', mc: 'mc:', mai: 'mai:', sync: 'msync', busy: () => metaBusy, ready: a => !!a.token, run: (f, t, o) => metaSync(f, t, o) },
+  tiktok: { n: 'TikTok', acc: () => tacc(), pub: () => tacc(), mi: 'ti:', mc: 'tc:', mai: 'tai:', sync: 'tsync', busy: () => !!ADBUSY.tiktok, ready: a => !!ttTok(a), run: (f, t, o) => platSync('tiktok', f, t, o), syncAcc: (a, f, t) => ttSyncAcc(a, f, t) },
+  google: { n: 'Google', acc: () => gacc(), pub: () => gacc(), mi: 'gi:', mc: 'gc:', mai: 'gai:', sync: 'gsync', busy: () => !!ADBUSY.google, ready: () => { const c = gcfg(); return !!(c.refresh && c.devToken && c.clientId); }, run: (f, t, o) => platSync('google', f, t, o), syncAcc: (a, f, t) => gSyncAcc(a, f, t) },
+};
+const addD = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+async function platSync(pk, from, to, only) { const P = PLAT[pk]; if (ADBUSY[pk]) throw new Error('A sync is already running — try again in a minute.'); ADBUSY[pk] = true; const log = { at: bdNow(), from, to, res: [] };
+  try { for (const a of P.acc().filter(x => x.active && P.ready(x) && (!only || x.id === only))) { try { const n = await P.syncAcc(a, from, to); log.res.push({ id: a.id, name: a.name, ok: 1, n }); } catch (e) { log.res.push({ id: a.id, name: a.name, ok: 0, msg: e.message }); } } }
+  finally { ADBUSY[pk] = false; kset(P.sync, log); } return log; }
+function saveDays(P, id, from, to, byDay) { for (const d of mDays(from, to)) kset(P.mi + id + '|' + d, byDay[d] || []); }
+function platDaily(pk, from, to) { const P = PLAT[pk]; const out = []; for (const a of P.acc()) { const rate = +a.rate || 130; const cur = (kget(P.mai + a.id, {}) || {}).currency || 'USD';
+  for (const r of kvRange.all(P.mi + a.id + '|' + from, P.mi + a.id + '|' + to)) { const list = J(r.v) || []; const sp = list.reduce((x, y) => x + y[6], 0); if (!sp) continue;
+    const usd = cur === 'BDT' ? sp / rate : sp; out.push({ plat: pk, date: r.k.split('|')[1], acc: a.id, name: a.name, usd: Math.round(usd * 100) / 100, rate, bdt: Math.round((cur === 'BDT' ? sp : sp * rate) * 100) / 100 }); } }
+  return out; }
+const metaDaily = (from, to) => platDaily('meta', from, to).sort((x, y) => y.date.localeCompare(x.date) || x.name.localeCompare(y.name));
+const allAdDaily = (from, to) => Object.keys(PLAT).flatMap(k => platDaily(k, from, to)).sort((x, y) => y.date.localeCompare(x.date) || x.name.localeCompare(y.name));
+function platData(pk, from, to, acc) { const P = PLAT[pk]; const ads = {}, daily = {}; const accs = P.acc().filter(a => !acc || a.id === acc);
+  for (const a of accs) { const rate = +a.rate || 130; const cur = (kget(P.mai + a.id, {}) || {}).currency || 'USD'; const k = cur === 'BDT' ? 1 : rate; const cs = kget(P.mc + a.id, {}) || {};
+    for (const r of kvRange.all(P.mi + a.id + '|' + from, P.mi + a.id + '|' + to)) { const d = r.k.split('|')[1]; const dd = daily[d] = daily[d] || { date: d, spend: 0, pur: 0, pval: 0, clk: 0, impr: 0 };
+      for (const x of J(r.v) || []) { const key = a.id + ':' + (x[4] || (x[2] ? 's' + x[2] : 'c' + x[0])); const o = ads[key] = ads[key] || { acc: a.id, accName: a.name, cid: x[0], cn: x[1], sid: x[2], sn: x[3], aid: x[4], an: x[5], st: (cs[x[0]] || {}).s || '', bud: (cs[x[0]] || {}).b || 0, spend: 0, impr: 0, clk: 0, lclk: 0, lpv: 0, atc: 0, ic: 0, pur: 0, pval: 0, msg: 0 };
         o.spend += x[6] * k; o.impr += x[7]; o.clk += x[8]; o.lclk += x[9]; o.lpv += x[10]; o.atc += x[11]; o.ic += x[12]; o.pur += x[13]; o.pval += x[14] * k; o.msg += x[15] || 0;
         dd.spend += x[6] * k; dd.pur += x[13]; dd.pval += x[14] * k; dd.clk += x[8]; dd.impr += x[7]; } } }
-  return { ads: Object.values(ads), daily: Object.values(daily).sort((x, y) => x.date.localeCompare(y.date)), accounts: maccPub().map(a => ({ ...a, info: kget('mai:' + a.id, null) })), sync: kget('msync', null), busy: metaBusy }; }
-setInterval(() => { if (!macc().some(a => a.active && a.token)) return; const t = bdToday(); const f = new Date(Date.now() + 6 * 3600e3 - 2 * 864e5).toISOString().slice(0, 10); metaSync(f, t).catch(() => { }); }, 3 * 3600e3);
+  return { plat: pk, ads: Object.values(ads), daily: Object.values(daily).sort((x, y) => x.date.localeCompare(y.date)), accounts: P.pub().map(a => ({ ...a, info: kget(P.mai + a.id, null) })), sync: kget(P.sync, null), busy: P.busy() }; }
+const metaData = (from, to, acc) => platData('meta', from, to, acc);
+
+/* ---------- TikTok Ads (TikTok API for Business v1.3) ---------- */
+const TT_API = 'https://business-api.tiktok.com/open_api/v1.3/';
+const tcfg = () => kget('tcfg', {}) || {};
+const tacc = () => kget('tacc', []) || [];
+const ttTok = a => (a && a.token) || tcfg().token || '';
+const ttId = x => String(x || '').replace(/\D/g, '');
+async function tReq(token, path, params, post) {
+  const q = new URLSearchParams(); if (!post) for (const [k, v] of Object.entries(params || {})) if (v !== undefined && v !== null) q.set(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
+  let r; try { r = await fetch(TT_API + path + (post ? '' : '?' + q), { method: post ? 'POST' : 'GET', headers: { 'Access-Token': token || '', 'Content-Type': 'application/json' }, body: post ? JSON.stringify(params) : undefined, signal: AbortSignal.timeout(30000) }); }
+  catch (e) { throw new Error('Could not reach TikTok (' + (e.name === 'TimeoutError' ? 'timed out' : 'network error') + ')'); }
+  const j = await r.json().catch(() => ({}));
+  if (j.code !== 0) { const c = j.code, msg = String(j.message || ('HTTP ' + r.status));
+    if ([40100, 40102, 40104, 40105].includes(c) || /access.?token/i.test(msg) && /invalid|expire|empty/i.test(msg)) throw new Error('TikTok access token is invalid or expired — press “Connect TikTok” again.');
+    if (/permission|not authorized|no access/i.test(msg)) throw new Error('TikTok: this login has no access to the advertiser. Re-connect and tick this ad account. (' + msg + ')');
+    throw new Error('TikTok: ' + msg); }
+  return j.data || {}; }
+const TT_BASE = ['campaign_id', 'campaign_name', 'adgroup_id', 'adgroup_name', 'ad_name', 'spend', 'impressions', 'clicks'];
+const TT_EXTRA = ['complete_payment', 'value_per_complete_payment', 'initiate_checkout'];
+async function ttReport(a, from, to) { let out = [], metrics = [...TT_BASE, ...TT_EXTRA];
+  for (let s = from; s <= to;) { const e = addD(s, 29) < to ? addD(s, 29) : to; let page = 1, tp = 1;
+    while (page <= tp && page <= 50) { let d;
+      try { d = await tReq(ttTok(a), 'report/integrated/get/', { advertiser_id: a.id, report_type: 'BASIC', data_level: 'AUCTION_AD', dimensions: ['ad_id', 'stat_time_day'], metrics, start_date: s, end_date: e, page, page_size: 1000 }); }
+      catch (err) { if (metrics.length > TT_BASE.length && /metric|field|param/i.test(err.message)) { metrics = TT_BASE; continue; } throw err; }
+      out = out.concat(d.list || []); tp = (d.page_info || {}).total_page || 1; page++; }
+    s = addD(e, 1); }
+  return out; }
+async function ttSyncAcc(a, from, to) { const P = PLAT.tiktok; const rows = await ttReport(a, from, to); const byDay = {};
+  for (const r of rows) { const dm = r.dimensions || {}, m = r.metrics || {}; const d = String(dm.stat_time_day || '').slice(0, 10); if (!d) continue; const sp = +m.spend || 0, im = +m.impressions || 0; if (!sp && !im) continue;
+    const pur = +m.complete_payment || 0; (byDay[d] = byDay[d] || []).push([String(m.campaign_id || ''), m.campaign_name || '', String(m.adgroup_id || ''), m.adgroup_name || '', String(dm.ad_id || ''), m.ad_name || '', sp, im, +m.clicks || 0, +m.clicks || 0, 0, 0, +m.initiate_checkout || 0, pur, pur * (+m.value_per_complete_payment || 0), 0]); }
+  saveDays(P, a.id, from, to, byDay);
+  try { let page = 1, tp = 1, cs = []; while (page <= tp && page <= 10) { const d = await tReq(ttTok(a), 'campaign/get/', { advertiser_id: a.id, page, page_size: 1000 }); cs = cs.concat(d.list || []); tp = (d.page_info || {}).total_page || 1; page++; }
+    kset(P.mc + a.id, Object.fromEntries(cs.map(c => [String(c.campaign_id), { n: c.campaign_name, s: c.operation_status === 'ENABLE' ? 'ACTIVE' : (c.operation_status === 'DISABLE' ? 'PAUSED' : String(c.secondary_status || c.operation_status || '').replace(/^CAMPAIGN_STATUS_/, '')), b: c.budget_mode === 'BUDGET_MODE_INFINITE' ? 0 : +c.budget || 0 }]))); } catch (e) { }
+  try { await ttInfo(a); } catch (e) { }
+  return rows.length; }
+async function ttInfo(a) { const d = await tReq(ttTok(a), 'advertiser/info/', { advertiser_ids: [a.id] }); const x = (d.list || [])[0]; if (!x) throw new Error('TikTok did not return this advertiser — check the Advertiser ID.');
+  const inf = { name: x.name, currency: x.currency, status: x.status, balance: +x.balance || 0, timezone: x.timezone || x.display_timezone, at: bdNow() }; kset(PLAT.tiktok.mai + a.id, inf); return inf; }
+
+/* ---------- Google Ads (Google Ads API, REST) ---------- */
+const GV_LIST = ['v22', 'v23', 'v21', 'v24', 'v20'];
+const gcfg = () => kget('gcfg', {}) || {};
+const gacc = () => kget('gacc', []) || [];
+const gId = x => String(x || '').replace(/\D/g, '');
+let gTok = { t: '', exp: 0, rt: '' };
+async function gAccess() { const c = gcfg(); if (!c.clientId || !c.clientSecret) throw new Error('Add the Google OAuth Client ID and Secret in Google Ads → Settings.'); if (!c.refresh) throw new Error('Press “Connect with Google” in Google Ads → Settings first.');
+  if (gTok.t && gTok.exp > Date.now() + 60e3 && gTok.rt === c.refresh) return gTok.t;
+  let r; try { r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: c.clientId, client_secret: c.clientSecret, refresh_token: c.refresh, grant_type: 'refresh_token' }), signal: AbortSignal.timeout(20000) }); }
+  catch (e) { throw new Error('Could not reach Google (' + (e.name === 'TimeoutError' ? 'timed out' : 'network error') + ')'); }
+  const j = await r.json().catch(() => ({})); if (!j.access_token) throw new Error(j.error === 'invalid_grant' ? 'Google sign-in expired or was removed — press “Connect with Google” again.' : j.error === 'invalid_client' ? 'Google Client ID or Client Secret is wrong.' : 'Google sign-in failed: ' + (j.error_description || j.error || ('HTTP ' + r.status)));
+  gTok = { t: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000, rt: c.refresh }; return gTok.t; }
+function gErr(err, status) { const s = JSON.stringify(err || {});
+  if (/DEVELOPER_TOKEN_NOT_APPROVED/.test(s)) return 'Your developer token has Test access only. In Google Ads → Tools → API Center, apply for Basic (or Explorer) access.';
+  if (/DEVELOPER_TOKEN_INVALID|DEVELOPER_TOKEN_PROHIBITED/.test(s)) return 'The Google Ads developer token is wrong — copy it again from API Center.';
+  if (/USER_PERMISSION_DENIED/.test(s)) return 'This Google login can’t open the account. If it sits under a manager (MCC) account, set that manager ID as “Login customer ID”.';
+  if (/CUSTOMER_NOT_ENABLED|CUSTOMER_NOT_ACTIVE/.test(s)) return 'This Google Ads account isn’t active yet (not set up, suspended or cancelled).';
+  if (/CUSTOMER_NOT_FOUND|INVALID_CUSTOMER_ID/.test(s)) return 'Google Ads account not found — check the 10-digit Customer ID.';
+  if (/NOT_ADS_USER/.test(s)) return 'The Google login you connected has no Google Ads account.';
+  if (/SERVICE_DISABLED|has not been used in project|accessNotConfigured/.test(s)) return 'Turn on the “Google Ads API” in your Google Cloud project (APIs & Services → Library), then try again.';
+  if (/OAUTH_TOKEN|UNAUTHENTICATED|invalid authentication/i.test(s)) return 'Google sign-in expired — press “Connect with Google” again.';
+  const m = (((err || {}).details || []).flatMap(d => d.errors || []).map(e => e.message).filter(Boolean)[0]) || (err && err.message) || ('HTTP ' + status); return 'Google Ads: ' + String(m).slice(0, 220); }
+async function gReq(path, bodyObj, login) { const c = gcfg(); if (!c.devToken) throw new Error('Add your Google Ads developer token in Google Ads → Settings.'); const t = await gAccess();
+  const h = { Authorization: 'Bearer ' + t, 'developer-token': c.devToken, 'Content-Type': 'application/json' }; const lc = gId(login === undefined ? c.loginCid : login); if (lc) h['login-customer-id'] = lc;
+  const cur = kget('gadsVer', GV_LIST[0]); let last;
+  for (const v of [cur, ...GV_LIST.filter(x => x !== cur)]) {
+    let r; try { r = await fetch('https://googleads.googleapis.com/' + v + '/' + path, { method: bodyObj ? 'POST' : 'GET', headers: h, body: bodyObj ? JSON.stringify(bodyObj) : undefined, signal: AbortSignal.timeout(60000) }); }
+    catch (e) { throw new Error('Could not reach Google Ads (' + (e.name === 'TimeoutError' ? 'timed out' : 'network error') + ')'); }
+    const txt = await r.text(); let j = null; try { j = JSON.parse(txt); } catch (e) { }
+    if (r.status === 404 && (!j || /version|deprecated|sunset/i.test(txt.slice(0, 2000)))) { last = 'Google Ads API ' + v + ' is not available'; continue; }
+    const err = j && (Array.isArray(j) ? (j.find(x => x && x.error) || {}).error : j.error);
+    if (!r.ok || err) throw new Error(gErr(err, r.status));
+    if (v !== cur) kset('gadsVer', v); return j; }
+  throw new Error(last || 'Google Ads API version not available'); }
+async function gQuery(a, query) { const j = await gReq('customers/' + a.id + '/googleAds:searchStream', { query }, a.login || undefined); return (Array.isArray(j) ? j : [j]).flatMap(b => (b && b.results) || []); }
+async function gSyncAcc(a, from, to) { const P = PLAT.google; const W = `segments.date BETWEEN '${from}' AND '${to}'`;
+  const M = 'metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions, metrics.conversions_value';
+  const ag = await gQuery(a, `SELECT campaign.id, campaign.name, ad_group.id, ad_group.name, segments.date, ${M} FROM ad_group WHERE ${W}`);
+  const cp = await gQuery(a, `SELECT campaign.id, campaign.name, segments.date, ${M} FROM campaign WHERE ${W}`);
+  const mv = r => { const m = r.metrics || {}; return [(+m.costMicros || 0) / 1e6, +m.impressions || 0, +m.clicks || 0, +m.conversions || 0, +m.conversionsValue || 0]; };
+  const byDay = {}, sum = {};
+  for (const r of ag) { const d = (r.segments || {}).date; const [sp, im, ck, cv, vv] = mv(r); if (!d || (!sp && !im)) continue; const cid = String(r.campaign.id);
+    (byDay[d] = byDay[d] || []).push([cid, r.campaign.name, String(r.adGroup.id), r.adGroup.name, '', '', sp, im, ck, ck, 0, 0, 0, cv, vv, 0]);
+    const s = sum[cid + '|' + d] = sum[cid + '|' + d] || [0, 0, 0, 0, 0]; s[0] += sp; s[1] += im; s[2] += ck; s[3] += cv; s[4] += vv; }
+  for (const r of cp) { const d = (r.segments || {}).date; if (!d) continue; const cid = String(r.campaign.id); const v = mv(r), s = sum[cid + '|' + d] || [0, 0, 0, 0, 0]; const rest = v.map((x, i) => Math.max(0, x - s[i]));
+    if (rest[0] > 0.009 || rest[1] > 0) (byDay[d] = byDay[d] || []).push([cid, r.campaign.name, '', 'Campaign-level (no ad groups — e.g. Performance Max)', '', '', rest[0], rest[1], rest[2], rest[2], 0, 0, 0, rest[3], rest[4], 0]); }
+  saveDays(P, a.id, from, to, byDay);
+  try { const cs = await gQuery(a, "SELECT campaign.id, campaign.name, campaign.status, campaign.advertising_channel_type, campaign_budget.amount_micros FROM campaign WHERE campaign.status != 'REMOVED'");
+    kset(P.mc + a.id, Object.fromEntries(cs.map(r => [String(r.campaign.id), { n: r.campaign.name, s: r.campaign.status === 'ENABLED' ? 'ACTIVE' : String(r.campaign.status || ''), t: r.campaign.advertisingChannelType || '', b: (+((r.campaignBudget || {}).amountMicros) || 0) / 1e6 }]))); } catch (e) { }
+  try { await gInfo(a); } catch (e) { }
+  return ag.length + cp.length; }
+async function gInfo(a) { const r = (await gQuery(a, 'SELECT customer.descriptive_name, customer.currency_code, customer.time_zone, customer.manager, customer.status FROM customer LIMIT 1'))[0] || {}; const c = r.customer || {};
+  const inf = { name: c.descriptiveName || '', currency: c.currencyCode || 'USD', timezone: c.timeZone || '', manager: !!c.manager, status: c.status || '', at: bdNow() }; kset(PLAT.google.mai + a.id, inf); return inf; }
+async function gFind() { const j = await gReq('customers:listAccessibleCustomers', null, ''); const ids = (j.resourceNames || []).map(x => x.split('/')[1]).slice(0, 20); const out = [], seen = new Set();
+  for (const id of ids) { try { const inf = await gInfo({ id, login: id }); if (!inf.manager) { if (!seen.has(id)) { seen.add(id); out.push({ id, name: inf.name, currency: inf.currency, login: '' }); } continue; }
+      const kids = await gQuery({ id, login: id }, 'SELECT customer_client.id, customer_client.descriptive_name, customer_client.currency_code, customer_client.manager, customer_client.status FROM customer_client WHERE customer_client.level <= 1');
+      for (const k of kids) { const cc = k.customerClient || {}; const cid = String(cc.id || ''); if (!cid || cc.manager || seen.has(cid)) continue; seen.add(cid); out.push({ id: cid, name: cc.descriptiveName || cid, currency: cc.currencyCode || '', login: id, status: cc.status || '' }); } }
+    catch (e) { out.push({ id, name: '(' + e.message + ')', err: 1 }); } }
+  return out; }
+
+/* ---------- OAuth for TikTok & Google ---------- */
+function oauthStart(pk, req) { const s = crypto.randomBytes(18).toString('hex'); const redirect = originOf(req) + '/api/oauth/' + pk; kset('oauth:' + pk, { s, t: Date.now(), redirect }); return { s, redirect }; }
+function oauthPage(res, ok, msg) { const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>REENLO</title><body style="font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:90vh;margin:0;background:#f8f5f5"><div style="background:#fff;padding:28px 32px;border-radius:14px;max-width:420px;text-align:center;box-shadow:0 4px 24px #0001"><div style="font-size:40px">${ok ? '✅' : '⚠️'}</div><h2 style="color:#A60002;margin:8px 0">${ok ? 'Connected' : 'Could not connect'}</h2><p style="color:#444">${String(msg).replace(/[<>&]/g, '')}</p><a href="/admin" style="display:inline-block;margin-top:10px;background:#A60002;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">Back to REENLO admin</a></div></body>`;
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(html); }
+async function oauthCallback(pk, q, res) { const st = kget('oauth:' + pk, null); if (!st || st.s !== q.get('state') || Date.now() - st.t > 30 * 60e3) return oauthPage(res, 0, 'This sign-in link expired. Go back to the admin and press Connect again.');
+  kset('oauth:' + pk, null);
+  try {
+    if (pk === 'tiktok') { const c = tcfg(); const code = q.get('auth_code') || q.get('code'); if (!code) throw new Error('TikTok did not send an authorization code.');
+      const d = await tReq('', 'oauth2/access_token/', { app_id: c.appId, secret: c.secret, auth_code: code }, true); if (!d.access_token) throw new Error('TikTok did not return an access token.');
+      c.token = d.access_token; c.connectedAt = bdNow(); kset('tcfg', c); const L = tacc(); let added = 0;
+      for (const id of (d.advertiser_ids || []).map(ttId)) { if (L.some(x => x.id === id)) continue; let name = 'TikTok ' + id; try { const inf = await ttInfo({ id, token: c.token }); name = inf.name || name; } catch (e) { } L.push({ id, name, rate: 130, active: 1, added: bdNow() }); added++; }
+      kset('tacc', L); logAct('TikTok', 'Connected TikTok Ads (' + (d.advertiser_ids || []).length + ' ad accounts)');
+      return oauthPage(res, 1, 'TikTok Ads is connected' + (added ? ' and ' + added + ' ad account' + (added > 1 ? 's were' : ' was') + ' added' : '') + '. Open TikTok Ads in the admin and press “Sync from TikTok”.'); }
+    if (pk === 'google') { const c = gcfg(); const code = q.get('code'); if (!code) throw new Error(q.get('error') === 'access_denied' ? 'Access was not allowed on the Google screen.' : 'Google did not send an authorization code.');
+      const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ code, client_id: c.clientId, client_secret: c.clientSecret, redirect_uri: st.redirect, grant_type: 'authorization_code' }), signal: AbortSignal.timeout(20000) });
+      const j = await r.json().catch(() => ({})); if (!j.refresh_token) throw new Error(j.error_description || j.error || 'Google did not return a refresh token. Remove REENLO from myaccount.google.com → Security → Third-party access, then connect again.');
+      c.refresh = j.refresh_token; c.connectedAt = bdNow(); kset('gcfg', c); gTok = { t: '', exp: 0, rt: '' }; logAct('Google', 'Connected Google Ads');
+      return oauthPage(res, 1, 'Google Ads is connected. In the admin, open Google Ads → Settings → “Find my accounts” to add your ad accounts.'); }
+  } catch (e) { return oauthPage(res, 0, e.message); }
+  return oauthPage(res, 0, 'Unknown platform'); }
+
+setInterval(() => { const t = bdToday(); const f = new Date(Date.now() + 6 * 3600e3 - 2 * 864e5).toISOString().slice(0, 10);
+  for (const [k, P] of Object.entries(PLAT)) if (P.acc().some(a => a.active && P.ready(a))) P.run(f, t).catch(() => { }); }, 3 * 3600e3);
 /* ---------- SSLCommerz ---------- */
 const sslBase = () => kget('ssl').live ? 'https://securepay.sslcommerz.com' : 'https://sandbox.sslcommerz.com';
 async function sslInit(o, origin) {
@@ -398,6 +534,7 @@ async function api(req, res, url) {
   const m = req.method, p = url.pathname, q = url.searchParams;
   /* ----- public ----- */
   if (p === '/health' || p === '/api/config') return send(res, 200, { ok: true });
+  if (m === 'GET' && (p === '/api/oauth/tiktok' || p === '/api/oauth/google')) return await oauthCallback(p.split('/')[3], q, res);
   if (p === '/api/store' && m === 'GET') { return send(res, 200, { settings: settingsPublic(), products: all('products').filter(x => x.active && x.pub !== 0).map(productPublic), reviews: all('reviews').filter(r => r.ok).map(({ phone, ...r }) => r) }); }
   if (p === '/api/orders' && m === 'POST') {
     if (limited('order:' + ipOf(req), 15)) return send(res, 429, { error: 'Too many orders from this connection. Please call 09643221188.' });
@@ -497,7 +634,7 @@ async function api(req, res, url) {
     const showCost = can(u, 'catalog') || can(u, 'finance'); const strip = o => showCost ? o : { ...o, items: o.items.map(({ cost, ...i }) => i) };
     const sf = kget('steadfast'), ssl = kget('ssl');
     return send(res, 200, { me: u, perms: ROLES[u.role], orders: can(u, 'orders') ? all('orders').map(strip) : [], incomplete: can(u, 'orders') ? all('incomplete') : [],
-      products: all('products').map(x => showCost ? x : productPublic(x)), reviews: all('reviews'), coupons: all('coupons'), expenses: can(u, 'finance') ? all('expenses') : [], adDaily: can(u, 'finance') || can(u, 'marketing') ? metaDaily('2000-01-01', '2999-12-31') : [], metaAccs: can(u, 'marketing') ? macc().map(a => ({ id: a.id, name: a.name, active: a.active, rate: a.rate })) : [],
+      products: all('products').map(x => showCost ? x : productPublic(x)), reviews: all('reviews'), coupons: all('coupons'), expenses: can(u, 'finance') ? all('expenses') : [], adDaily: can(u, 'finance') || can(u, 'marketing') ? allAdDaily('2000-01-01', '2999-12-31') : [], metaAccs: can(u, 'marketing') ? macc().map(a => ({ id: a.id, name: a.name, active: a.active, rate: a.rate })) : [], ttAccs: can(u, 'marketing') ? tacc().map(a => ({ id: a.id, name: a.name, active: a.active, rate: a.rate })) : [], gAccs: can(u, 'marketing') ? gacc().map(a => ({ id: a.id, name: a.name, active: a.active, rate: a.rate })) : [],
       stocklog: all('stocklog').slice(-200), activity: u.role === 'admin' ? all('activity').slice(-150).reverse() : [], users: u.role === 'admin' ? db.prepare('SELECT id,email,name,role,active FROM users').all() : [],
       settings: { ...settingsPublic(), landingsAll: landings(), thanksRaw: { ...THX_DEF, ...(kget('thanks', {}) || {}) }, payRaw: kget('pay'), rate: kget('rate'), rules: kget('rules'), blocked: kget('blocked', []), blockedIp: kget('blockedIp', []) || [],
         favs: kget('favs', []) || [], fraudApi: (() => { const c = fxCfg(); return c.on && c.key ? 1 : 0; })(), couriersOn: Object.entries(crAll()).filter(([k, x]) => x.on).map(([k, x]) => ({ slug: k, name: crName(k), def: x.def ? 1 : 0 })), steadfast: u.role === 'admin' ? { key: sf.key ? '••••' + sf.key.slice(-4) : '', secret: sf.secret ? '••••' : '', webhook: sf.webhook } : {},
@@ -594,6 +731,50 @@ async function api(req, res, url) {
     if (sub === 'test') { const L = macc(); const old = L.find(x => x.id === actNum(b.id)) || {}; const a = { id: actNum(b.id) || old.id, token: b.token && !String(b.token).startsWith('••') ? String(b.token).trim() : old.token, secret: b.secret && !String(b.secret).startsWith('••') ? String(b.secret) : old.secret };
       if (!a.id || !a.token) return send(res, 400, { error: 'Enter the Ad Account ID and token first.' });
       try { const j = await mGet(a, 'act_' + a.id, { fields: 'name,currency,account_status,timezone_name' }); return send(res, 200, { ok: 1, msg: 'Connected · ' + j.name + ' · ' + j.currency + ' · ' + (j.account_status === 1 ? 'Active' : 'Status ' + j.account_status), name: j.name, currency: j.currency }); }
+      catch (e) { return send(res, 200, { ok: 0, msg: e.message }); } }
+    return send(res, 404, { error: 'Not found' }); }
+  if (parts[0] === 'tiktok' || parts[0] === 'google') { if (!need('marketing')) return; const pk = parts[0], P = PLAT[pk], sub = parts[1];
+    const okDate = x => /^\d{4}-\d{2}-\d{2}$/.test(String(x || '')); const idOf = pk === 'tiktok' ? ttId : gId;
+    if (sub === 'data') { const from = okDate(b.from) ? b.from : bdToday(), to = okDate(b.to) ? b.to : bdToday(); return send(res, 200, platData(pk, from, to, idOf(b.acc))); }
+    if (sub === 'sync') { const to = okDate(b.to) ? b.to : bdToday(); const from = okDate(b.from) ? b.from : to; if (mDays(from, to).length > 93) return send(res, 400, { error: 'Sync at most 93 days at a time.' });
+      if (!P.acc().some(a => a.active && P.ready(a))) return send(res, 400, { error: 'Connect ' + P.n + ' and add an ad account first (' + (pk === 'tiktok' ? 'Connection' : 'Settings') + ' tab).' });
+      try { return send(res, 200, await P.run(from, to, idOf(b.acc))); } catch (e) { return send(res, 400, { error: e.message }); } }
+    if (u.role !== 'admin') return send(res, 403, { error: 'Only admins can change ad accounts.' });
+    const keyName = pk === 'tiktok' ? 'tacc' : 'gacc', cfgName = pk === 'tiktok' ? 'tcfg' : 'gcfg', cfgOf = pk === 'tiktok' ? tcfg : gcfg;
+    const mask = v => v ? '••••' + String(v).slice(-4) : '';
+    const pubCfg = () => { const c = cfgOf(); return pk === 'tiktok' ? { appId: c.appId || '', secret: c.secret ? '••••' : '', token: mask(c.token), connectedAt: c.connectedAt || '' } : { clientId: c.clientId || '', clientSecret: c.clientSecret ? '••••' : '', devToken: mask(c.devToken), loginCid: c.loginCid || '', connected: !!c.refresh, connectedAt: c.connectedAt || '' }; };
+    const out = () => ({ cfg: pubCfg(), accounts: P.acc().map(a => ({ ...a, token: mask(a.token), info: kget(P.mai + a.id, null) })), sync: kget(P.sync, null), redirect: originOf(req) + '/api/oauth/' + pk });
+    const keep = (v, old) => v === undefined || String(v).startsWith('••') ? old : str(v, 900).trim();
+    if (sub === 'accounts') return send(res, 200, out());
+    if (sub === 'config') { const c = cfgOf();
+      if (pk === 'tiktok') { if (b.appId !== undefined) c.appId = ttId(b.appId); c.secret = keep(b.secret, c.secret); const nt = keep(b.token, c.token); if (nt !== c.token) { c.token = nt; c.connectedAt = nt ? bdNow() : ''; } }
+      else { if (b.clientId !== undefined) c.clientId = str(b.clientId, 200).trim(); c.clientSecret = keep(b.clientSecret, c.clientSecret); c.devToken = keep(b.devToken, c.devToken); if (b.loginCid !== undefined) c.loginCid = gId(b.loginCid);
+        const nr = keep(b.refresh, c.refresh); if (nr !== c.refresh) { c.refresh = nr; c.connectedAt = nr ? bdNow() : ''; } gTok = { t: '', exp: 0, rt: '' }; }
+      kset(cfgName, c); logAct(who, 'Updated ' + P.n + ' Ads API settings'); return send(res, 200, out()); }
+    if (sub === 'disconnect') { const c = cfgOf(); if (pk === 'tiktok') c.token = ''; else { c.refresh = ''; gTok = { t: '', exp: 0, rt: '' }; } c.connectedAt = ''; kset(cfgName, c); logAct(who, 'Disconnected ' + P.n + ' Ads'); return send(res, 200, out()); }
+    if (sub === 'oauth') { const c = cfgOf(); const { s, redirect } = oauthStart(pk, req);
+      if (pk === 'tiktok') { if (!c.appId || !c.secret) return send(res, 400, { error: 'Save the TikTok App ID and Secret first.' });
+        return send(res, 200, { url: 'https://business-api.tiktok.com/portal/auth?' + new URLSearchParams({ app_id: c.appId, state: s, redirect_uri: redirect }) }); }
+      if (!c.clientId || !c.clientSecret) return send(res, 400, { error: 'Save the Google Client ID and Client Secret first.' });
+      return send(res, 200, { url: 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: c.clientId, redirect_uri: redirect, response_type: 'code', scope: 'https://www.googleapis.com/auth/adwords', access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true', state: s }) }); }
+    if (sub === 'find') { try {
+        if (pk === 'google') return send(res, 200, { list: await gFind() });
+        const c = tcfg(); if (!c.appId || !c.secret || !c.token) return send(res, 400, { error: 'Connect TikTok first (App ID, Secret and access token).' });
+        const d = await tReq(c.token, 'oauth2/advertiser/get/', { app_id: c.appId, secret: c.secret }); return send(res, 200, { list: (d.list || []).map(x => ({ id: String(x.advertiser_id), name: x.advertiser_name || String(x.advertiser_id) })) }); }
+      catch (e) { return send(res, 400, { error: e.message }); } }
+    if (sub === 'save') { const id = idOf(b.id); if (!(pk === 'tiktok' ? /^\d{6,25}$/ : /^\d{10}$/).test(id)) return send(res, 400, { error: pk === 'tiktok' ? 'Enter the TikTok Advertiser ID (numbers only).' : 'Enter the 10-digit Google Ads Customer ID (e.g. 123-456-7890).' });
+      const L = P.acc(); const old = L.find(x => x.id === idOf(b.orig || id)) || {};
+      const a = { id, name: str(b.name, 60) || old.name || (P.n + ' ' + id), rate: Math.max(1, Math.min(1000, num(b.rate) || old.rate || 130)), active: b.active === undefined ? (old.active ?? 1) : (b.active ? 1 : 0), added: old.added || bdNow() };
+      if (pk === 'tiktok') { const t = keep(b.token, old.token); if (t) a.token = t; } else a.login = b.login !== undefined ? gId(b.login) : (old.login || '');
+      kset(keyName, [...L.filter(x => x.id !== id && x.id !== idOf(b.orig)), a]); logAct(who, 'Saved ' + P.n + ' ad account ' + a.name); return send(res, 200, out()); }
+    if (sub === 'toggle') { const L = P.acc(); const a = L.find(x => x.id === idOf(b.id)); if (a) { a.active = a.active ? 0 : 1; kset(keyName, L); } return send(res, 200, out()); }
+    if (sub === 'delete') { kset(keyName, P.acc().filter(x => x.id !== idOf(b.id))); logAct(who, 'Removed ' + P.n + ' ad account ' + idOf(b.id)); return send(res, 200, out()); }
+    if (sub === 'test') { const old = P.acc().find(x => x.id === idOf(b.id)) || {}; const a = { ...old, id: idOf(b.id) || old.id };
+      if (pk === 'tiktok') { const t = keep(b.token, old.token); if (t) a.token = t; } else if (b.login !== undefined) a.login = gId(b.login);
+      if (!a.id) return send(res, 400, { error: 'Enter the account ID first.' });
+      try { if (pk === 'tiktok') { if (!ttTok(a)) throw new Error('Connect TikTok first (Connection tab) or paste an access token.'); const inf = await ttInfo(a); return send(res, 200, { ok: 1, msg: 'Connected · ' + inf.name + ' · ' + inf.currency + ' · ' + String(inf.status || '').replace(/^STATUS_/, ''), name: inf.name, currency: inf.currency }); }
+        const inf = await gInfo(a); if (inf.manager) return send(res, 200, { ok: 0, msg: inf.name + ' is a manager (MCC) account. Add the client ad account under it instead, and put ' + a.id + ' as Login customer ID.' });
+        return send(res, 200, { ok: 1, msg: 'Connected · ' + inf.name + ' · ' + inf.currency + (inf.status && inf.status !== 'ENABLED' ? ' · ' + inf.status : ''), name: inf.name, currency: inf.currency }); }
       catch (e) { return send(res, 200, { ok: 0, msg: e.message }); } }
     return send(res, 404, { error: 'Not found' }); }
   if (parts[0] === 'favs') { if (!need('orders')) return; const k = str(b.key, 80); let f = kget('favs', []) || []; f = f.includes(k) ? f.filter(x => x !== k) : [...f, k].slice(-200); kset('favs', f); return send(res, 200, f); }
