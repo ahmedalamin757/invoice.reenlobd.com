@@ -406,6 +406,7 @@ async function api(req, res, url) {
     i.upd = bdNow(); put('incomplete', i); return send(res, 200, i); }
   if (parts[0] === 'products') { if (!need('catalog')) return;
     if (parts[2] === 'delete') { const x = get('products', parts[1]); if (x) { x.active = 0; put('products', x); logAct(who, 'Archived product ' + x.name); } return send(res, 200, { ok: 1 }); }
+    if (parts[2] === 'flags') { const x = get('products', parts[1]); if (!x) return send(res, 404, { error: 'Not found' }); if (b.pub !== undefined) x.pub = b.pub ? 1 : 0; if (b.feat !== undefined) x.feat = b.feat ? 1 : 0; put('products', x); logAct(who, 'Updated product ' + x.name); return send(res, 200, x); }
     if (parts[2] === 'stock') { const x = get('products', parts[1]); const v = x && x.vars[+b.vi]; if (!v) return send(res, 404, { error: 'Not found' }); const qn = Math.round(num(b.qty)); v.stock = Math.max(0, (v.stock || 0) + qn); put('products', x);
       put('stocklog', { id: nextId('stocklog'), at: bdNow(), pid: x.id, name: x.name, v: v.n, qty: qn, why: str(b.why, 100) || 'Stock adjustment', who }); logAct(who, `Stock ${qn > 0 ? '+' : ''}${qn}: ${x.name} (${v.n})`); return send(res, 200, x); }
     const id = +parts[1] || nextId('products'); const old = get('products', id) || {};
