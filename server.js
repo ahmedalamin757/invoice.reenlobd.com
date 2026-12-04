@@ -484,6 +484,7 @@ async function api(req, res, url) {
     if (b.adv !== undefined) o.adv = Math.max(0, num(b.adv));
     if (b.ship !== undefined && b.ship !== '') o.ship = Math.max(0, Math.round(num(b.ship)));
     for (const k of ['cour', 'src']) if (b[k] !== undefined) o[k] = str(b[k], 30) || o[k];
+    if (b.creason) { o.creason = str(b.creason, 60); o.cnote = str(b.cnote, 300); o.log.push(bdNow() + ' Cancel reason: ' + o.creason + (o.cnote ? ' — ' + o.cnote : '') + ' (' + who + ')'); }
     if (b.snote !== undefined) o.snote = str(b.snote, 350);
     for (const [k, n] of [['email', 120], ['ref', 300], ['tran', 60], ['pm', 30]]) if (b[k] !== undefined) o[k] = str(b[k], n);
     if (b.pre !== undefined) o.pre = b.pre ? 1 : 0; if (b.cross !== undefined) o.cross = b.cross ? 1 : 0;
@@ -494,7 +495,7 @@ async function api(req, res, url) {
     if (parts[2] === 'convert') { let items; try { items = priceItems(i.items); } catch (e) { return send(res, 400, { error: e.message }); }
       const sh = kget('ship'); const o = { id: nextId('orders', 1001), date: bdNow(), name: i.name || 'Customer', phone: i.phone, addr: i.addr || '(collect on call)', zone: 'in', pay: 'cod', paid: 0, note: '', items, ship: items.some(i => i.free) ? 0 : sh.in, disc: 0, status: 'Confirmed', list: 'main', src: 'Incomplete', camp: '', staff: u.id, cn: '', notes: [], log: [bdNow() + ' Recovered from incomplete checkout by ' + who] };
       put('orders', o); moveStock(items, -1, 'Order #' + o.id, who); i.st = 'Converted'; put('incomplete', i); logAct(who, 'Recovered incomplete checkout → #' + o.id); return send(res, 200, o); }
-    if (b.st) i.st = str(b.st, 20);
+    if (b.st) i.st = str(b.st, 20); if (b.creason) { i.creason = str(b.creason, 60); i.cnote = str(b.cnote, 300); i.notes = i.notes || []; i.notes.push(bdNow() + ' ' + who + ': Cancelled — ' + i.creason + (i.cnote ? ' — ' + i.cnote : '')); }
     if (['talked', 'noans', 'busy', 'off'].includes(b.call)) { i.calls = i.calls || []; i.calls.push({ at: bdNow(), by: who, r: b.call }); if (i.st === 'New') i.st = 'Called'; }
     if (Array.isArray(b.tags)) i.tags = [...new Set(b.tags.map(t => str(t, 24)).filter(Boolean))].slice(0, 8);
     if (b.note) { i.notes = i.notes || []; i.notes.push(bdNow() + ' ' + who + ': ' + str(b.note, 300)); }
