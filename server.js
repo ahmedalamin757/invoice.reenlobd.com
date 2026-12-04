@@ -286,16 +286,26 @@ function fxNorm(j) { // tolerant parser: finds per-courier {total, success, canc
   walk(j, 0); const seen = new Set(); couriers = couriers.filter(c => !seen.has(c.name) && seen.add(c.name));
   if (!summary) { const t = couriers.reduce((a, c) => a + c.total, 0), sc = couriers.reduce((a, c) => a + c.success, 0); summary = { total: t, success: sc, cancel: couriers.reduce((a, c) => a + c.cancel, 0), ratio: t ? Math.round(sc / t * 100) : null }; }
   return { couriers: couriers.sort((a, b) => b.total - a.total), summary, reports }; }
+function fxHoorin(j) { const C = j.couriers || {}; const couriers = Object.entries(C).map(([k, x]) => { x = x || {}; const nm = FX_N[k] || k.replace(/\b\w/g, m => m.toUpperCase());
+    const rate = x.delivery_rate == null ? null : Math.round(+x.delivery_rate); const note = x.status === 'disabled' ? 'Under maintenance' : x.status === 'temporarily_busy' ? 'Busy — try again' : x.status === 'no_data' ? 'No history' : (Array.isArray(x.details) && x.details[0] ? String(x.details[0]).slice(0, 120) : '');
+    if (x.type === 'count') { const t = +x.total_parcels || 0; return { key: k, name: nm, total: t, success: +x.delivered_parcels || 0, cancel: +x.cancelled_parcels || 0, ratio: t ? (rate ?? Math.round((+x.delivered_parcels || 0) / t * 100)) : null, note, status: x.status }; }
+    return { key: k, name: nm, rateOnly: 1, total: null, success: null, cancel: null, ratio: x.status === 'success' ? rate : null, cancelRate: x.cancellation_rate == null ? null : Math.round(+x.cancellation_rate), note, status: x.status }; });
+  const o = j.overall || {}; const summary = { total: +o.verified_total_parcels || 0, success: +o.verified_delivered_parcels || 0, cancel: +o.verified_cancelled_parcels || 0, ratio: o.overall_score == null ? null : Math.round(+o.overall_score), label: o.summary_text || '' };
+  const order = c => c.status === 'success' ? 0 : c.status === 'no_data' ? 1 : 2;
+  return { couriers: couriers.sort((a, b) => order(a) - order(b) || (b.total || 0) - (a.total || 0)), summary, reports: [] }; }
 async function fxCheck(phone, fresh) { const c = fxCfg(); if (!c.on || !c.key) throw new Error('Fraud check API is not set up. Add the API key in Courier Integration.');
   const cache = kget('fraudcache', {}) || {}; const hit = cache[phone]; if (!fresh && hit && Date.now() - hit.t < (c.hours || 24) * 3600e3) return { ...hit.d, at: hit.at, cached: 1 };
+  if (c.provider === 'hoorin') { let r; try { r = await fetch('https://plugin.hoorin.com/courier/api/v1/search?apiKey=' + encodeURIComponent(c.key) + '&searchTerm=' + phone + (fresh ? '&cache=off' : ''), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(25000) }); } catch (e) { throw new Error('Could not reach Hoorin (' + (e.name === 'TimeoutError' ? 'timed out' : 'network error') + '). Try again.'); }
+    const j = await r.json().catch(() => ({})); const cfg = fxCfg(); const day = bdToday(); if (cfg.day !== day) { cfg.day = day; cfg.today = 0; } cfg.today++; cfg.count++;
+    if (!r.ok || j.success === false) { cfg.lastErr = 'Hoorin: ' + String(j.error || j.message || ('HTTP ' + r.status)).slice(0, 200); kset('fraudapi', cfg); throw new Error(cfg.lastErr === 'Hoorin: Invalid Key' ? 'Hoorin: Invalid API key' : cfg.lastErr); }
+    cfg.lastErr = ''; kset('fraudapi', cfg); return fxStore(phone, fxHoorin(j)); }
   const url = c.provider === 'custom' ? c.url : 'https://api.bdcourier.com/courier-check'; if (!/^https:\/\//.test(url)) throw new Error('Custom API URL must start with https://');
   const h = { 'Content-Type': 'application/json', Accept: 'application/json' }; h[c.provider === 'custom' ? (c.header || 'Authorization') : 'Authorization'] = (c.provider === 'custom' ? (c.prefix ?? '') : 'Bearer ') + c.key;
   let r; try { r = await fetch(url, { method: 'POST', headers: h, body: JSON.stringify({ [c.provider === 'custom' ? (c.phoneField || 'phone') : 'phone']: phone }), signal: AbortSignal.timeout(15000) }); } catch (e) { throw new Error('Could not reach the fraud check service (' + (e.name === 'TimeoutError' ? 'timed out' : 'network error') + '). Try again.'); }
   const j = await r.json().catch(() => ({})); const cfg = fxCfg(); const day = bdToday(); if (cfg.day !== day) { cfg.day = day; cfg.today = 0; } cfg.today++; cfg.count++;
   if (!r.ok || j.status === 'error' || j.success === false) { cfg.lastErr = String(j.message || j.error || ('HTTP ' + r.status)).slice(0, 200); kset('fraudapi', cfg); throw new Error('Fraud API: ' + cfg.lastErr); }
-  cfg.lastErr = ''; kset('fraudapi', cfg); const d = fxNorm(j); const at = bdNow();
-  cache[phone] = { t: Date.now(), at, d }; const ks = Object.keys(cache); if (ks.length > 4000) ks.sort((a, b) => cache[a].t - cache[b].t).slice(0, ks.length - 4000).forEach(k => delete cache[k]); kset('fraudcache', cache);
-  return { ...d, at, cached: 0 }; }
+  cfg.lastErr = ''; kset('fraudapi', cfg); return fxStore(phone, fxNorm(j)); }
+function fxStore(phone, d) { const cache = kget('fraudcache', {}) || {}; const at = bdNow(); cache[phone] = { t: Date.now(), at, d }; const ks = Object.keys(cache); if (ks.length > 4000) ks.sort((a, b) => cache[a].t - cache[b].t).slice(0, ks.length - 4000).forEach(k => delete cache[k]); kset('fraudcache', cache); return { ...d, at, cached: 0 }; }
 function fxCached(phone) { const h = (kget('fraudcache', {}) || {})[phone]; return h ? { ...h.d, at: h.at, cached: 1 } : null; }
 /* ---------- SSLCommerz ---------- */
 const sslBase = () => kget('ssl').live ? 'https://securepay.sslcommerz.com' : 'https://sandbox.sslcommerz.com';
@@ -494,7 +504,7 @@ async function api(req, res, url) {
     if (m === 'POST' && Object.keys(b).length) { if (b.key !== undefined && !String(b.key).startsWith('••')) c.key = str(b.key, 400).trim();
       for (const k of ['provider', 'url', 'header', 'prefix', 'phoneField']) if (b[k] !== undefined) c[k] = str(b[k], 300);
       if (b.on !== undefined) c.on = b.on ? 1 : 0; if (b.auto !== undefined) c.auto = b.auto ? 1 : 0; if (b.hours !== undefined) c.hours = Math.min(720, Math.max(1, num(b.hours) || 24));
-      if (!['bdcourier', 'custom'].includes(c.provider)) c.provider = 'bdcourier'; kset('fraudapi', c); logAct(who, 'Updated fraud check API'); }
+      if (!['bdcourier', 'hoorin', 'custom'].includes(c.provider)) c.provider = 'bdcourier'; kset('fraudapi', c); logAct(who, 'Updated fraud check API'); }
     return send(res, 200, pub()); }
   if (parts[0] === 'fraudcheck') { if (!need('orders')) return; const ph = String(b.phone || '').replace(/\D/g, '').slice(-11);
     if (!/^01[3-9]\d{8}$/.test(ph)) return send(res, 400, { error: 'Enter a valid 11-digit number' });
