@@ -186,6 +186,7 @@ const orderTotal = o => o.items.reduce((a, c) => a + c.price * c.qty, 0) + o.shi
 function priceItems(items, admin) {
   const out = [];
   for (const it of (Array.isArray(items) ? items : []).slice(0, 20)) {
+    if (admin && it.custom) { const qty = Math.max(1, Math.min(999, Math.floor(num(it.qty)) || 1)); out.push({ pid: 0, custom: 1, name: str(it.name, 120) || 'Custom product', v: str(it.v, 40) || 'Custom', hex: '', img: '', sku: str(it.sku, 40), qty, price: Math.max(0, Math.round(num(it.price))), cost: Math.max(0, Math.round(num(it.cost))), free: 0 }); continue; }
     const p = get('products', it.pid); if (!p || !p.active) throw new Error('A product in your cart is no longer available.');
     const v = p.vars.find(x => x.n === it.v) || p.vars[0]; const qty = Math.max(1, Math.min(20, Math.floor(num(it.qty))));
     out.push({ pid: p.id, name: p.name, v: v.n, hex: v.hex, img: (v.imgs || [])[0] || '', qty, price: admin && it.price != null && it.price !== '' && num(it.price) >= 0 ? Math.round(num(it.price)) : v.price != null ? v.price : p.price, cost: v.cost != null ? v.cost : p.cost, free: p.freeShip ? 1 : 0 });
@@ -445,7 +446,7 @@ async function api(req, res, url) {
       products: all('products').map(x => showCost ? x : productPublic(x)), reviews: all('reviews'), coupons: all('coupons'), expenses: can(u, 'finance') ? all('expenses') : [],
       stocklog: all('stocklog').slice(-200), activity: u.role === 'admin' ? all('activity').slice(-150).reverse() : [], users: u.role === 'admin' ? db.prepare('SELECT id,email,name,role,active FROM users').all() : [],
       settings: { ...settingsPublic(), landingsAll: landings(), thanksRaw: { ...THX_DEF, ...(kget('thanks', {}) || {}) }, payRaw: kget('pay'), rate: kget('rate'), rules: kget('rules'), blocked: kget('blocked', []), blockedIp: kget('blockedIp', []) || [],
-        fraudApi: (() => { const c = fxCfg(); return c.on && c.key ? 1 : 0; })(), couriersOn: Object.entries(crAll()).filter(([k, x]) => x.on).map(([k, x]) => ({ slug: k, name: crName(k), def: x.def ? 1 : 0 })), steadfast: u.role === 'admin' ? { key: sf.key ? '••••' + sf.key.slice(-4) : '', secret: sf.secret ? '••••' : '', webhook: sf.webhook } : {},
+        favs: kget('favs', []) || [], fraudApi: (() => { const c = fxCfg(); return c.on && c.key ? 1 : 0; })(), couriersOn: Object.entries(crAll()).filter(([k, x]) => x.on).map(([k, x]) => ({ slug: k, name: crName(k), def: x.def ? 1 : 0 })), steadfast: u.role === 'admin' ? { key: sf.key ? '••••' + sf.key.slice(-4) : '', secret: sf.secret ? '••••' : '', webhook: sf.webhook } : {},
         ssl: u.role === 'admin' ? { store_id: ssl.store_id, store_pass: ssl.store_pass ? '••••' : '', live: ssl.live } : {} } });
   }
   if (parts[0] === 'orders') {
@@ -506,6 +507,7 @@ async function api(req, res, url) {
       if (b.on !== undefined) c.on = b.on ? 1 : 0; if (b.auto !== undefined) c.auto = b.auto ? 1 : 0; if (b.hours !== undefined) c.hours = Math.min(720, Math.max(1, num(b.hours) || 24));
       if (!['bdcourier', 'hoorin', 'custom'].includes(c.provider)) c.provider = 'bdcourier'; kset('fraudapi', c); logAct(who, 'Updated fraud check API'); }
     return send(res, 200, pub()); }
+  if (parts[0] === 'favs') { if (!need('orders')) return; const k = str(b.key, 80); let f = kget('favs', []) || []; f = f.includes(k) ? f.filter(x => x !== k) : [...f, k].slice(-200); kset('favs', f); return send(res, 200, f); }
   if (parts[0] === 'fraudlist') { if (!need('orders')) return; const c = fxCfg(); const ph = [...new Set((b.phones || []).map(x => String(x)).filter(x => /^01[3-9]\d{8}$/.test(x)))].slice(0, 60);
     const cache = kget('fraudcache', {}) || {}; const out = {}; const miss = [];
     for (const x of ph) { const h = cache[x]; if (h) out[x] = h.d.summary; else miss.push(x); }
