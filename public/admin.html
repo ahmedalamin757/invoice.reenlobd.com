@@ -284,6 +284,7 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:#fcfbf9}
 .pkm{display:grid;gap:12px}.pkmh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pkmg{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,1.1fr);gap:16px;align-items:start}.pkmg .edpk .edpkl{max-height:58vh}.pkmo{max-height:52vh;overflow:auto;padding-right:2px}
 @media(max-width:800px){.pkmg{grid-template-columns:1fr}.pkmg .edpk .edpkl{max-height:42vh}}
 .edcbx{display:grid;gap:8px;margin:10px 0;padding:12px;border:1px solid #f3d9a4;background:#fffbeb;border-radius:12px}.edcbx b{font-size:13.5px;color:#92400e}.edcbx select,.edcbx textarea{width:100%;border:1px solid #f3d9a4;border-radius:9px;padding:9px 10px;font:500 13.5px var(--f);background:#fff}.edcbtn{justify-self:start;border:0;background:#f59e0b;color:#fff;border-radius:9px;padding:9px 16px;font:700 13.5px var(--f);cursor:pointer}.edcbtn:hover{background:#d97706}.edcr{margin:8px 0 0;padding:8px 10px;border-radius:9px;background:#fef2f2;color:#991b1b;font-size:12.5px}
+.hbar>div{grid-template-columns:minmax(70px,120px) minmax(40px,1fr) auto!important}.hbar span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>

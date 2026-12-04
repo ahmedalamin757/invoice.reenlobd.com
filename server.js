@@ -214,7 +214,7 @@ function moveStock(items, sign, why, who) {
 /* ---------- Steadfast ---------- */
 const SF = 'https://portal.packzy.com/api/v1';
 async function sfCall(method, p, body) {
-  const k = kget('steadfast'); if (!k.key || !k.secret) throw new Error('Add your Steadfast API key and secret in Settings first.');
+  const k = kget('steadfast'); if (!k.key || !k.secret) throw new Error('Add your Steadfast API key and secret in Courier Integration first.');
   const r = await fetch(SF + p, { method, headers: { 'Api-Key': k.key, 'Secret-Key': k.secret, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(20000) });
   const j = await r.json().catch(() => ({})); if (!r.ok || (j.status && j.status !== 200)) throw new Error('Steadfast: ' + (j.message || j.errors && JSON.stringify(j.errors) || r.status)); return j;
 }
