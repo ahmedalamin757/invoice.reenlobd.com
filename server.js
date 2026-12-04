@@ -501,8 +501,8 @@ setInterval(() => { const t = bdToday(); const f = new Date(Date.now() + 6 * 360
 /* ---------- Marketing: WhatsApp API · WhatsApp QR · SMS · templates · automation · campaigns ---------- */
 db.exec('CREATE TABLE IF NOT EXISTS msent (k TEXT PRIMARY KEY, at TEXT)');
 db.exec('CREATE TABLE IF NOT EXISTS mq (id INTEGER PRIMARY KEY AUTOINCREMENT, due INTEGER, data TEXT)');
-const MK_DEF = { order: ['wa', 'qr', 'sms'], quiet: { on: 1, from: 22, to: 8 }, bkash: '', eta: '২–৩ দিনের', hotline: '09643221188', review: '', skip: ['Duplicate Order', 'Fraudulent Order', 'Wrong Number'],
-  wa: { on: 0, token: '', phoneId: '', wabaId: '', lang: 'bn', verify: '' }, qr: { on: 0, gap: 12 }, sms: { on: 0, provider: 'bulksmsbd', key: '', sender: '', url: '', method: 'GET', body: '', ok: '' },
+const MK_DEF = { order: ['wa', 'qr', 'sms'], quiet: { on: 1, from: 22, to: 8, orders: 0 }, bkash: '', eta: '২–৩ দিনের', hotline: '09643221188', review: '', skip: ['Duplicate Order', 'Fraudulent Order', 'Wrong Number'],
+  wa: { on: 0, token: '', phoneId: '', wabaId: '', lang: 'bn', verify: '' }, qr: { on: 0, send: 1, gap: 12 }, sms: { on: 0, fb: 1, provider: 'bulksmsbd', key: '', sender: '', url: '', method: 'GET', body: '', ok: '' },
   cost: { sms: 0.35, waU: 0.5, waM: 9 } };
 const D_ME = u => String(u.name || 'আপনি').split(/\s+/)[0];
 const mcfg = () => { const c = kget('mkt', {}) || {}; const o = { ...MK_DEF, ...c }; for (const k of ['wa', 'qr', 'sms', 'quiet', 'cost']) o[k] = { ...MK_DEF[k], ...(c[k] || {}) }; if (!o.wa.verify) { o.wa.verify = crypto.randomBytes(9).toString('hex'); kset('mkt', o); } return o; };
@@ -550,17 +550,26 @@ const optouts = () => kget('optout', []) || [];
 function optAdd(ph, why) { const L = optouts(); if (!L.some(x => x.p === ph)) { L.push({ p: ph, at: bdNow(), why: why || '' }); kset('optout', L.slice(-20000)); } }
 function mEnqueue(it, due) { db.prepare('INSERT INTO mq(due,data) VALUES(?,?)').run(due || Date.now(), JSON.stringify(it)); }
 function mQueueTpl(key, o, opt) { opt = opt || {}; const t = mtpl(key); if (!t || !/^01[3-9]\d{8}$/.test(String(o.phone || ''))) return 0; const v = mVars(o, opt.tag || key);
-  mEnqueue({ phone: o.phone, name: o.name || '', ch: opt.ch || 'auto', tpl: key, promo: t.cat === 'promo' ? 1 : 0, wa: mFill(t.wa, v), sms: mFill(t.sms || t.wa, v), vals: mOrderVars(t.wa).map(k => String(v[k] ?? '-')), oid: o.id || 0, inc: opt.inc || 0, camp: opt.camp || 0, k: opt.k || '', need: opt.need || null }, opt.due); return 1; }
+  const st2 = opt.smsTpl ? mtpl(opt.smsTpl) : null; mEnqueue({ phone: o.phone, name: o.name || '', ch: opt.ch || 'auto', fb: opt.fb || '', tpl: key, promo: t.cat === 'promo' ? 1 : 0, wa: mFill(t.wa, v), sms: mFill(st2 ? (st2.sms || st2.wa) : (t.sms || t.wa), v), vals: mOrderVars(t.wa).map(k => String(v[k] ?? '-')), oid: o.id || 0, inc: opt.inc || 0, camp: opt.camp || 0, k: opt.k || '', need: opt.need || null }, opt.due); return 1; }
+const CH_EV = [['new', 'new', 1, 1], ['No Answer', 'noans', 1, 1], ['Good No Response', 'noans', 0, 0], ['Advance Payment', 'advance', 1, 1], ['On Hold', 'hold', 1, 1], ['Confirmed', 'confirmed', 1, 1], ['pre', 'preorder', 1, 1], ['Packed', 'rts', 1, 0], ['Shipped', 'shipped', 1, 1], ['Delivered', 'delivered', 1, 1], ['Partial', 'partial', 1, 1], ['Pending Return', 'preturn', 1, 1], ['Returned', '', 0, 0], ['Pending Cancel', '', 0, 0], ['Cancelled', 'cancelled', 1, 1], ['Lost', '', 0, 0]];
+function chEv(ch, c) { c = c || mcfg(); const saved = (c[ch] || {}).ev || {}; return Object.fromEntries(CH_EV.map(([k, tpl, on, smsOn]) => [k, { on: ch === 'sms' ? smsOn : on, tpl, ...(saved[k] || {}) }])); }
+const chReady = (ch, c) => ch === 'wa' ? !!(c.wa.on && c.wa.token && c.wa.phoneId) : ch === 'qr' ? !!(c.qr.on && c.qr.send) : !!(c.sms.on && (c.sms.key || c.sms.url));
 const MK_EV = { new: 'Website order placed (Processing)', 'No Answer': 'No Response', 'Good No Response': 'Good But No Response', 'Advance Payment': 'Advance Payment', 'On Hold': 'On Hold', Confirmed: 'Confirmed → Pending', pre: 'Confirmed as pre-order', Packed: 'RTS (packed)', Shipped: 'Shipped', Delivered: 'Delivered', Partial: 'Partial delivery', 'Pending Return': 'Pending Return', Returned: 'Returned (received back)', 'Pending Cancel': 'Pending Cancel', Cancelled: 'Cancelled', Lost: 'Lost', abandoned: 'Incomplete checkout', after_delivery: 'After delivery' };
-function mrules() { const R = kget('mrules', null); if (Array.isArray(R)) return R; const A = mauto(); const map = { new: 'new', noans: 'No Answer', advance: 'Advance Payment', hold: 'On Hold', confirmed: 'Confirmed', preorder: 'pre', rts: 'Packed', shipped: 'Shipped', delivered: 'Delivered', partial: 'Partial', preturn: 'Pending Return', cancelled: 'Cancelled', abandoned: 'abandoned', review: 'after_delivery', rebuy: 'after_delivery' };
+function mrules() { const FU = ['abandoned', 'after_delivery']; let R = kget('mrules', null); if (Array.isArray(R)) { if (!kget('mrulesV2', 0)) { R = R.filter(r => FU.includes(r.ev) || +r.delay > 0); kset('mrules', R); kset('mrulesV2', 1); } return R; }
+  if (true) { const A = mauto(); return [{ id: 14, ev: 'abandoned', tpl: 'abandoned', ch: A.abandoned.ch, on: A.abandoned.on ? 1 : 0, delay: +A._delay.abandoned }, { id: 15, ev: 'after_delivery', tpl: 'review', ch: A.review.ch, on: A.review.on ? 1 : 0, delay: A._delay.review * 1440 }, { id: 16, ev: 'after_delivery', tpl: 'rebuy', ch: A.rebuy.ch, on: A.rebuy.on ? 1 : 0, delay: A._delay.rebuy * 1440 }]; } const A = mauto(); const map = { new: 'new', noans: 'No Answer', advance: 'Advance Payment', hold: 'On Hold', confirmed: 'Confirmed', preorder: 'pre', rts: 'Packed', shipped: 'Shipped', delivered: 'Delivered', partial: 'Partial', preturn: 'Pending Return', cancelled: 'Cancelled', abandoned: 'abandoned', review: 'after_delivery', rebuy: 'after_delivery' };
   let id = 0; const out = []; for (const [k, ev] of Object.entries(map)) { out.push({ id: ++id, ev, tpl: k, ch: A[k].ch, on: A[k].on ? 1 : 0, delay: k === 'abandoned' ? +A._delay.abandoned : k === 'review' ? A._delay.review * 1440 : k === 'rebuy' ? A._delay.rebuy * 1440 : 0 }); if (k === 'noans') out.push({ id: ++id, ev: 'Good No Response', tpl: 'noans', ch: A[k].ch, on: A[k].on ? 1 : 0, delay: 0 }); }
   return out; }
 function mktFire(kind, id, status) { setTimeout(() => { try { const c = mcfg(); const R = mrules().filter(r => r.on); const inc = kind === 'i'; let rec, ev;
-  if (!inc) { rec = get('orders', id); if (!rec) return; if (status !== '_new' && rec.status !== status) return; ev = status === '_new' ? 'new' : status; if (ev === 'Confirmed' && rec.pre && R.some(r => r.ev === 'pre')) ev = 'pre'; }
+  if (!inc) { rec = get('orders', id); if (!rec) return; if (status !== '_new' && rec.status !== status) return; ev = status === '_new' ? 'new' : status; if (ev === 'Confirmed' && rec.pre) ev = 'pre'; }
   else { rec = get('incomplete', id); if (!rec || rec.st !== status) return; ev = status === 'Not Interested' ? 'Cancelled' : status; }
   if (ev === 'Cancelled' && (c.skip || []).includes(rec.creason)) return;
+  { const o2 = inc ? { ...rec, id: 'C' + rec.id } : rec; const items = [];
+    for (const ch of ['wa', 'qr', 'sms']) { if (!chReady(ch, c)) continue; const E = chEv(ch, c); let e = E[ev]; if (ev === 'pre' && !(e && e.on)) e = E.Confirmed; if (!e || !e.on || !e.tpl || !mtpl(e.tpl)) continue; items.push({ ch, tpl: e.tpl }); }
+    const smsI = items.find(x => x.ch === 'sms'), waI = items.find(x => x.ch !== 'sms');
+    for (const x of items) { if (x === smsI && c.sms.fb && waI) continue; const k = (inc ? 'i' : 'o') + rec.id + ':' + x.ch + ':' + ev; if (sentKey(k)) continue; markKey(k);
+      mQueueTpl(x.tpl, o2, { ch: x.ch, k, inc: inc ? rec.id : 0, fb: x === waI && smsI && c.sms.fb ? 'sms' : '', smsTpl: x === waI && smsI && c.sms.fb ? smsI.tpl : '' }); } }
   for (const r of R.filter(x => x.ev === ev)) { const k = (inc ? 'i' : 'o') + rec.id + ':r' + r.id; if (sentKey(k)) continue; markKey(k);
-    mQueueTpl(r.tpl, inc ? { ...rec, id: 'C' + rec.id } : rec, { ch: r.ch, k, inc: inc ? rec.id : 0, due: r.delay > 0 ? Date.now() + r.delay * 60e3 : 0, need: r.delay > 0 && status !== '_new' ? { kind, id: rec.id, st: status } : null }); }
+    mQueueTpl(r.tpl, inc ? { ...rec, id: 'C' + rec.id } : rec, { ch: r.ch, k: k + ':' + r.ch, inc: inc ? rec.id : 0, due: r.delay > 0 ? Date.now() + r.delay * 60e3 : 0, need: r.delay > 0 && status !== '_new' ? { kind, id: rec.id, st: status } : null }); }
 } catch (e) { console.error('marketing', e.message); } }, 1500); }
 
 /* senders */
@@ -619,7 +628,7 @@ async function smsBalance() { const c = mcfg().sms; const P = SMS_P[c.provider] 
   try { const r = await fetch(smsUrl(P.bal, c, '', ''), { signal: AbortSignal.timeout(15000) }); const t = (await r.text()).slice(0, 300); const m = t.match(/"?balance"?\s*[:=]\s*"?([\d.]+)/i) || t.match(/([\d]+\.?\d*)/); return { ok: r.ok ? 1 : 0, balance: m ? +m[1] : null, raw: t.slice(0, 120) }; }
   catch (e) { return { ok: 0, msg: 'Could not reach the SMS gateway (network error)' }; } }
 /* dispatcher */
-const chOn = (ch, c) => ch === 'wa' ? c.wa.on && c.wa.token && c.wa.phoneId : ch === 'qr' ? c.qr.on && QR.st === 'open' : ch === 'sms' ? c.sms.on && (c.sms.key || c.sms.url) : false;
+const chOn = (ch, c) => ch === 'wa' ? c.wa.on && c.wa.token && c.wa.phoneId : ch === 'qr' ? c.qr.send && QR.st === 'open' : ch === 'sms' ? c.sms.on && (c.sms.key || c.sms.url) : false;
 const CH_N = { wa: 'WhatsApp API', qr: 'WhatsApp QR', sms: 'SMS' };
 function mLog(x) { const id = nextId('mlog'); put('mlog', { id, at: bdNow(), ...x }); if (id % 200 === 0) db.prepare("DELETE FROM docs WHERE col='mlog' AND id<?").run(id - 40000); return id; }
 function campBump(id, f) { if (!id) return; const c = get('mcamp', id); if (!c) return; c[f] = (c[f] || 0) + 1; if ((c.sent || 0) + (c.failed || 0) + (c.skipped || 0) >= c.total && c.st === 'running') { c.st = 'done'; c.doneAt = bdNow(); } put('mcamp', c); }
@@ -629,15 +638,16 @@ function quietUntil(c) { if (!c.quiet.on) return 0; const h = dhakaHour(), f = +
   const d = new Date(Date.now() + 6 * 3600e3); d.setUTCMinutes(0, 0, 0); d.setUTCHours(t); if (d.getTime() <= Date.now() + 6 * 3600e3) d.setUTCDate(d.getUTCDate() + 1); return d.getTime() - 6 * 3600e3 + Math.floor(Math.random() * 20 * 60e3); }
 async function mTick() { if (mBusy) return; mBusy = true; try { const c = mcfg(); const now = Date.now();
     const rows = db.prepare('SELECT id,due,data FROM mq WHERE due<=? ORDER BY due,id LIMIT 6').all(now); if (!rows.length) return;
-    const q = quietUntil(c); if (q) { db.prepare('UPDATE mq SET due=? WHERE due<=?').run(q, now); return; }
+    const q = quietUntil(c);
     for (const row of rows) { const it = J(row.data); const done = () => db.prepare('DELETE FROM mq WHERE id=?').run(row.id);
+      if (q && (it.promo || it.camp || c.quiet.orders)) { db.prepare('UPDATE mq SET due=? WHERE id=?').run(q, row.id); continue; }
       if (it.camp) { const cp = get('mcamp', it.camp); if (!cp || cp.st === 'cancelled') { done(); continue; } if (cp.st === 'paused') { db.prepare('UPDATE mq SET due=? WHERE id=?').run(now + 60e3, row.id); continue; } }
       if (it.need) { const cur = it.need.kind === 'i' ? get('incomplete', it.need.id) : get('orders', it.need.id); if (!cur || (it.need.kind === 'i' ? cur.st : cur.status) !== it.need.st) { mLog({ phone: it.phone, name: it.name, ch: '', tpl: it.tpl, text: it.sms, st: 'skipped', err: 'Status changed before the wait ended', oid: it.oid }); done(); continue; } }
       if (it.promo && optouts().some(x => x.p === it.phone)) { mLog({ phone: it.phone, name: it.name, ch: '', tpl: it.tpl, text: it.sms, st: 'skipped', err: 'Opted out', oid: it.oid, camp: it.camp }); campBump(it.camp, 'skipped'); done(); continue; }
-      const chain = it.ch === 'auto' ? (c.order || []).filter(x => chOn(x, c)) : [it.ch]; if (!chain.length) { mLog({ phone: it.phone, name: it.name, ch: it.ch === 'auto' ? '' : it.ch, tpl: it.tpl, text: it.sms, st: 'failed', err: 'No messaging channel is connected', oid: it.oid, camp: it.camp }); campBump(it.camp, 'failed'); done(); continue; }
+      const chain = it.ch === 'auto' ? (c.order || []).filter(x => chOn(x, c)) : [it.ch, ...(it.fb && it.fb !== it.ch ? [it.fb] : [])]; if (!chain.length) { mLog({ phone: it.phone, name: it.name, ch: it.ch === 'auto' ? '' : it.ch, tpl: it.tpl, text: it.sms, st: 'failed', err: 'No messaging channel is connected', oid: it.oid, camp: it.camp }); campBump(it.camp, 'failed'); done(); continue; }
       if (chain[0] === 'qr') { const gap = (+c.qr.gap || 12) * 1000 + Math.random() * 6000; if (now - lastQr < gap) { db.prepare('UPDATE mq SET due=? WHERE id=?').run(lastQr + gap, row.id); continue; } }
       const errs = []; let res = null, used = '';
-      for (const ch of chain) { try { if (!chOn(ch, c) && it.ch !== 'auto') throw new Error(CH_N[ch] + ' is not connected'); if (ch === 'qr') lastQr = Date.now(); res = ch === 'wa' ? await waSend(it) : ch === 'qr' ? await qrSend(it) : await smsSend(it); used = ch; break; } catch (e) { errs.push(CH_N[ch] + ': ' + e.message); } }
+      for (const ch of chain) { try { if (!chOn(ch, c) && it.ch !== 'auto') throw new Error(CH_N[ch] + (ch === 'qr' && c.qr.send && QR.st !== 'open' ? ' is not connected' : ch === 'qr' ? ' sending is turned off' : ' is off or not set up')); if (ch === 'qr') lastQr = Date.now(); res = ch === 'wa' ? await waSend(it) : ch === 'qr' ? await qrSend(it) : await smsSend(it); used = ch; break; } catch (e) { errs.push(CH_N[ch] + ': ' + e.message); } }
       if (res) { mLog({ phone: it.phone, name: it.name, ch: used, tpl: it.tpl, text: used === 'sms' ? it.sms : it.wa, st: 'sent', err: errs.join(' · '), wid: res.wid, cost: Math.round((res.cost || 0) * 100) / 100, seg: res.seg || 0, oid: it.oid, camp: it.camp }); campBump(it.camp, 'sent'); }
       else { mLog({ phone: it.phone, name: it.name, ch: chain[chain.length - 1], tpl: it.tpl, text: it.sms, st: 'failed', err: errs.join(' · ').slice(0, 400), oid: it.oid, camp: it.camp }); campBump(it.camp, 'failed'); }
       done(); } }
@@ -970,7 +980,7 @@ async function api(req, res, url) {
   if (parts[0] === 'mkt') { if (!need('marketing')) return; const sub = parts[1]; const c = mcfg();
     const mask = v => v ? '••••' + String(v).slice(-4) : ''; const keep = (v, old) => v === undefined || String(v).startsWith('••') ? old : str(v, 1200).trim();
     const pubCfg = () => { const x = mcfg(); return { ...x, wa: { ...x.wa, token: mask(x.wa.token) }, sms: { ...x.sms, key: mask(x.sms.key) } }; };
-    const state = () => ({ cfg: pubCfg(), tpls: mtpls(), rules: mrules(), events: MK_EV, hidden: (kget('mtplHide', []) || []).length, trig: MK_TRIG, vars: [...MK_V, ...(mcfg().vars || []).map(x => x.k)], providers: Object.fromEntries(Object.entries(SMS_P).map(([k, v]) => [k, { n: v.n, url: v.url, ok: v.ok }])),
+    const state = () => ({ cfg: pubCfg(), chev: { wa: chEv('wa'), qr: chEv('qr'), sms: chEv('sms') }, evOrder: CH_EV.map(e => e[0]), tpls: mtpls(), rules: mrules(), events: MK_EV, hidden: (kget('mtplHide', []) || []).length, trig: MK_TRIG, vars: [...MK_V, ...(mcfg().vars || []).map(x => x.k)], providers: Object.fromEntries(Object.entries(SMS_P).map(([k, v]) => [k, { n: v.n, url: v.url, ok: v.ok }])),
       qr: { st: QR.st, qr: QR.qr, me: QR.me, err: QR.err }, webhook: originOf(req) + '/api/wa/webhook', queue: db.prepare('SELECT COUNT(*) n FROM mq').get().n, auds: kget('maud', []) || [], optout: optouts().length,
       week: Object.fromEntries(db.prepare("SELECT json_extract(data,'$.tpl') t, COUNT(*) n FROM docs WHERE col='mlog' AND json_extract(data,'$.st')='sent' AND json_extract(data,'$.at')>=? GROUP BY t").all(new Date(Date.now() + 6 * 3600e3 - 7 * 864e5).toISOString().slice(0, 10)).map(r => [r.t, r.n])) });
     if (sub === 'state') return send(res, 200, state());
@@ -1007,9 +1017,11 @@ async function api(req, res, url) {
     if (sub === 'cfg') { const x = mcfg();
       if (b.wa) { for (const k of ['phoneId', 'wabaId', 'lang']) if (b.wa[k] !== undefined) x.wa[k] = str(b.wa[k], 60).trim(); x.wa.token = keep(b.wa.token, x.wa.token); if (b.wa.on !== undefined) x.wa.on = b.wa.on ? 1 : 0; }
       if (b.sms) { for (const k of ['provider', 'sender', 'url', 'method', 'body', 'ok']) if (b.sms[k] !== undefined) x.sms[k] = str(b.sms[k], 600).trim(); x.sms.key = keep(b.sms.key, x.sms.key); if (b.sms.on !== undefined) x.sms.on = b.sms.on ? 1 : 0; if (!SMS_P[x.sms.provider]) x.sms.provider = 'custom'; }
-      if (b.qr) { if (b.qr.gap !== undefined) x.qr.gap = Math.max(5, Math.min(120, num(b.qr.gap) || 12)); }
+      if (b.qr) { if (b.qr.gap !== undefined) x.qr.gap = Math.max(5, Math.min(120, num(b.qr.gap) || 12)); if (b.qr.send !== undefined) x.qr.send = b.qr.send ? 1 : 0; }
+      if (b.sms && b.sms.fb !== undefined) x.sms.fb = b.sms.fb ? 1 : 0;
+      for (const ch of ['wa', 'qr', 'sms']) if (b[ch] && b[ch].ev && typeof b[ch].ev === 'object') { const cur = { ...((x[ch] || {}).ev || {}) }; for (const [k, v] of Object.entries(b[ch].ev)) { if (!CH_EV.some(e => e[0] === k)) continue; cur[k] = { ...(cur[k] || chEv(ch, x)[k]), ...(v.on !== undefined ? { on: v.on ? 1 : 0 } : {}), ...(v.tpl !== undefined ? { tpl: str(v.tpl, 40) } : {}) }; } x[ch].ev = cur; }
       if (Array.isArray(b.order)) x.order = b.order.filter(k => ['wa', 'qr', 'sms'].includes(k)).slice(0, 3);
-      if (b.quiet) x.quiet = { on: b.quiet.on ? 1 : 0, from: Math.max(0, Math.min(23, num(b.quiet.from))), to: Math.max(0, Math.min(23, num(b.quiet.to))) };
+      if (b.quiet) x.quiet = { on: b.quiet.on ? 1 : 0, orders: b.quiet.orders ? 1 : 0, from: Math.max(0, Math.min(23, num(b.quiet.from))), to: Math.max(0, Math.min(23, num(b.quiet.to))) };
       for (const k of ['bkash', 'eta', 'hotline', 'review']) if (b[k] !== undefined) x[k] = str(b[k], 200).trim();
       if (b.cost) x.cost = { sms: Math.max(0, +b.cost.sms || 0), waU: Math.max(0, +b.cost.waU || 0), waM: Math.max(0, +b.cost.waM || 0) };
       if (Array.isArray(b.skip)) x.skip = b.skip.map(s => str(s, 60)).filter(Boolean);
