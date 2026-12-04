@@ -269,6 +269,34 @@ function crFind(b) { const pick = (...k) => { for (const x of k) { const v = x.s
   const L = all('orders'); const n = +String(inv).replace(/^\D+/, '');
   return { o: (cn && L.find(x => x.cn && String(x.cn) === cn)) || (n && L.find(x => x.id === n)) || null, cn, inv,
     st: pick('status', 'delivery_status', 'order_status', 'event', 'current_status', 'parcel_status', 'data.status', 'data.order_status') }; }
+
+/* ---------- External fraud check (BD Courier etc.) ---------- */
+const FX_DEF = { provider: 'bdcourier', key: '', on: 0, auto: 1, hours: 24, url: '', header: 'Authorization', prefix: 'Bearer ', phoneField: 'phone', count: 0, day: '', today: 0, lastErr: '' };
+const fxCfg = () => ({ ...FX_DEF, ...(kget('fraudapi', {}) || {}) });
+const FX_N = { pathao: 'Pathao', steadfast: 'Steadfast', redx: 'RedX', paperfly: 'Paperfly', parceldex: 'Parceldex', carrybee: 'CarryBee', ecourier: 'eCourier', deliverytiger: 'Delivery Tiger', sundarban: 'Sundarban', sa: 'SA Paribahan', karatoa: 'Karatoa', janani: 'Janani', ahmed: 'Ahmed', leopard: 'Leopard', bahok: 'Bahok', 'e-desh': 'E-Desh', pidex: 'Pidex', delivery_tiger: 'Delivery Tiger' };
+function fxNorm(j) { // tolerant parser: finds per-courier {total, success, cancel} objects anywhere in the JSON
+  const num = v => { const n = +v; return isFinite(n) ? n : 0; };
+  const rec = x => { if (!x || typeof x !== 'object' || Array.isArray(x)) return null; const t = x.total_parcel ?? x.total_parcels ?? x.total ?? x.total_order ?? x.totalOrders ?? x.total_delivery; const sc = x.success_parcel ?? x.success_parcels ?? x.success ?? x.delivered ?? x.success_delivery ?? x.successOrders; const c = x.cancelled_parcel ?? x.cancel_parcel ?? x.cancelled_parcels ?? x.cancel ?? x.cancelled ?? x.returned ?? x.return ?? x.cancelOrders;
+    if (t == null && sc == null) return null; const tt = t != null ? num(t) : num(sc) + num(c); const ss = num(sc), cc = c != null ? num(c) : Math.max(0, tt - ss); return { total: tt, success: ss, cancel: cc, ratio: tt ? Math.round(ss / tt * 100) : null, logo: typeof x.logo === 'string' ? x.logo : '', label: x.name || '' }; };
+  let couriers = [], summary = null, reports = [];
+  const walk = (o, depth) => { if (!o || typeof o !== 'object' || depth > 4) return; if (Array.isArray(o)) { o.forEach(v => walk(v, depth + 1)); return; }
+    for (const [k, v] of Object.entries(o)) { if (v && typeof v === 'object' && !Array.isArray(v)) { const r = rec(v) || (v.data && !/^(data|result|response)$/i.test(k) ? rec(v.data) : null); const kl = k.toLowerCase();
+      if (r && /summary|overall|total/.test(kl)) summary = r; else if (r && !/^(data|result|courier_?data|couriers|response)$/.test(kl)) couriers.push({ key: kl, name: r.label || FX_N[kl] || k.replace(/_/g, ' ').replace(/\b\w/g, m => m.toUpperCase()), ...r }); else walk(v, depth + 1); }
+      else if (Array.isArray(v) && /report/i.test(k)) reports = v.slice(0, 20).map(x => typeof x === 'string' ? x : (x.details || x.comment || x.message || x.note || JSON.stringify(x)).toString().slice(0, 200)); else if (Array.isArray(v)) walk(v, depth + 1); } };
+  walk(j, 0); const seen = new Set(); couriers = couriers.filter(c => !seen.has(c.name) && seen.add(c.name));
+  if (!summary) { const t = couriers.reduce((a, c) => a + c.total, 0), sc = couriers.reduce((a, c) => a + c.success, 0); summary = { total: t, success: sc, cancel: couriers.reduce((a, c) => a + c.cancel, 0), ratio: t ? Math.round(sc / t * 100) : null }; }
+  return { couriers: couriers.sort((a, b) => b.total - a.total), summary, reports }; }
+async function fxCheck(phone, fresh) { const c = fxCfg(); if (!c.on || !c.key) throw new Error('Fraud check API is not set up. Add the API key in Courier Integration.');
+  const cache = kget('fraudcache', {}) || {}; const hit = cache[phone]; if (!fresh && hit && Date.now() - hit.t < (c.hours || 24) * 3600e3) return { ...hit.d, at: hit.at, cached: 1 };
+  const url = c.provider === 'custom' ? c.url : 'https://api.bdcourier.com/courier-check'; if (!/^https:\/\//.test(url)) throw new Error('Custom API URL must start with https://');
+  const h = { 'Content-Type': 'application/json', Accept: 'application/json' }; h[c.provider === 'custom' ? (c.header || 'Authorization') : 'Authorization'] = (c.provider === 'custom' ? (c.prefix ?? '') : 'Bearer ') + c.key;
+  let r; try { r = await fetch(url, { method: 'POST', headers: h, body: JSON.stringify({ [c.provider === 'custom' ? (c.phoneField || 'phone') : 'phone']: phone }), signal: AbortSignal.timeout(15000) }); } catch (e) { throw new Error('Could not reach the fraud check service (' + (e.name === 'TimeoutError' ? 'timed out' : 'network error') + '). Try again.'); }
+  const j = await r.json().catch(() => ({})); const cfg = fxCfg(); const day = bdToday(); if (cfg.day !== day) { cfg.day = day; cfg.today = 0; } cfg.today++; cfg.count++;
+  if (!r.ok || j.status === 'error' || j.success === false) { cfg.lastErr = String(j.message || j.error || ('HTTP ' + r.status)).slice(0, 200); kset('fraudapi', cfg); throw new Error('Fraud API: ' + cfg.lastErr); }
+  cfg.lastErr = ''; kset('fraudapi', cfg); const d = fxNorm(j); const at = bdNow();
+  cache[phone] = { t: Date.now(), at, d }; const ks = Object.keys(cache); if (ks.length > 4000) ks.sort((a, b) => cache[a].t - cache[b].t).slice(0, ks.length - 4000).forEach(k => delete cache[k]); kset('fraudcache', cache);
+  return { ...d, at, cached: 0 }; }
+function fxCached(phone) { const h = (kget('fraudcache', {}) || {})[phone]; return h ? { ...h.d, at: h.at, cached: 1 } : null; }
 /* ---------- SSLCommerz ---------- */
 const sslBase = () => kget('ssl').live ? 'https://securepay.sslcommerz.com' : 'https://sandbox.sslcommerz.com';
 async function sslInit(o, origin) {
@@ -325,6 +353,7 @@ async function api(req, res, url) {
     if (o.coupon) { const c = all('coupons').find(x => x.code === o.coupon); if (c) { c.used++; put('coupons', c); } }
     db.prepare("DELETE FROM docs WHERE col='incomplete' AND json_extract(data,'$.phone')=? AND json_extract(data,'$.st')='New'").run(phone);
     if (pay === 'ssl') { try { return send(res, 200, { id: o.id, total: orderTotal(o), gateway: await sslInit(o, originOf(req)) }); } catch (e) { o.pay = 'cod'; o.log.push(bdNow() + ' Online payment failed to start — switched to COD'); put('orders', o); return send(res, 200, { id: o.id, total: orderTotal(o), warn: e.message }); } }
+    { const fc = fxCfg(); if (fc.on && fc.key && fc.auto) fxCheck(o.phone).catch(() => {}); }
     return send(res, 200, { id: o.id, total: orderTotal(o) });
   }
   if (p === '/api/incomplete' && m === 'POST') {
@@ -406,7 +435,7 @@ async function api(req, res, url) {
       products: all('products').map(x => showCost ? x : productPublic(x)), reviews: all('reviews'), coupons: all('coupons'), expenses: can(u, 'finance') ? all('expenses') : [],
       stocklog: all('stocklog').slice(-200), activity: u.role === 'admin' ? all('activity').slice(-150).reverse() : [], users: u.role === 'admin' ? db.prepare('SELECT id,email,name,role,active FROM users').all() : [],
       settings: { ...settingsPublic(), landingsAll: landings(), thanksRaw: { ...THX_DEF, ...(kget('thanks', {}) || {}) }, payRaw: kget('pay'), rate: kget('rate'), rules: kget('rules'), blocked: kget('blocked', []), blockedIp: kget('blockedIp', []) || [],
-        couriersOn: Object.entries(crAll()).filter(([k, x]) => x.on).map(([k, x]) => ({ slug: k, name: crName(k), def: x.def ? 1 : 0 })), steadfast: u.role === 'admin' ? { key: sf.key ? '••••' + sf.key.slice(-4) : '', secret: sf.secret ? '••••' : '', webhook: sf.webhook } : {},
+        fraudApi: (() => { const c = fxCfg(); return c.on && c.key ? 1 : 0; })(), couriersOn: Object.entries(crAll()).filter(([k, x]) => x.on).map(([k, x]) => ({ slug: k, name: crName(k), def: x.def ? 1 : 0 })), steadfast: u.role === 'admin' ? { key: sf.key ? '••••' + sf.key.slice(-4) : '', secret: sf.secret ? '••••' : '', webhook: sf.webhook } : {},
         ssl: u.role === 'admin' ? { store_id: ssl.store_id, store_pass: ssl.store_pass ? '••••' : '', live: ssl.live } : {} } });
   }
   if (parts[0] === 'orders') {
@@ -459,6 +488,18 @@ async function api(req, res, url) {
     if (b.note) { i.notes = i.notes || []; i.notes.push(bdNow() + ' ' + who + ': ' + str(b.note, 300)); }
     if (b.del) { del('incomplete', i.id); logAct(who, 'Deleted incomplete #' + i.id); return send(res, 200, { ok: 1 }); }
     i.upd = bdNow(); put('incomplete', i); return send(res, 200, i); }
+  if (parts[0] === 'fraudapi') { if (u.role !== 'admin') return send(res, 403, { error: 'Only admins can change this' }); const c = fxCfg();
+    const pub = () => { const x = fxCfg(); return { ...x, key: x.key ? '••••' + x.key.slice(-4) : '', cached: Object.keys(kget('fraudcache', {}) || {}).length }; };
+    if (parts[1] === 'clear') { kset('fraudcache', {}); return send(res, 200, pub()); }
+    if (m === 'POST' && Object.keys(b).length) { if (b.key !== undefined && !String(b.key).startsWith('••')) c.key = str(b.key, 400).trim();
+      for (const k of ['provider', 'url', 'header', 'prefix', 'phoneField']) if (b[k] !== undefined) c[k] = str(b[k], 300);
+      if (b.on !== undefined) c.on = b.on ? 1 : 0; if (b.auto !== undefined) c.auto = b.auto ? 1 : 0; if (b.hours !== undefined) c.hours = Math.min(720, Math.max(1, num(b.hours) || 24));
+      if (!['bdcourier', 'custom'].includes(c.provider)) c.provider = 'bdcourier'; kset('fraudapi', c); logAct(who, 'Updated fraud check API'); }
+    return send(res, 200, pub()); }
+  if (parts[0] === 'fraudcheck') { if (!need('orders')) return; const ph = String(b.phone || '').replace(/\D/g, '').slice(-11);
+    if (!/^01[3-9]\d{8}$/.test(ph)) return send(res, 400, { error: 'Enter a valid 11-digit number' });
+    if (b.cacheOnly) return send(res, 200, fxCached(ph) || { none: 1 });
+    try { return send(res, 200, await fxCheck(ph, !!b.fresh)); } catch (e) { const h = fxCached(ph); return send(res, 200, h ? { ...h, stale: 1, error: e.message } : { error: e.message }); } }
   if (parts[0] === 'couriers') { if (u.role !== 'admin') return send(res, 403, { error: 'Only admins can change courier settings' });
     const slug = parts[1]; if (slug && !CR[slug]) return send(res, 404, { error: 'Unknown courier' }); const c = crAll();
     if (!slug) return send(res, 200, crPublic());
