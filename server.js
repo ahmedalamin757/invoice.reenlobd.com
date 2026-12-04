@@ -94,6 +94,11 @@ if (!kget('pages', null)) kset('pages', {
   terms: { title: 'Terms & Conditions', body: 'By placing an order on reenlobd.com you agree to provide accurate delivery information.\n\nPrices and availability may change without notice. Delivery charges for Inside Dhaka and Outside Dhaka are shown at checkout.\n\nREENLO reserves the right to cancel orders that appear fraudulent.' },
   contact: { title: 'Contact Us', body: 'Phone: 09643221188\nEmail: reenlobd@gmail.com\nAddress: 41/37C Chanmia Housing, Mohammadpur, Dhaka\n\nWe also reply on Facebook (/reenlobd) and Instagram.' } });
 /* hero v3: the owner's own designed cover images (Dec 2026) */
+if (!kget('orders_list_v1', false)) {
+  for (const o of all('orders')) { if (o.list) continue; const ever = ['Confirmed', 'Processing', 'Packed', 'Shipped', 'Delivered', 'Partial', 'Returned'].includes(o.status) || (o.log || []).some(l => /→ (Confirmed|Processing|Packed|Shipped|Delivered)|Sent to Steadfast/.test(l));
+    o.list = o.src === 'Website' && !ever ? 'web' : 'main'; put('orders', o); }
+  kset('orders_list_v1', true);
+}
 if (!kget('hero_v3', false)) {
   kset('hero', [
     { img: '/banners/aurora-premium-duffel.jpg', h: 'AURORA Premium Duffel Bag', cat: 'travel', pid: 0, link: '' },
@@ -215,7 +220,7 @@ async function sfCall(method, p, body) {
 async function sfSend(o, who) {
   if (o.cn) return o;
   const j = await sfCall('POST', '/create_order', { invoice: 'RN' + o.id, recipient_name: o.name, recipient_phone: o.phone, recipient_address: o.addr, cod_amount: o.pay === 'cod' || !o.paid ? orderTotal(o) : 0, note: o.note || '' });
-  o.cn = String(j.consignment?.consignment_id || ''); o.track = j.consignment?.tracking_code || ''; o.sentAt = bdNow(); o.status = 'Shipped'; o.log.push(bdNow() + ' Sent to Steadfast ' + o.cn + ' (' + who + ')'); put('orders', o); return o;
+  o.cn = String(j.consignment?.consignment_id || ''); o.track = j.consignment?.tracking_code || ''; o.sentAt = bdNow(); if (o.list === 'web') { o.list = 'main'; o.approvedAt = bdNow(); o.approvedBy = who; } o.status = 'Shipped'; o.log.push(bdNow() + ' Sent to Steadfast ' + o.cn + ' (' + who + ')'); put('orders', o); return o;
 }
 const SF_MAP = { delivered: 'Delivered', partial_delivered: 'Partial', cancelled: 'Returned', hold: 'On Hold' };
 function sfApply(o, st, who) { const ns = SF_MAP[st]; if (ns && o.status !== ns) { o.log.push(bdNow() + ' Steadfast: ' + st + ' → ' + ns + ' (' + who + ')'); if (ns === 'Returned') moveStock(o.items, +1, 'Returned #' + o.id, 'Steadfast'); o.status = ns; put('orders', o); return 1; } return 0; }
@@ -270,7 +275,7 @@ async function api(req, res, url) {
     let ship = zone === 'in' ? sh.in : sh.out; if ((sh.free && sub >= sh.free) || items.some(i => i.free)) ship = 0;
     const cc = couponCheck(b.coupon, sub, ship, phone); if (b.coupon && cc.error) return send(res, 400, { error: cc.error }); const disc = cc.disc || 0; const pay = b.pay === 'ssl' && settingsPublic().pay.ssl ? 'ssl' : 'cod';
     if (b.pay === 'ssl' && pay !== 'ssl') return send(res, 400, { error: 'Online payment is not available right now. Please choose Cash on Delivery.' });
-    const o = { id: nextId('orders', 1001), date: bdNow(), name, phone, addr, zone, pay, paid: 0, note: str(b.note, 300), items, ship, disc, coupon: disc ? str(b.coupon, 30).toUpperCase() : '', status: 'Pending', src: 'Website', camp: str(b.utm, 100), staff: 0, cn: '', notes: [], log: [bdNow() + ' Order placed on website'], ip: ipOf(req) };
+    const o = { id: nextId('orders', 1001), date: bdNow(), name, phone, addr, zone, pay, paid: 0, note: str(b.note, 300), items, ship, disc, coupon: disc ? str(b.coupon, 30).toUpperCase() : '', status: 'Pending', list: 'web', src: 'Website', camp: str(b.utm, 100), staff: 0, cn: '', notes: [], log: [bdNow() + ' Order placed on website'], ip: ipOf(req) };
     put('orders', o); moveStock(items, -1, 'Order #' + o.id, 'Website');
     if (o.coupon) { const c = all('coupons').find(x => x.code === o.coupon); if (c) { c.used++; put('coupons', c); } }
     db.prepare("DELETE FROM docs WHERE col='incomplete' AND json_extract(data,'$.phone')=? AND json_extract(data,'$.st')='New'").run(phone);
@@ -350,7 +355,7 @@ async function api(req, res, url) {
   if (parts[0] === 'orders') {
     if (!need('orders')) return;
     if (parts[1] === 'new') { let items; try { items = priceItems(b.items); } catch (e) { return send(res, 400, { error: e.message }); } if (!phoneOk(str(b.phone, 11))) return send(res, 400, { error: 'Invalid phone number.' });
-      const sh = kget('ship'), zone = b.zone === 'out' ? 'out' : 'in'; const o = { id: nextId('orders', 1001), date: bdNow(), name: str(b.name, 80), phone: str(b.phone, 11), addr: str(b.addr, 300), zone, pay: 'cod', paid: 0, note: str(b.note, 300), items, ship: items.some(i => i.free) ? 0 : zone === 'in' ? sh.in : sh.out, disc: 0, status: 'Confirmed', src: str(b.src, 30) || 'Phone', camp: '', staff: u.id, cn: '', notes: [], log: [bdNow() + ' Manual order by ' + who] };
+      const sh = kget('ship'), zone = b.zone === 'out' ? 'out' : 'in'; const o = { id: nextId('orders', 1001), date: bdNow(), name: str(b.name, 80), phone: str(b.phone, 11), addr: str(b.addr, 300), zone, pay: 'cod', paid: 0, note: str(b.note, 300), items, ship: items.some(i => i.free) ? 0 : zone === 'in' ? sh.in : sh.out, disc: 0, status: 'Confirmed', list: 'main', src: str(b.src, 30) || 'Phone', camp: '', staff: u.id, cn: '', notes: [], log: [bdNow() + ' Manual order by ' + who] };
       put('orders', o); moveStock(items, -1, 'Order #' + o.id, who); logAct(who, 'Created manual order #' + o.id); return send(res, 200, o); }
     if (parts[1] === 'bulk') { const ids = (b.ids || []).map(Number); let n = 0; for (const id of ids) { const o = get('orders', id); if (!o) continue;
         if (b.status && o.status !== b.status) { setStatus(o, b.status, who); n++; } if (b.staff !== undefined) { o.staff = +b.staff; o.log.push(bdNow() + ' Assigned by ' + who); } put('orders', o); }
@@ -376,7 +381,7 @@ async function api(req, res, url) {
   }
   if (parts[0] === 'incomplete') { if (!need('orders')) return; const i = get('incomplete', parts[1]); if (!i) return send(res, 404, { error: 'Not found' });
     if (parts[2] === 'convert') { let items; try { items = priceItems(i.items); } catch (e) { return send(res, 400, { error: e.message }); }
-      const sh = kget('ship'); const o = { id: nextId('orders', 1001), date: bdNow(), name: i.name || 'Customer', phone: i.phone, addr: i.addr || '(collect on call)', zone: 'in', pay: 'cod', paid: 0, note: '', items, ship: items.some(i => i.free) ? 0 : sh.in, disc: 0, status: 'Confirmed', src: 'Incomplete', camp: '', staff: u.id, cn: '', notes: [], log: [bdNow() + ' Recovered from incomplete checkout by ' + who] };
+      const sh = kget('ship'); const o = { id: nextId('orders', 1001), date: bdNow(), name: i.name || 'Customer', phone: i.phone, addr: i.addr || '(collect on call)', zone: 'in', pay: 'cod', paid: 0, note: '', items, ship: items.some(i => i.free) ? 0 : sh.in, disc: 0, status: 'Confirmed', list: 'main', src: 'Incomplete', camp: '', staff: u.id, cn: '', notes: [], log: [bdNow() + ' Recovered from incomplete checkout by ' + who] };
       put('orders', o); moveStock(items, -1, 'Order #' + o.id, who); i.st = 'Converted'; put('incomplete', i); logAct(who, 'Recovered incomplete checkout → #' + o.id); return send(res, 200, o); }
     if (b.st) i.st = str(b.st, 20); put('incomplete', i); return send(res, 200, i); }
   if (parts[0] === 'products') { if (!need('catalog')) return;
@@ -478,7 +483,9 @@ function setStatus(o, s, who) {
   const wasOut = ['Cancelled', 'Returned'].includes(o.status), nowOut = ['Cancelled', 'Returned'].includes(s);
   if (!wasOut && nowOut) moveStock(o.items, +1, s + ' #' + o.id, who); if (wasOut && !nowOut) moveStock(o.items, -1, 'Reopened #' + o.id, who);
   o.log.push(bdNow() + ' ' + o.status + ' → ' + s + ' (' + who + ')'); o.status = s; logAct(who, 'Order #' + o.id + ' → ' + s);
+  if (o.list === 'web' && APPROVED_ST.includes(s)) { o.list = 'main'; o.approvedAt = bdNow(); o.approvedBy = who; o.log.push(bdNow() + ' Moved from Web Orders to Order List (' + who + ')'); }
 }
+const APPROVED_ST = ['Confirmed', 'Processing', 'Packed', 'Shipped', 'Delivered', 'Partial'];
 
 const escH = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function pageMeta(p, req) {
