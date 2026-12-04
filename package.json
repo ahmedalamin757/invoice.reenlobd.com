@@ -2,8 +2,9 @@
   "name": "reenlo-invoice",
   "version": "1.0.0",
   "private": true,
-  "description": "REENLO invoice maker with Google sign-in and team roles",
+  "description": "REENLO shop and admin",
   "main": "server.js",
   "engines": { "node": ">=22.13" },
-  "scripts": { "start": "node server.js" }
+  "scripts": { "start": "node server.js" },
+  "optionalDependencies": { "@whiskeysockets/baileys": "^6.7.0" }
 }

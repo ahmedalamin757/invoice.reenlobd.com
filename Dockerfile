@@ -1,6 +1,11 @@
 FROM node:24-slim
 WORKDIR /app
-COPY server.js package.json catalog-import.json ./
+# git is needed to install the WhatsApp QR module (Baileys pulls one dependency from GitHub)
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY package.json ./
+# Optional modules (WhatsApp QR). If the install fails, the shop still runs and the QR card says so.
+RUN npm install --omit=dev --no-audit --no-fund || echo "Optional modules could not be installed"
+COPY server.js catalog-import.json ./
 COPY public ./public
 ENV NODE_ENV=production DATA_DIR=/data PORT=3000 NODE_NO_WARNINGS=1
 RUN mkdir -p /data && chown -R node:node /data
