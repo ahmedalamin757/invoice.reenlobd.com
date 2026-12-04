@@ -222,8 +222,10 @@ async function sfSend(o, who) {
   const j = await sfCall('POST', '/create_order', { invoice: 'RN' + o.id, recipient_name: o.name, recipient_phone: o.phone, recipient_address: o.addr, cod_amount: o.pay === 'cod' || !o.paid ? Math.max(0, orderTotal(o) - (o.adv || 0)) : 0, note: [o.note, o.snote].filter(Boolean).join(' | ') });
   o.cn = String(j.consignment?.consignment_id || ''); o.track = j.consignment?.tracking_code || ''; o.sentAt = bdNow(); if (o.list === 'web') { o.list = 'main'; o.approvedAt = bdNow(); o.approvedBy = who; } o.status = 'Shipped'; o.log.push(bdNow() + ' Sent to Steadfast ' + o.cn + ' (' + who + ')'); put('orders', o); return o;
 }
-const SF_MAP = { delivered: 'Delivered', partial_delivered: 'Partial', cancelled: 'Returned', hold: 'On Hold' };
-function sfApply(o, st, who) { const ns = SF_MAP[st]; if (ns && o.status !== ns) { o.log.push(bdNow() + ' Steadfast: ' + st + ' → ' + ns + ' (' + who + ')'); if (ns === 'Returned') moveStock(o.items, +1, 'Returned #' + o.id, 'Steadfast'); o.status = ns; put('orders', o); return 1; } return 0; }
+const SF_MAP = { delivered: 'Delivered', delivered_approval_pending: 'Delivered', partial_delivered: 'Partial', partial_delivered_approval_pending: 'Partial', cancelled: 'Pending Return', cancelled_approval_pending: 'Pending Return', hold: 'On Hold' };
+// Courier returns always land in Pending Return; staff confirm receipt → Returned (stock comes back then).
+const courierOk = (o, ns) => !(o.status === 'Returned' && ns === 'Pending Return') && !(['Delivered', 'Partial', 'Returned', 'Lost'].includes(o.status) && ['Shipped', 'On Hold'].includes(ns));
+function sfApply(o, st, who) { const ns = SF_MAP[st]; if (ns && o.status !== ns && courierOk(o, ns)) { o.log.push(bdNow() + ' Steadfast: ' + st + ' → ' + ns + ' (' + who + ')'); if (ns === 'Returned') moveStock(o.items, +1, 'Returned #' + o.id, 'Steadfast'); o.status = ns; put('orders', o); return 1; } return 0; }
 
 
 /* ---------- Courier integrations ---------- */
@@ -253,14 +255,13 @@ function crPublic() { const c = crAll(), sf = kget('steadfast') || {}; const out
   return out; }
 function crMap(st) { st = String(st || '').toLowerCase().replace(/[\s-]+/g, '_');
   if (/partial/.test(st)) return 'Partial';
-  if (/return(ed)?_?(to)?_?(merchant|seller|sender)|^returned$|paid_return|exchange_return/.test(st)) return 'Returned';
   if (/cancel|return|fail|reject|undeliver/.test(st)) return 'Pending Return';
   if (/hold|reschedul/.test(st)) return 'On Hold';
   if (/deliver/.test(st) && !/out_?for|pending|attempt/.test(st)) return 'Delivered';
   if (/pick|transit|hub|sort|assign|out_?for|ship|dispatch|received|in_?review|approved|on_?the_?way/.test(st)) return 'Shipped';
   return ''; }
 function crApply(o, slug, st, who) { const ns = slug === 'steadfast' ? (SF_MAP[st] || crMap(st)) : crMap(st); if (!ns || o.status === ns) return 0;
-  if (['Delivered', 'Partial', 'Returned', 'Lost'].includes(o.status) && ns === 'Shipped') return 0;
+  if (!courierOk(o, ns)) return 0;
   o.log.push(bdNow() + ' ' + crName(slug) + ': ' + st + ' → ' + ns + ' (' + who + ')'); setStatus(o, ns, crName(slug)); put('orders', o); return 1; }
 function crFind(b) { const pick = (...k) => { for (const x of k) { const v = x.split('.').reduce((a, y) => a && a[y], b); if (v != null && v !== '') return String(v); } return ''; };
   const cn = pick('consignment_id', 'consignmentId', 'tracking_id', 'trackingId', 'tracking_code', 'tracking_number', 'parcel_id', 'order_id', 'data.consignment_id', 'data.tracking_id', 'ID', 'id');
