@@ -364,7 +364,7 @@ async function api(req, res, url) {
         status: 'Confirmed', list: 'main', src: inc ? 'Incomplete' : (str(b.src, 30) || 'Phone'), camp: '', staff: u.id, cn: '', notes: [], log: [bdNow() + (inc ? ' Created from incomplete checkout by ' : ' Manual order by ') + who] };
       put('orders', o); moveStock(items, -1, 'Order #' + o.id, who); if (inc) { inc.st = 'Converted'; inc.order = o.id; put('incomplete', inc); } logAct(who, (inc ? 'Recovered incomplete → #' : 'Created manual order #') + o.id); return send(res, 200, o); }
     if (parts[1] === 'bulk') { const ids = (b.ids || []).map(Number); let n = 0; for (const id of ids) { const o = get('orders', id); if (!o) continue;
-        if (b.status && o.status !== b.status) { setStatus(o, b.status, who); n++; } if (b.staff !== undefined) { o.staff = +b.staff; o.log.push(bdNow() + ' Assigned by ' + who); } if (b.tag) { o.tags = [...new Set([...(o.tags || []), str(b.tag, 24)])].slice(0, 8); } put('orders', o); }
+        if (b.status && o.status !== b.status) { setStatus(o, b.status, who); n++; } if (b.staff !== undefined) { o.staff = +b.staff; o.log.push(bdNow() + ' Assigned by ' + who); } if (b.tag) { o.tags = [...new Set([...(o.tags || []), str(b.tag, 24)])].slice(0, 8); } if (b.printed) { o.printed = 1; o.log.push(bdNow() + ' Invoice printed by ' + who); } put('orders', o); }
       logAct(who, 'Bulk update of ' + ids.length + ' orders'); return send(res, 200, { ok: n }); }
     if (parts[1] === 'steadfast') { const ids = (b.ids || []).map(Number); const done = [], fail = [];
       for (const id of ids) { const o = get('orders', id); if (!o) continue; try { await sfSend(o, who); done.push(id); } catch (e) { fail.push('#' + id + ': ' + e.message); if (/Settings/.test(e.message)) break; } }
@@ -500,8 +500,8 @@ async function api(req, res, url) {
   return send(res, 404, { error: 'Not found' });
 }
 function setStatus(o, s, who) {
-  const S = ['Pending', 'Confirmed', 'Processing', 'Packed', 'Shipped', 'Delivered', 'Partial', 'Cancelled', 'Returned', 'On Hold', 'No Answer', 'Good No Response', 'Advance Payment']; if (!S.includes(s)) return;
-  const wasOut = ['Cancelled', 'Returned'].includes(o.status), nowOut = ['Cancelled', 'Returned'].includes(s);
+  const S = ['Pending', 'Confirmed', 'Processing', 'Packed', 'Shipped', 'Delivered', 'Partial', 'Cancelled', 'Returned', 'On Hold', 'No Answer', 'Good No Response', 'Advance Payment', 'Pending Return', 'Pending Cancel', 'Lost']; if (!S.includes(s)) return;
+  const wasOut = ['Cancelled', 'Returned', 'Lost'].includes(o.status), nowOut = ['Cancelled', 'Returned', 'Lost'].includes(s);
   if (!wasOut && nowOut) moveStock(o.items, +1, s + ' #' + o.id, who); if (wasOut && !nowOut) moveStock(o.items, -1, 'Reopened #' + o.id, who);
   o.log.push(bdNow() + ' ' + o.status + ' → ' + s + ' (' + who + ')'); o.status = s; logAct(who, 'Order #' + o.id + ' → ' + s);
   if (o.list === 'web' && APPROVED_ST.includes(s)) { o.list = 'main'; o.approvedAt = bdNow(); o.approvedBy = who; o.log.push(bdNow() + ' Moved from Web Orders to Order List (' + who + ')'); }
