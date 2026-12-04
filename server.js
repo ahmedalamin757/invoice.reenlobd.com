@@ -358,7 +358,7 @@ async function api(req, res, url) {
       const sh = kget('ship'), zone = b.zone === 'out' ? 'out' : 'in'; const o = { id: nextId('orders', 1001), date: bdNow(), name: str(b.name, 80), phone: str(b.phone, 11), addr: str(b.addr, 300), zone, pay: 'cod', paid: 0, note: str(b.note, 300), items, ship: items.some(i => i.free) ? 0 : zone === 'in' ? sh.in : sh.out, disc: 0, status: 'Confirmed', list: 'main', src: str(b.src, 30) || 'Phone', camp: '', staff: u.id, cn: '', notes: [], log: [bdNow() + ' Manual order by ' + who] };
       put('orders', o); moveStock(items, -1, 'Order #' + o.id, who); logAct(who, 'Created manual order #' + o.id); return send(res, 200, o); }
     if (parts[1] === 'bulk') { const ids = (b.ids || []).map(Number); let n = 0; for (const id of ids) { const o = get('orders', id); if (!o) continue;
-        if (b.status && o.status !== b.status) { setStatus(o, b.status, who); n++; } if (b.staff !== undefined) { o.staff = +b.staff; o.log.push(bdNow() + ' Assigned by ' + who); } put('orders', o); }
+        if (b.status && o.status !== b.status) { setStatus(o, b.status, who); n++; } if (b.staff !== undefined) { o.staff = +b.staff; o.log.push(bdNow() + ' Assigned by ' + who); } if (b.tag) { o.tags = [...new Set([...(o.tags || []), str(b.tag, 24)])].slice(0, 8); } put('orders', o); }
       logAct(who, 'Bulk update of ' + ids.length + ' orders'); return send(res, 200, { ok: n }); }
     if (parts[1] === 'steadfast') { const ids = (b.ids || []).map(Number); const done = [], fail = [];
       for (const id of ids) { const o = get('orders', id); if (!o) continue; try { await sfSend(o, who); done.push(id); } catch (e) { fail.push('#' + id + ': ' + e.message); if (/Settings/.test(e.message)) break; } }
@@ -369,6 +369,9 @@ async function api(req, res, url) {
     const o = get('orders', parts[1]); if (!o) return send(res, 404, { error: 'Order not found' });
     if (b.status && b.status !== o.status) setStatus(o, b.status, who);
     if (b.staff !== undefined) { o.staff = +b.staff; o.log.push(bdNow() + ' Assigned by ' + who); }
+    if (['talked', 'noans', 'busy', 'off'].includes(b.call)) { o.calls = o.calls || []; o.calls.push({ at: bdNow(), by: who, r: b.call }); o.log.push(bdNow() + ' Call: ' + ({ talked: 'talked', noans: 'no answer', busy: 'busy', off: 'phone off' })[b.call] + ' (' + who + ')'); }
+    if (Array.isArray(b.tags)) o.tags = [...new Set(b.tags.map(t => str(t, 24)).filter(Boolean))].slice(0, 8);
+    if (b.lock) { o.lock = { by: who, uid: u.id, at: Date.now() }; put('orders', o); return send(res, 200, o); }
     if (b.note) { o.notes.push(bdNow() + ' ' + who + ': ' + str(b.note, 300)); }
     for (const k of ['name', 'addr']) if (b[k] !== undefined) o[k] = str(b[k], 300);
     if (b.phone !== undefined && phoneOk(str(b.phone, 11))) o.phone = str(b.phone, 11);
@@ -479,7 +482,7 @@ async function api(req, res, url) {
   return send(res, 404, { error: 'Not found' });
 }
 function setStatus(o, s, who) {
-  const S = ['Pending', 'Confirmed', 'Processing', 'Packed', 'Shipped', 'Delivered', 'Partial', 'Cancelled', 'Returned', 'On Hold', 'No Answer']; if (!S.includes(s)) return;
+  const S = ['Pending', 'Confirmed', 'Processing', 'Packed', 'Shipped', 'Delivered', 'Partial', 'Cancelled', 'Returned', 'On Hold', 'No Answer', 'Good No Response', 'Advance Payment']; if (!S.includes(s)) return;
   const wasOut = ['Cancelled', 'Returned'].includes(o.status), nowOut = ['Cancelled', 'Returned'].includes(s);
   if (!wasOut && nowOut) moveStock(o.items, +1, s + ' #' + o.id, who); if (wasOut && !nowOut) moveStock(o.items, -1, 'Reopened #' + o.id, who);
   o.log.push(bdNow() + ' ' + o.status + ' → ' + s + ' (' + who + ')'); o.status = s; logAct(who, 'Order #' + o.id + ' → ' + s);
