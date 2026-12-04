@@ -506,6 +506,12 @@ async function api(req, res, url) {
       if (b.on !== undefined) c.on = b.on ? 1 : 0; if (b.auto !== undefined) c.auto = b.auto ? 1 : 0; if (b.hours !== undefined) c.hours = Math.min(720, Math.max(1, num(b.hours) || 24));
       if (!['bdcourier', 'hoorin', 'custom'].includes(c.provider)) c.provider = 'bdcourier'; kset('fraudapi', c); logAct(who, 'Updated fraud check API'); }
     return send(res, 200, pub()); }
+  if (parts[0] === 'fraudlist') { if (!need('orders')) return; const c = fxCfg(); const ph = [...new Set((b.phones || []).map(x => String(x)).filter(x => /^01[3-9]\d{8}$/.test(x)))].slice(0, 60);
+    const cache = kget('fraudcache', {}) || {}; const out = {}; const miss = [];
+    for (const x of ph) { const h = cache[x]; if (h) out[x] = h.d.summary; else miss.push(x); }
+    if (b.fetch && c.on && c.key) { const todo = miss.slice(0, 20); let i = 0; const run = async () => { while (i < todo.length) { const x = todo[i++]; try { out[x] = (await fxCheck(x)).summary; } catch (e) { out[x] = { error: e.message }; } } };
+      await Promise.all([run(), run(), run()]); }
+    return send(res, 200, out); }
   if (parts[0] === 'fraudcheck') { if (!need('orders')) return; const ph = String(b.phone || '').replace(/\D/g, '').slice(-11);
     if (!/^01[3-9]\d{8}$/.test(ph)) return send(res, 400, { error: 'Enter a valid 11-digit number' });
     if (b.cacheOnly) return send(res, 200, fxCached(ph) || { none: 1 });
