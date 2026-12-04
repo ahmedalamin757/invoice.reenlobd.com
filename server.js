@@ -308,6 +308,60 @@ async function fxCheck(phone, fresh) { const c = fxCfg(); if (!c.on || !c.key) t
   cfg.lastErr = ''; kset('fraudapi', cfg); return fxStore(phone, fxNorm(j)); }
 function fxStore(phone, d) { const cache = kget('fraudcache', {}) || {}; const at = bdNow(); cache[phone] = { t: Date.now(), at, d }; const ks = Object.keys(cache); if (ks.length > 4000) ks.sort((a, b) => cache[a].t - cache[b].t).slice(0, ks.length - 4000).forEach(k => delete cache[k]); kset('fraudcache', cache); return { ...d, at, cached: 0 }; }
 function fxCached(phone) { const h = (kget('fraudcache', {}) || {})[phone]; return h ? { ...h.d, at: h.at, cached: 1 } : null; }
+
+/* ---------- Meta Ads (Marketing API) ---------- */
+const MV_LIST = ['v24.0', 'v25.0', 'v23.0', 'v26.0', 'v22.0'];
+const macc = () => kget('macc', []) || [];
+const maccPub = () => macc().map(a => ({ ...a, token: a.token ? '••••' + a.token.slice(-4) : '', secret: a.secret ? '••••' : '' }));
+const actNum = x => String(x || '').replace(/^act_/, '').replace(/\D/g, '');
+async function mGet(a, path, params) {
+  const q = new URLSearchParams(Object.entries({ ...(params || {}), access_token: a.token }).filter(([k, v]) => v !== undefined && v !== null && k !== 'appsecret_proof'));
+  if (a.secret) q.set('appsecret_proof', crypto.createHmac('sha256', a.secret).update(a.token).digest('hex'));
+  let vers = [kget('metaVer', MV_LIST[0]), ...MV_LIST.filter(v => v !== kget('metaVer', MV_LIST[0]))], last;
+  for (const v of vers) {
+    let r; try { r = await fetch('https://graph.facebook.com/' + v + '/' + path + '?' + q, { signal: AbortSignal.timeout(30000) }); } catch (e) { throw new Error('Could not reach Meta (' + (e.name === 'TimeoutError' ? 'timed out' : 'network error') + ')'); }
+    const j = await r.json().catch(() => ({}));
+    if (j.error) { last = j.error; if (/version|deprecated/i.test(j.error.message || '') || j.error.code === 2635) continue; const m = j.error.error_user_msg || j.error.message || 'Meta error'; throw new Error(j.error.code === 190 ? 'Access token is invalid or expired — create a new System User token.' : m); }
+    if (v !== kget('metaVer', MV_LIST[0])) kset('metaVer', v); return j;
+  }
+  throw new Error((last && last.message) || 'Meta API version not available');
+}
+async function mPaged(a, path, params, max) { let out = [], j = await mGet(a, path, params), n = 0;
+  while (j) { out = out.concat(j.data || []); if (!j.paging || !j.paging.next || ++n > (max || 40)) break; const u = new URL(j.paging.next); j = await mGet(a, path, { ...Object.fromEntries(u.searchParams), access_token: undefined, appsecret_proof: undefined }); }
+  return out; }
+const mAct = (arr, types) => { if (!Array.isArray(arr)) return 0; let best = 0; for (const t of types) { const f = arr.find(x => x.action_type === t); if (f) best = Math.max(best, +f.value || 0); } return best; };
+const PUR = ['omni_purchase', 'purchase', 'offsite_conversion.fb_pixel_purchase', 'onsite_web_purchase'];
+const mDays = (from, to) => { const out = []; const d = new Date(from + 'T00:00:00Z'), e = new Date(to + 'T00:00:00Z'); while (d <= e && out.length < 400) { out.push(d.toISOString().slice(0, 10)); d.setUTCDate(d.getUTCDate() + 1); } return out; };
+const kvRange = db.prepare('SELECT k,v FROM kv WHERE k>=? AND k<=?');
+async function metaSyncAcc(a, from, to) {
+  const rows = await mPaged(a, 'act_' + a.id + '/insights', { level: 'ad', time_increment: '1', time_range: JSON.stringify({ since: from, until: to }), limit: '500',
+    fields: 'campaign_id,campaign_name,adset_id,adset_name,ad_id,ad_name,spend,impressions,clicks,inline_link_clicks,actions,action_values' }, 200);
+  const byDay = {}; for (const d of mDays(from, to)) byDay[d] = [];
+  for (const r of rows) { const d = r.date_start; if (!byDay[d]) byDay[d] = [];
+    byDay[d].push([r.campaign_id, r.campaign_name, r.adset_id, r.adset_name, r.ad_id, r.ad_name, +r.spend || 0, +r.impressions || 0, +r.clicks || 0, +r.inline_link_clicks || 0,
+      mAct(r.actions, ['landing_page_view', 'omni_landing_page_view']), mAct(r.actions, ['omni_add_to_cart', 'add_to_cart', 'offsite_conversion.fb_pixel_add_to_cart']), mAct(r.actions, ['omni_initiated_checkout', 'initiate_checkout', 'offsite_conversion.fb_pixel_initiate_checkout']),
+      mAct(r.actions, PUR), mAct(r.action_values, PUR), mAct(r.actions, ['onsite_conversion.messaging_conversation_started_7d'])]); }
+  for (const [d, list] of Object.entries(byDay)) kset('mi:' + a.id + '|' + d, list);
+  try { const cs = await mPaged(a, 'act_' + a.id + '/campaigns', { fields: 'id,name,effective_status,daily_budget,lifetime_budget', limit: '500' }, 10);
+    kset('mc:' + a.id, Object.fromEntries(cs.map(c => [c.id, { n: c.name, s: c.effective_status, b: +(c.daily_budget || c.lifetime_budget || 0) / 100 }]))); } catch (e) { }
+  try { const inf = await mGet(a, 'act_' + a.id, { fields: 'name,currency,account_status,amount_spent,balance,spend_cap,is_prepay_account,timezone_name' }); kset('mai:' + a.id, { ...inf, at: bdNow() }); } catch (e) { }
+  return rows.length; }
+let metaBusy = false;
+async function metaSync(from, to, only) { if (metaBusy) throw new Error('A sync is already running — try again in a minute.'); metaBusy = true; const log = { at: bdNow(), from, to, res: [] };
+  try { for (const a of macc().filter(x => x.active && x.token && (!only || x.id === only))) { try { const n = await metaSyncAcc(a, from, to); log.res.push({ id: a.id, name: a.name, ok: 1, n }); } catch (e) { log.res.push({ id: a.id, name: a.name, ok: 0, msg: e.message }); } } }
+  finally { metaBusy = false; kset('msync', log); } return log; }
+function metaDaily(from, to) { const out = []; for (const a of macc()) { const rate = +a.rate || 130; const cur = (kget('mai:' + a.id, {}) || {}).currency || 'USD';
+  for (const r of kvRange.all('mi:' + a.id + '|' + from, 'mi:' + a.id + '|' + to)) { const list = J(r.v) || []; const sp = list.reduce((x, y) => x + y[6], 0); if (!sp) continue;
+    const usd = cur === 'BDT' ? sp / rate : sp; out.push({ date: r.k.split('|')[1], acc: a.id, name: a.name, usd: Math.round(usd * 100) / 100, rate, bdt: Math.round((cur === 'BDT' ? sp : sp * rate) * 100) / 100 }); } }
+  return out.sort((x, y) => y.date.localeCompare(x.date) || x.name.localeCompare(y.name)); }
+function metaData(from, to, acc) { const ads = {}, daily = {}; const accs = macc().filter(a => !acc || a.id === acc);
+  for (const a of accs) { const rate = +a.rate || 130; const cur = (kget('mai:' + a.id, {}) || {}).currency || 'USD'; const k = cur === 'BDT' ? 1 : rate; const cs = kget('mc:' + a.id, {}) || {};
+    for (const r of kvRange.all('mi:' + a.id + '|' + from, 'mi:' + a.id + '|' + to)) { const d = r.k.split('|')[1]; const dd = daily[d] = daily[d] || { date: d, spend: 0, pur: 0, pval: 0, clk: 0, impr: 0 };
+      for (const x of J(r.v) || []) { const key = x[4]; const o = ads[key] = ads[key] || { acc: a.id, accName: a.name, cid: x[0], cn: x[1], sid: x[2], sn: x[3], aid: x[4], an: x[5], st: (cs[x[0]] || {}).s || '', bud: (cs[x[0]] || {}).b || 0, spend: 0, impr: 0, clk: 0, lclk: 0, lpv: 0, atc: 0, ic: 0, pur: 0, pval: 0, msg: 0 };
+        o.spend += x[6] * k; o.impr += x[7]; o.clk += x[8]; o.lclk += x[9]; o.lpv += x[10]; o.atc += x[11]; o.ic += x[12]; o.pur += x[13]; o.pval += x[14] * k; o.msg += x[15] || 0;
+        dd.spend += x[6] * k; dd.pur += x[13]; dd.pval += x[14] * k; dd.clk += x[8]; dd.impr += x[7]; } } }
+  return { ads: Object.values(ads), daily: Object.values(daily).sort((x, y) => x.date.localeCompare(y.date)), accounts: maccPub().map(a => ({ ...a, info: kget('mai:' + a.id, null) })), sync: kget('msync', null), busy: metaBusy }; }
+setInterval(() => { if (!macc().some(a => a.active && a.token)) return; const t = bdToday(); const f = new Date(Date.now() + 6 * 3600e3 - 2 * 864e5).toISOString().slice(0, 10); metaSync(f, t).catch(() => { }); }, 3 * 3600e3);
 /* ---------- SSLCommerz ---------- */
 const sslBase = () => kget('ssl').live ? 'https://securepay.sslcommerz.com' : 'https://sandbox.sslcommerz.com';
 async function sslInit(o, origin) {
@@ -359,7 +413,7 @@ async function api(req, res, url) {
     let ship = zone === 'in' ? sh.in : sh.out; if ((sh.free && sub >= sh.free) || items.some(i => i.free)) ship = 0;
     const cc = couponCheck(b.coupon, sub, ship, phone); if (b.coupon && cc.error) return send(res, 400, { error: cc.error }); const disc = cc.disc || 0; const pay = b.pay === 'ssl' && settingsPublic().pay.ssl ? 'ssl' : 'cod';
     if (b.pay === 'ssl' && pay !== 'ssl') return send(res, 400, { error: 'Online payment is not available right now. Please choose Cash on Delivery.' });
-    const o = { id: nextId('orders', 1001), date: bdNow(), name, phone, addr, zone, pay, paid: 0, note: str(b.note, 300), items, ship, disc, coupon: disc ? str(b.coupon, 30).toUpperCase() : '', status: 'Pending', list: 'web', meta: (() => { const m = b.meta && typeof b.meta === 'object' ? b.meta : {}; const ua = String(req.headers['user-agent'] || ''); return { ref: str(m.ref, 300), entry: str(m.entry, 300), us: str(m.us, 60), um: str(m.um, 60), uc: str(m.uc, 100), fbp: str(m.fbp, 80), fbc: str(m.fbc, 200), dev: /Mobi|Android|iPhone/i.test(ua) ? 'Mobile' : /iPad|Tablet/i.test(ua) ? 'Tablet' : 'Desktop', ua: str(ua, 200) }; })(), src: 'Website', camp: str(b.utm, 100), staff: 0, cn: '', notes: [], log: [bdNow() + ' Order placed on website'], ip: ipOf(req) };
+    const o = { id: nextId('orders', 1001), date: bdNow(), name, phone, addr, zone, pay, paid: 0, note: str(b.note, 300), items, ship, disc, coupon: disc ? str(b.coupon, 30).toUpperCase() : '', status: 'Pending', list: 'web', meta: (() => { const m = b.meta && typeof b.meta === 'object' ? b.meta : {}; const ua = String(req.headers['user-agent'] || ''); return { ref: str(m.ref, 300), entry: str(m.entry, 300), us: str(m.us, 60), um: str(m.um, 60), uc: str(m.uc, 100), ut: str(m.ut, 100), uct: str(m.uct, 100), fbp: str(m.fbp, 80), fbc: str(m.fbc, 200), dev: /Mobi|Android|iPhone/i.test(ua) ? 'Mobile' : /iPad|Tablet/i.test(ua) ? 'Tablet' : 'Desktop', ua: str(ua, 200) }; })(), src: 'Website', camp: str(b.utm, 100), staff: 0, cn: '', notes: [], log: [bdNow() + ' Order placed on website'], ip: ipOf(req) };
     put('orders', o); moveStock(items, -1, 'Order #' + o.id, 'Website');
     if (o.coupon) { const c = all('coupons').find(x => x.code === o.coupon); if (c) { c.used++; put('coupons', c); } }
     db.prepare("DELETE FROM docs WHERE col='incomplete' AND json_extract(data,'$.phone')=? AND json_extract(data,'$.st')='New'").run(phone);
@@ -443,7 +497,7 @@ async function api(req, res, url) {
     const showCost = can(u, 'catalog') || can(u, 'finance'); const strip = o => showCost ? o : { ...o, items: o.items.map(({ cost, ...i }) => i) };
     const sf = kget('steadfast'), ssl = kget('ssl');
     return send(res, 200, { me: u, perms: ROLES[u.role], orders: can(u, 'orders') ? all('orders').map(strip) : [], incomplete: can(u, 'orders') ? all('incomplete') : [],
-      products: all('products').map(x => showCost ? x : productPublic(x)), reviews: all('reviews'), coupons: all('coupons'), expenses: can(u, 'finance') ? all('expenses') : [],
+      products: all('products').map(x => showCost ? x : productPublic(x)), reviews: all('reviews'), coupons: all('coupons'), expenses: can(u, 'finance') ? all('expenses') : [], adDaily: can(u, 'finance') || can(u, 'marketing') ? metaDaily('2000-01-01', '2999-12-31') : [], metaAccs: can(u, 'marketing') ? macc().map(a => ({ id: a.id, name: a.name, active: a.active, rate: a.rate })) : [],
       stocklog: all('stocklog').slice(-200), activity: u.role === 'admin' ? all('activity').slice(-150).reverse() : [], users: u.role === 'admin' ? db.prepare('SELECT id,email,name,role,active FROM users').all() : [],
       settings: { ...settingsPublic(), landingsAll: landings(), thanksRaw: { ...THX_DEF, ...(kget('thanks', {}) || {}) }, payRaw: kget('pay'), rate: kget('rate'), rules: kget('rules'), blocked: kget('blocked', []), blockedIp: kget('blockedIp', []) || [],
         favs: kget('favs', []) || [], fraudApi: (() => { const c = fxCfg(); return c.on && c.key ? 1 : 0; })(), couriersOn: Object.entries(crAll()).filter(([k, x]) => x.on).map(([k, x]) => ({ slug: k, name: crName(k), def: x.def ? 1 : 0 })), steadfast: u.role === 'admin' ? { key: sf.key ? '••••' + sf.key.slice(-4) : '', secret: sf.secret ? '••••' : '', webhook: sf.webhook } : {},
@@ -509,6 +563,39 @@ async function api(req, res, url) {
       if (b.on !== undefined) c.on = b.on ? 1 : 0; if (b.auto !== undefined) c.auto = b.auto ? 1 : 0; if (b.hours !== undefined) c.hours = Math.min(720, Math.max(1, num(b.hours) || 24));
       if (!['bdcourier', 'hoorin', 'custom'].includes(c.provider)) c.provider = 'bdcourier'; kset('fraudapi', c); logAct(who, 'Updated fraud check API'); }
     return send(res, 200, pub()); }
+  if (parts[0] === 'meta') { if (!need('marketing')) return; const sub = parts[1];
+    const okDate = x => /^\d{4}-\d{2}-\d{2}$/.test(String(x || ''));
+    if (sub === 'data') { const from = okDate(b.from) ? b.from : bdToday(), to = okDate(b.to) ? b.to : bdToday(); return send(res, 200, metaData(from, to, actNum(b.acc))); }
+    if (sub === 'daily') { const from = okDate(b.from) ? b.from : '2000-01-01', to = okDate(b.to) ? b.to : bdToday(); return send(res, 200, metaDaily(from, to)); }
+    if (sub === 'sync') { const to = okDate(b.to) ? b.to : bdToday(); const from = okDate(b.from) ? b.from : to; if (mDays(from, to).length > 93) return send(res, 400, { error: 'Sync at most 93 days at a time.' });
+      if (!macc().some(a => a.active && a.token)) return send(res, 400, { error: 'Add a Meta ad account in Settings first.' });
+      try { return send(res, 200, await metaSync(from, to, actNum(b.acc))); } catch (e) { return send(res, 400, { error: e.message }); } }
+    if (sub === 'hourly') { const date = okDate(b.date) ? b.date : bdToday(); const out = Array.from({ length: 24 }, (_, h) => ({ h, spend: 0, clk: 0, impr: 0, pur: 0 })); const errs = [];
+      for (const a of macc().filter(x => x.active && x.token && (!b.acc || x.id === actNum(b.acc)))) { const cur = (kget('mai:' + a.id, {}) || {}).currency || 'USD';
+        try { const rows = await mPaged(a, 'act_' + a.id + '/insights', { level: 'account', time_range: JSON.stringify({ since: date, until: date }), breakdowns: 'hourly_stats_aggregated_by_advertiser_time_zone', fields: 'spend,impressions,clicks,actions', limit: '100' }, 5);
+          for (const r of rows) { const h = +String(r.hourly_stats_aggregated_by_advertiser_time_zone || '0').slice(0, 2); const o = out[h]; if (!o) continue; o.spend += (+r.spend || 0) * (cur === 'BDT' ? 1 / (+a.rate || 130) : 1); o.clk += +r.clicks || 0; o.impr += +r.impressions || 0; o.pur += mAct(r.actions, PUR); } }
+        catch (e) { errs.push(a.name + ': ' + e.message); } }
+      return send(res, 200, { date, hours: out, errors: errs, at: bdNow() }); }
+    if (sub === 'limits') { const out = []; const today = bdToday(), yest = new Date(Date.now() + 6 * 3600e3 - 864e5).toISOString().slice(0, 10);
+      for (const a of macc().filter(x => x.active && x.token)) { try { const inf = await mGet(a, 'act_' + a.id, { fields: 'name,currency,account_status,amount_spent,balance,spend_cap,is_prepay_account,disable_reason' }); kset('mai:' + a.id, { ...inf, at: bdNow() });
+          const ins = await mGet(a, 'act_' + a.id + '/insights', { level: 'account', time_increment: '1', time_range: JSON.stringify({ since: yest, until: today }), fields: 'spend' });
+          const sp = d => +(((ins.data || []).find(x => x.date_start === d) || {}).spend || 0);
+          out.push({ id: a.id, name: a.name, ok: 1, cur: inf.currency, status: inf.account_status, prepay: !!inf.is_prepay_account, balance: +inf.balance / 100, spent: +inf.amount_spent / 100, cap: +inf.spend_cap / 100, today: sp(today), yest: sp(yest), at: bdNow() }); }
+        catch (e) { out.push({ id: a.id, name: a.name, ok: 0, msg: e.message }); } }
+      return send(res, 200, out); }
+    if (u.role !== 'admin') return send(res, 403, { error: 'Only admins can change ad accounts.' });
+    if (sub === 'accounts') return send(res, 200, { accounts: maccPub(), sync: kget('msync', null) });
+    if (sub === 'save') { const id = actNum(b.id); if (!/^\d{5,25}$/.test(id)) return send(res, 400, { error: 'Enter the Ad Account ID (the number after act_).' });
+      const L = macc(); const old = L.find(x => x.id === actNum(b.orig || id)) || {}; const a = { id, name: str(b.name, 60) || old.name || ('act_' + id), appId: str(b.appId, 40), secret: b.secret && !String(b.secret).startsWith('••') ? str(b.secret, 120) : old.secret || '', token: b.token && !String(b.token).startsWith('••') ? str(b.token, 600).trim() : old.token || '', rate: Math.max(1, Math.min(1000, num(b.rate) || 130)), active: b.active === undefined ? (old.active ?? 1) : (b.active ? 1 : 0), added: old.added || bdNow() };
+      if (!a.token) return send(res, 400, { error: 'Paste the System User access token.' });
+      kset('macc', [...L.filter(x => x.id !== id && x.id !== actNum(b.orig)), a]); logAct(who, 'Saved Meta ad account ' + a.name); return send(res, 200, { accounts: maccPub() }); }
+    if (sub === 'toggle') { const L = macc(); const a = L.find(x => x.id === actNum(b.id)); if (a) { a.active = a.active ? 0 : 1; kset('macc', L); } return send(res, 200, { accounts: maccPub() }); }
+    if (sub === 'delete') { kset('macc', macc().filter(x => x.id !== actNum(b.id))); logAct(who, 'Removed Meta ad account ' + actNum(b.id)); return send(res, 200, { accounts: maccPub() }); }
+    if (sub === 'test') { const L = macc(); const old = L.find(x => x.id === actNum(b.id)) || {}; const a = { id: actNum(b.id) || old.id, token: b.token && !String(b.token).startsWith('••') ? String(b.token).trim() : old.token, secret: b.secret && !String(b.secret).startsWith('••') ? String(b.secret) : old.secret };
+      if (!a.id || !a.token) return send(res, 400, { error: 'Enter the Ad Account ID and token first.' });
+      try { const j = await mGet(a, 'act_' + a.id, { fields: 'name,currency,account_status,timezone_name' }); return send(res, 200, { ok: 1, msg: 'Connected · ' + j.name + ' · ' + j.currency + ' · ' + (j.account_status === 1 ? 'Active' : 'Status ' + j.account_status), name: j.name, currency: j.currency }); }
+      catch (e) { return send(res, 200, { ok: 0, msg: e.message }); } }
+    return send(res, 404, { error: 'Not found' }); }
   if (parts[0] === 'favs') { if (!need('orders')) return; const k = str(b.key, 80); let f = kget('favs', []) || []; f = f.includes(k) ? f.filter(x => x !== k) : [...f, k].slice(-200); kset('favs', f); return send(res, 200, f); }
   if (parts[0] === 'fraudlist') { if (!need('orders')) return; const c = fxCfg(); const ph = [...new Set((b.phones || []).map(x => String(x)).filter(x => /^01[3-9]\d{8}$/.test(x)))].slice(0, 60);
     const cache = kget('fraudcache', {}) || {}; const out = {}; const miss = [];

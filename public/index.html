@@ -633,8 +633,8 @@ const rating=pid=>{const r=D.reviews.filter(x=>x.pid==pid);return {n:r.length,a:
 const stars=(a,n)=>`<span class="stars">${'★'.repeat(Math.round(a))}${'☆'.repeat(5-Math.round(a))}${n!=null?`<em>(${n})</em>`:''}</span>`;
 let S={view:'home',pid:null,cat:null,page:null,img:0,color:null,qty:1,zone:'out',pay:'cod',coupon:null,disc:0,order:null,buyNow:null,busy:false};
 try{const u=new URLSearchParams(location.search);const c=u.get('utm_campaign')||u.get('utm_source');if(c)sessionStorage.setItem('reenlo_utm',c)}catch(e){}
-try{if(!sessionStorage.getItem('reenlo_meta')){const u=new URLSearchParams(location.search);sessionStorage.setItem('reenlo_meta',JSON.stringify({ref:document.referrer||'',entry:location.href,us:u.get('utm_source')||'',um:u.get('utm_medium')||'',uc:u.get('utm_campaign')||''}))}}catch(e){}
-const getMeta=()=>{let m={};try{m=JSON.parse(sessionStorage.getItem('reenlo_meta')||'{}')}catch(e){}const ck=n=>(document.cookie.match('(?:^|; )'+n+'=([^;]*)')||[])[1]||'';m.fbp=ck('_fbp');m.fbc=ck('_fbc');return m};
+try{if(!sessionStorage.getItem('reenlo_meta')){const u=new URLSearchParams(location.search);sessionStorage.setItem('reenlo_meta',JSON.stringify({ref:document.referrer||'',entry:location.href,us:u.get('utm_source')||'',um:u.get('utm_medium')||'',uc:u.get('utm_campaign')||'',ut:u.get('utm_term')||'',uct:u.get('utm_content')||'',fbclid:u.get('fbclid')||''}))}}catch(e){}
+const getMeta=()=>{let m={};try{m=JSON.parse(sessionStorage.getItem('reenlo_meta')||'{}')}catch(e){}const ck=n=>(document.cookie.match('(?:^|; )'+n+'=([^;]*)')||[])[1]||'';m.fbp=ck('_fbp');m.fbc=ck('_fbc')||(m.fbclid?'fb.1.'+Date.now()+'.'+m.fbclid:'');return m};
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600)}
 function modal(h){$('#mbox').innerHTML=h;$('#modal').classList.add('on')}
 function closeModal(){$('#modal').classList.remove('on')}
