@@ -286,7 +286,8 @@ async function api(req, res, url) {
   if (p === '/api/incomplete' && m === 'POST') {
     const b = await body(req); const phone = str(b.phone, 11); if (!phoneOk(phone)) return send(res, 400, { error: 'phone' });
     const ex = all('incomplete').find(i => i.phone === phone && i.st === 'New'); const items = (Array.isArray(b.items) ? b.items : []).slice(0, 10).map(i => ({ pid: +i.pid, v: str(i.v, 30), qty: Math.max(1, Math.min(20, num(i.qty))) }));
-    put('incomplete', { ...(ex || { id: nextId('incomplete'), st: 'New' }), date: bdNow(), phone, name: str(b.name, 80), addr: str(b.addr, 300), items }); return send(res, 200, { ok: 1 });
+    const mt = b.meta && typeof b.meta === 'object' ? b.meta : {}; const ua = String(req.headers['user-agent'] || '');
+    put('incomplete', { ...(ex || { id: nextId('incomplete'), st: 'New', first: bdNow() }), date: bdNow(), phone, name: str(b.name, 80), addr: str(b.addr, 300), items, ip: ipOf(req), meta: { ref: str(mt.ref, 300), entry: str(mt.entry, 300), us: str(mt.us, 60), um: str(mt.um, 60), uc: str(mt.uc, 100), fbp: str(mt.fbp, 80), dev: /Mobi|Android|iPhone/i.test(ua) ? 'Mobile' : 'Desktop' } }); return send(res, 200, { ok: 1 });
   }
   if (p === '/api/reviews' && m === 'POST') {
     if (limited('review:' + ipOf(req), 8)) return send(res, 429, { error: 'Too many reviews from this device. Please try again later.' });
@@ -397,7 +398,12 @@ async function api(req, res, url) {
     if (parts[2] === 'convert') { let items; try { items = priceItems(i.items); } catch (e) { return send(res, 400, { error: e.message }); }
       const sh = kget('ship'); const o = { id: nextId('orders', 1001), date: bdNow(), name: i.name || 'Customer', phone: i.phone, addr: i.addr || '(collect on call)', zone: 'in', pay: 'cod', paid: 0, note: '', items, ship: items.some(i => i.free) ? 0 : sh.in, disc: 0, status: 'Confirmed', list: 'main', src: 'Incomplete', camp: '', staff: u.id, cn: '', notes: [], log: [bdNow() + ' Recovered from incomplete checkout by ' + who] };
       put('orders', o); moveStock(items, -1, 'Order #' + o.id, who); i.st = 'Converted'; put('incomplete', i); logAct(who, 'Recovered incomplete checkout → #' + o.id); return send(res, 200, o); }
-    if (b.st) i.st = str(b.st, 20); put('incomplete', i); return send(res, 200, i); }
+    if (b.st) i.st = str(b.st, 20);
+    if (['talked', 'noans', 'busy', 'off'].includes(b.call)) { i.calls = i.calls || []; i.calls.push({ at: bdNow(), by: who, r: b.call }); if (i.st === 'New') i.st = 'Called'; }
+    if (Array.isArray(b.tags)) i.tags = [...new Set(b.tags.map(t => str(t, 24)).filter(Boolean))].slice(0, 8);
+    if (b.note) { i.notes = i.notes || []; i.notes.push(bdNow() + ' ' + who + ': ' + str(b.note, 300)); }
+    if (b.del) { del('incomplete', i.id); logAct(who, 'Deleted incomplete #' + i.id); return send(res, 200, { ok: 1 }); }
+    i.upd = bdNow(); put('incomplete', i); return send(res, 200, i); }
   if (parts[0] === 'products') { if (!need('catalog')) return;
     if (parts[2] === 'delete') { const x = get('products', parts[1]); if (x) { x.active = 0; put('products', x); logAct(who, 'Archived product ' + x.name); } return send(res, 200, { ok: 1 }); }
     if (parts[2] === 'stock') { const x = get('products', parts[1]); const v = x && x.vars[+b.vi]; if (!v) return send(res, 404, { error: 'Not found' }); const qn = Math.round(num(b.qty)); v.stock = Math.max(0, (v.stock || 0) + qn); put('products', x);
