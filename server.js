@@ -215,7 +215,7 @@ async function sfCall(method, p, body) {
 async function sfSend(o, who) {
   if (o.cn) return o;
   const j = await sfCall('POST', '/create_order', { invoice: 'RN' + o.id, recipient_name: o.name, recipient_phone: o.phone, recipient_address: o.addr, cod_amount: o.pay === 'cod' || !o.paid ? orderTotal(o) : 0, note: o.note || '' });
-  o.cn = String(j.consignment?.consignment_id || ''); o.track = j.consignment?.tracking_code || ''; o.status = 'Shipped'; o.log.push(bdNow() + ' Sent to Steadfast ' + o.cn + ' (' + who + ')'); put('orders', o); return o;
+  o.cn = String(j.consignment?.consignment_id || ''); o.track = j.consignment?.tracking_code || ''; o.sentAt = bdNow(); o.status = 'Shipped'; o.log.push(bdNow() + ' Sent to Steadfast ' + o.cn + ' (' + who + ')'); put('orders', o); return o;
 }
 const SF_MAP = { delivered: 'Delivered', partial_delivered: 'Partial', cancelled: 'Returned', hold: 'On Hold' };
 function sfApply(o, st, who) { const ns = SF_MAP[st]; if (ns && o.status !== ns) { o.log.push(bdNow() + ' Steadfast: ' + st + ' → ' + ns + ' (' + who + ')'); if (ns === 'Returned') moveStock(o.items, +1, 'Returned #' + o.id, 'Steadfast'); o.status = ns; put('orders', o); return 1; } return 0; }
