@@ -633,6 +633,8 @@ const rating=pid=>{const r=D.reviews.filter(x=>x.pid==pid);return {n:r.length,a:
 const stars=(a,n)=>`<span class="stars">${'★'.repeat(Math.round(a))}${'☆'.repeat(5-Math.round(a))}${n!=null?`<em>(${n})</em>`:''}</span>`;
 let S={view:'home',pid:null,cat:null,page:null,img:0,color:null,qty:1,zone:'out',pay:'cod',coupon:null,disc:0,order:null,buyNow:null,busy:false};
 try{const u=new URLSearchParams(location.search);const c=u.get('utm_campaign')||u.get('utm_source');if(c)sessionStorage.setItem('reenlo_utm',c)}catch(e){}
+try{if(!sessionStorage.getItem('reenlo_meta')){const u=new URLSearchParams(location.search);sessionStorage.setItem('reenlo_meta',JSON.stringify({ref:document.referrer||'',entry:location.href,us:u.get('utm_source')||'',um:u.get('utm_medium')||'',uc:u.get('utm_campaign')||''}))}}catch(e){}
+const getMeta=()=>{let m={};try{m=JSON.parse(sessionStorage.getItem('reenlo_meta')||'{}')}catch(e){}const ck=n=>(document.cookie.match('(?:^|; )'+n+'=([^;]*)')||[])[1]||'';m.fbp=ck('_fbp');m.fbc=ck('_fbc');return m};
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600)}
 function modal(h){$('#mbox').innerHTML=h;$('#modal').classList.add('on')}
 function closeModal(){$('#modal').classList.remove('on')}
@@ -863,7 +865,7 @@ if(!/^01[3-9]\d{8}$/.test(d.phone))return er.textContent='সঠিক ১১ �
 if(d.addr.trim().length<6)return er.textContent='সম্পূর্ণ ঠিকানা লিখুন।';
 if(L.agree&&$('#lpag')&&!d.ag)return er.textContent='অর্ডার করতে পলিসিতে সম্মতি দিন (টিক চিহ্ন)।';
 const t=lpTotals(L);S.busy=true;render();let utm='';try{utm=sessionStorage.getItem('reenlo_utm')||''}catch(e){}
-try{const r=await api('/api/orders',{body:{name:d.name,phone:d.phone,addr:d.addr,note:'Landing page: /'+L.slug,zone:S.lpZone=='in'?'in':'out',pay:'cod',coupon:'',utm:utm||('landing:'+L.slug),items:Ls}});
+try{const r=await api('/api/orders',{body:{name:d.name,phone:d.phone,addr:d.addr,note:'Landing page: /'+L.slug,zone:S.lpZone=='in'?'in':'out',pay:'cod',coupon:'',utm:utm||('landing:'+L.slug),meta:getMeta(),items:Ls}});
 const info={id:r.id,date:new Date().toISOString(),total:r.total,zone:S.lpZone=='in'?'in':'out',name:d.name,phone:d.phone,addr:d.addr,pay:'cod',warn:r.warn,sub:t.sub,ship:t.ship,disc:0,coupon:'',items:Ls.map(c=>{const p=P(c.pid),v=lineVar(c);return {pid:c.pid,name:p.name,v:c.v,img:imgOf(p,v),qty:c.qty,price:unit(c)}})};
 try{sessionStorage.setItem('reenlo_last',JSON.stringify(info))}catch(e){}S.busy=false;S.lpd=null;S.lpq=null;go('thanks',{order:info});scrollTo(0,0)}
 catch(x){S.busy=false;render();setTimeout(()=>{const e=$('#lperr');if(e)e.textContent=x.message;lpHelp(x.message)},30)}}
@@ -929,7 +931,7 @@ if(!d.name.trim())return er.textContent='Please enter your name.';
 if(!/^01[3-9]\d{8}$/.test(d.phone))return er.textContent='Please enter a valid 11-digit phone number (01XXXXXXXXX).';
 if(d.addr.trim().length<6)return er.textContent='Please enter your full address.';
 S.busy=true;render();clearTimeout(incT);let utm='';try{utm=sessionStorage.getItem('reenlo_utm')||''}catch(e){}
-try{const r=await api('/api/orders',{body:{name:d.name,phone:d.phone,addr:d.addr,note:d.note,zone:S.zone,pay:S.pay,coupon:S.coupon||'',utm,items:lines().map(c=>({pid:c.pid,v:c.v,qty:c.qty}))}});
+try{const r=await api('/api/orders',{body:{name:d.name,phone:d.phone,addr:d.addr,note:d.note,zone:S.zone,pay:S.pay,coupon:S.coupon||'',utm,meta:getMeta(),items:lines().map(c=>({pid:c.pid,v:c.v,qty:c.qty}))}});
 const L0=lines(),t0=totals();const info={id:r.id,date:new Date().toISOString(),total:r.total,zone:S.zone,name:d.name,phone:d.phone,addr:d.addr,pay:r.gateway?'ssl':'cod',warn:r.warn,sub:t0.sub,ship:t0.ship,disc:t0.disc,coupon:S.coupon||'',items:L0.map(c=>{const p=P(c.pid),v=lineVar(c);return {pid:c.pid,name:p.name,v:c.v,img:imgOf(p,v),qty:c.qty,price:unit(c)}})};try{sessionStorage.setItem('reenlo_last',JSON.stringify(info))}catch(e){}
 if(!S.buyNow){cart=[];saveCart()}S.buyNow=null;S.draft=null;S.coupon=null;S.disc=0;S.busy=false;
 if(r.gateway){location.href=r.gateway;return}go('thanks',{order:info})}

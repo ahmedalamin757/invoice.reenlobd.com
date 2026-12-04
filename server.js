@@ -183,12 +183,12 @@ const thanksPublic = () => { const t = { ...THX_DEF, ...(kget('thanks', {}) || {
 const settingsPublic = () => ({ landings: landings().filter(x => x.on), thanks: thanksPublic(), promise: kget('promise', []), catSpin: kget('catSpin', 1), catSpeed: kget('catSpeed', 18), footer: kget('footer', {}), pages: kget('pages', {}), ann: kget('ann'), ship: kget('ship'), trust: kget('trust'), hero: kget('hero'), cats: kget('cats'), pay: { cod: kget('pay').cod, ssl: kget('pay').ssl && !!kget('ssl').store_id } });
 const productPublic = p => { const { cost, ...rest } = p; rest.vars = (p.vars || []).map(({ cost, ...v }) => v); return rest; };
 const orderTotal = o => o.items.reduce((a, c) => a + c.price * c.qty, 0) + o.ship - (o.disc || 0);
-function priceItems(items) {
+function priceItems(items, admin) {
   const out = [];
   for (const it of (Array.isArray(items) ? items : []).slice(0, 20)) {
     const p = get('products', it.pid); if (!p || !p.active) throw new Error('A product in your cart is no longer available.');
     const v = p.vars.find(x => x.n === it.v) || p.vars[0]; const qty = Math.max(1, Math.min(20, Math.floor(num(it.qty))));
-    out.push({ pid: p.id, name: p.name, v: v.n, hex: v.hex, img: (v.imgs || [])[0] || '', qty, price: v.price != null ? v.price : p.price, cost: v.cost != null ? v.cost : p.cost, free: p.freeShip ? 1 : 0 });
+    out.push({ pid: p.id, name: p.name, v: v.n, hex: v.hex, img: (v.imgs || [])[0] || '', qty, price: admin && it.price != null && it.price !== '' && num(it.price) >= 0 ? Math.round(num(it.price)) : v.price != null ? v.price : p.price, cost: v.cost != null ? v.cost : p.cost, free: p.freeShip ? 1 : 0 });
   }
   if (!out.length) throw new Error('Your cart is empty.');
   return out;
@@ -219,7 +219,7 @@ async function sfCall(method, p, body) {
 }
 async function sfSend(o, who) {
   if (o.cn) return o;
-  const j = await sfCall('POST', '/create_order', { invoice: 'RN' + o.id, recipient_name: o.name, recipient_phone: o.phone, recipient_address: o.addr, cod_amount: o.pay === 'cod' || !o.paid ? orderTotal(o) : 0, note: o.note || '' });
+  const j = await sfCall('POST', '/create_order', { invoice: 'RN' + o.id, recipient_name: o.name, recipient_phone: o.phone, recipient_address: o.addr, cod_amount: o.pay === 'cod' || !o.paid ? Math.max(0, orderTotal(o) - (o.adv || 0)) : 0, note: [o.note, o.snote].filter(Boolean).join(' | ') });
   o.cn = String(j.consignment?.consignment_id || ''); o.track = j.consignment?.tracking_code || ''; o.sentAt = bdNow(); if (o.list === 'web') { o.list = 'main'; o.approvedAt = bdNow(); o.approvedBy = who; } o.status = 'Shipped'; o.log.push(bdNow() + ' Sent to Steadfast ' + o.cn + ' (' + who + ')'); put('orders', o); return o;
 }
 const SF_MAP = { delivered: 'Delivered', partial_delivered: 'Partial', cancelled: 'Returned', hold: 'On Hold' };
@@ -267,6 +267,7 @@ async function api(req, res, url) {
     const b = await body(req); const name = str(b.name, 80), phone = str(b.phone, 11), addr = str(b.addr, 300);
     if (!name || !phoneOk(phone) || addr.length < 6) return send(res, 400, { error: 'Please check your name, phone and address.' });
     if (kget('blocked', []).includes(phone)) return send(res, 403, { error: 'We could not place this order. Please call 09643221188.' });
+    if ((kget('blockedIp', []) || []).includes(ipOf(req))) return send(res, 403, { error: 'We could not place this order. Please call 09643221188.' });
     const todayCount = all('orders').filter(o => o.phone === phone && o.date.startsWith(bdToday())).length;
     if (todayCount >= (kget('rules').maxPerDay || 3)) return send(res, 429, { error: 'Too many orders from this number today. Please call 09643221188.' });
     let items; try { items = priceItems(b.items); if (items.some(i => get('products', i.pid).pub === 0)) throw new Error('A product in your cart is no longer available.'); } catch (e) { return send(res, 400, { error: e.message }); }
@@ -275,7 +276,7 @@ async function api(req, res, url) {
     let ship = zone === 'in' ? sh.in : sh.out; if ((sh.free && sub >= sh.free) || items.some(i => i.free)) ship = 0;
     const cc = couponCheck(b.coupon, sub, ship, phone); if (b.coupon && cc.error) return send(res, 400, { error: cc.error }); const disc = cc.disc || 0; const pay = b.pay === 'ssl' && settingsPublic().pay.ssl ? 'ssl' : 'cod';
     if (b.pay === 'ssl' && pay !== 'ssl') return send(res, 400, { error: 'Online payment is not available right now. Please choose Cash on Delivery.' });
-    const o = { id: nextId('orders', 1001), date: bdNow(), name, phone, addr, zone, pay, paid: 0, note: str(b.note, 300), items, ship, disc, coupon: disc ? str(b.coupon, 30).toUpperCase() : '', status: 'Pending', list: 'web', src: 'Website', camp: str(b.utm, 100), staff: 0, cn: '', notes: [], log: [bdNow() + ' Order placed on website'], ip: ipOf(req) };
+    const o = { id: nextId('orders', 1001), date: bdNow(), name, phone, addr, zone, pay, paid: 0, note: str(b.note, 300), items, ship, disc, coupon: disc ? str(b.coupon, 30).toUpperCase() : '', status: 'Pending', list: 'web', meta: (() => { const m = b.meta && typeof b.meta === 'object' ? b.meta : {}; const ua = String(req.headers['user-agent'] || ''); return { ref: str(m.ref, 300), entry: str(m.entry, 300), us: str(m.us, 60), um: str(m.um, 60), uc: str(m.uc, 100), fbp: str(m.fbp, 80), fbc: str(m.fbc, 200), dev: /Mobi|Android|iPhone/i.test(ua) ? 'Mobile' : /iPad|Tablet/i.test(ua) ? 'Tablet' : 'Desktop', ua: str(ua, 200) }; })(), src: 'Website', camp: str(b.utm, 100), staff: 0, cn: '', notes: [], log: [bdNow() + ' Order placed on website'], ip: ipOf(req) };
     put('orders', o); moveStock(items, -1, 'Order #' + o.id, 'Website');
     if (o.coupon) { const c = all('coupons').find(x => x.code === o.coupon); if (c) { c.used++; put('coupons', c); } }
     db.prepare("DELETE FROM docs WHERE col='incomplete' AND json_extract(data,'$.phone')=? AND json_extract(data,'$.st')='New'").run(phone);
@@ -348,15 +349,19 @@ async function api(req, res, url) {
     return send(res, 200, { me: u, perms: ROLES[u.role], orders: can(u, 'orders') ? all('orders').map(strip) : [], incomplete: can(u, 'orders') ? all('incomplete') : [],
       products: all('products').map(x => showCost ? x : productPublic(x)), reviews: all('reviews'), coupons: all('coupons'), expenses: can(u, 'finance') ? all('expenses') : [],
       stocklog: all('stocklog').slice(-200), activity: u.role === 'admin' ? all('activity').slice(-150).reverse() : [], users: u.role === 'admin' ? db.prepare('SELECT id,email,name,role,active FROM users').all() : [],
-      settings: { ...settingsPublic(), landingsAll: landings(), thanksRaw: { ...THX_DEF, ...(kget('thanks', {}) || {}) }, payRaw: kget('pay'), rate: kget('rate'), rules: kget('rules'), blocked: kget('blocked', []),
+      settings: { ...settingsPublic(), landingsAll: landings(), thanksRaw: { ...THX_DEF, ...(kget('thanks', {}) || {}) }, payRaw: kget('pay'), rate: kget('rate'), rules: kget('rules'), blocked: kget('blocked', []), blockedIp: kget('blockedIp', []) || [],
         steadfast: u.role === 'admin' ? { key: sf.key ? '••••' + sf.key.slice(-4) : '', secret: sf.secret ? '••••' : '', webhook: sf.webhook } : {},
         ssl: u.role === 'admin' ? { store_id: ssl.store_id, store_pass: ssl.store_pass ? '••••' : '', live: ssl.live } : {} } });
   }
   if (parts[0] === 'orders') {
     if (!need('orders')) return;
-    if (parts[1] === 'new') { let items; try { items = priceItems(b.items); } catch (e) { return send(res, 400, { error: e.message }); } if (!phoneOk(str(b.phone, 11))) return send(res, 400, { error: 'Invalid phone number.' });
-      const sh = kget('ship'), zone = b.zone === 'out' ? 'out' : 'in'; const o = { id: nextId('orders', 1001), date: bdNow(), name: str(b.name, 80), phone: str(b.phone, 11), addr: str(b.addr, 300), zone, pay: 'cod', paid: 0, note: str(b.note, 300), items, ship: items.some(i => i.free) ? 0 : zone === 'in' ? sh.in : sh.out, disc: 0, status: 'Confirmed', list: 'main', src: str(b.src, 30) || 'Phone', camp: '', staff: u.id, cn: '', notes: [], log: [bdNow() + ' Manual order by ' + who] };
-      put('orders', o); moveStock(items, -1, 'Order #' + o.id, who); logAct(who, 'Created manual order #' + o.id); return send(res, 200, o); }
+    if (parts[1] === 'new') { let items; try { items = priceItems(b.items, true); } catch (e) { return send(res, 400, { error: e.message }); } if (!phoneOk(str(b.phone, 11))) return send(res, 400, { error: 'Invalid phone number.' });
+      if (!str(b.name, 80)) return send(res, 400, { error: 'Please enter the customer name.' }); if (str(b.addr, 300).length < 4) return send(res, 400, { error: 'Please enter the address.' });
+      const sh = kget('ship'), zone = b.zone === 'out' ? 'out' : 'in'; const inc = b.incId ? get('incomplete', b.incId) : null;
+      const ship = b.ship !== undefined && b.ship !== '' ? Math.max(0, Math.round(num(b.ship))) : items.some(i => i.free) ? 0 : zone === 'in' ? sh.in : sh.out;
+      const o = { id: nextId('orders', 1001), date: bdNow(), name: str(b.name, 80), phone: str(b.phone, 11), addr: str(b.addr, 300), zone, pay: 'cod', paid: 0, note: str(b.note, 300), snote: str(b.snote, 350), items, ship, disc: Math.max(0, num(b.disc)), adv: Math.max(0, num(b.adv)), cour: str(b.cour, 30) || 'Steadfast', pre: b.pre ? 1 : 0, cross: b.cross ? 1 : 0, tags: Array.isArray(b.tags) ? b.tags.map(t => str(t, 24)).filter(Boolean).slice(0, 8) : [],
+        status: 'Confirmed', list: 'main', src: inc ? 'Incomplete' : (str(b.src, 30) || 'Phone'), camp: '', staff: u.id, cn: '', notes: [], log: [bdNow() + (inc ? ' Created from incomplete checkout by ' : ' Manual order by ') + who] };
+      put('orders', o); moveStock(items, -1, 'Order #' + o.id, who); if (inc) { inc.st = 'Converted'; inc.order = o.id; put('incomplete', inc); } logAct(who, (inc ? 'Recovered incomplete → #' : 'Created manual order #') + o.id); return send(res, 200, o); }
     if (parts[1] === 'bulk') { const ids = (b.ids || []).map(Number); let n = 0; for (const id of ids) { const o = get('orders', id); if (!o) continue;
         if (b.status && o.status !== b.status) { setStatus(o, b.status, who); n++; } if (b.staff !== undefined) { o.staff = +b.staff; o.log.push(bdNow() + ' Assigned by ' + who); } if (b.tag) { o.tags = [...new Set([...(o.tags || []), str(b.tag, 24)])].slice(0, 8); } put('orders', o); }
       logAct(who, 'Bulk update of ' + ids.length + ' orders'); return send(res, 200, { ok: n }); }
@@ -376,10 +381,16 @@ async function api(req, res, url) {
     for (const k of ['name', 'addr']) if (b[k] !== undefined) o[k] = str(b[k], 300);
     if (b.phone !== undefined && phoneOk(str(b.phone, 11))) o.phone = str(b.phone, 11);
     if (b.zone) { o.zone = b.zone === 'out' ? 'out' : 'in'; o.ship = o.items.some(i => i.free) ? 0 : kget('ship')[o.zone]; }
-    if (Array.isArray(b.items)) { let items; try { items = b.items.length ? priceItems(b.items) : []; } catch (e) { return send(res, 400, { error: e.message }); }
+    if (Array.isArray(b.items)) { let items; try { items = b.items.length ? priceItems(b.items, true) : []; } catch (e) { return send(res, 400, { error: e.message }); }
       if (!items.length) return send(res, 400, { error: 'An order needs at least one item.' }); const keep = !['Cancelled', 'Returned'].includes(o.status);
       if (keep) moveStock(o.items, +1, 'Edit #' + o.id, who); o.items = items; if (keep) moveStock(o.items, -1, 'Edit #' + o.id, who); o.log.push(bdNow() + ' Items edited by ' + who); }
     if (b.disc !== undefined) o.disc = Math.max(0, num(b.disc));
+    if (b.adv !== undefined) o.adv = Math.max(0, num(b.adv));
+    if (b.ship !== undefined && b.ship !== '') o.ship = Math.max(0, Math.round(num(b.ship)));
+    for (const k of ['cour', 'src']) if (b[k] !== undefined) o[k] = str(b[k], 30) || o[k];
+    if (b.snote !== undefined) o.snote = str(b.snote, 350);
+    if (b.pre !== undefined) o.pre = b.pre ? 1 : 0; if (b.cross !== undefined) o.cross = b.cross ? 1 : 0;
+    if (b.save) o.log.push(bdNow() + ' Order details saved by ' + who);
     put('orders', o); return send(res, 200, o);
   }
   if (parts[0] === 'incomplete') { if (!need('orders')) return; const i = get('incomplete', parts[1]); if (!i) return send(res, 404, { error: 'Not found' });
@@ -430,6 +441,7 @@ async function api(req, res, url) {
     if (!c.code) return send(res, 400, { error: 'Code needed' }); put('coupons', c); return send(res, 200, c); }
   if (parts[0] === 'expenses') { if (!need('finance')) return; if (parts[2] === 'delete') { del('expenses', parts[1]); return send(res, 200, { ok: 1 }); }
     const e = { id: nextId('expenses'), date: /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? b.date : bdToday(), cat: str(b.cat, 40), src: str(b.src, 120), usd: num(b.usd) || 0, bdt: num(b.bdt) || 0, by: who }; put('expenses', e); logAct(who, 'Added expense ' + e.cat); return send(res, 200, e); }
+  if (parts[0] === 'blockip') { if (!need('orders')) return; const ip = str(b.ip, 60); let l = kget('blockedIp', []) || []; l = l.includes(ip) ? l.filter(x => x !== ip) : [...l, ip]; kset('blockedIp', l); logAct(who, (l.includes(ip) ? 'Blocked IP ' : 'Unblocked IP ') + ip); return send(res, 200, l); }
   if (parts[0] === 'blocked') { if (!need('orders')) return; const ph = str(b.phone, 11); let l = kget('blocked', []); l = l.includes(ph) ? l.filter(x => x !== ph) : [...l, ph]; kset('blocked', l); logAct(who, (l.includes(ph) ? 'Blocked ' : 'Unblocked ') + ph); return send(res, 200, l); }
   if (parts[0] === 'upload') { if (!(can(u, 'content') || can(u, 'catalog'))) return send(res, 403, { error: 'Your role cannot upload.' });
     const m2 = String(b.data || '').match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/); if (!m2) return send(res, 400, { error: 'Please choose a JPG, PNG or WEBP image.' });
