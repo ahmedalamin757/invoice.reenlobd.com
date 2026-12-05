@@ -776,7 +776,7 @@ async function wImportProducts(site, create) { const map = kget('woomap:' + site
     page++; }
   kset('woomap:' + site.id, map); return { seen, linked, made }; }
 const W_ST = { pending: 'Pending', processing: 'Pending', 'on-hold': 'Pending', completed: 'Delivered', cancelled: 'Cancelled', failed: 'Cancelled', refunded: 'Returned', 'checkout-draft': '' };
-const MERGE_ST = ['Pending', 'No Answer', 'Good No Response'];
+const MERGE_ST = ['Pending'];
 const wRefs = o => [o.woo, ...(o.wooX || [])].filter(Boolean);
 function mTarget(phone, notId) { if (gguard().merge === 0 || !/^01\d{9}$/.test(phone || '')) return null; return all('orders').filter(x => x.id !== notId && x.phone === phone && MERGE_ST.includes(x.status) && !x.cn && x.pay !== 'ssl' && !x.paid).sort((a, b) => a.id - b.id)[0] || null; }
 function mergeInto(t, add, f) { const extra = []; t.items = t.items || [];
