@@ -604,6 +604,7 @@ async function qrStart() { if (QR.sock || QR.starting) return; QR.starting = 1; 
       if (u.connection === 'close') { const code = (((u.lastDisconnect || {}).error || {}).output || {}).statusCode; QR.sock = null; QR.qr = '';
         if (code === 401 || code === DR.loggedOut) { QR.st = 'off'; QR.me = ''; try { fs.rmSync(QR_DIR, { recursive: true, force: true }); } catch (e) { } QR.err = 'WhatsApp was logged out from the phone. Scan the QR again to reconnect.'; }
         else if (QR.st !== 'off') { QR.st = 'reconnecting'; setTimeout(() => { if (mcfg().qr.on && !QR.sock) qrStart(); }, 5000); } } });
+    sock.ev.on('messages.upsert', ({ messages, type }) => { for (const m of messages || []) { const ts = +(m.messageTimestamp && (m.messageTimestamp.low ?? m.messageTimestamp)) || 0; if ((type === 'notify' || type === 'append') && (!ts || Date.now() / 1000 - ts < 300)) qrIncoming(m); } });
     sock.ev.on('messages.upsert', ({ messages }) => { for (const m of messages || []) { try { if (!m.key || m.key.fromMe) continue; const t = String((m.message || {}).conversation || ((m.message || {}).extendedTextMessage || {}).text || '').trim(); const ph = '0' + String(m.key.remoteJid || '').split('@')[0].replace(/^880/, ''); if (/^01[3-9]\d{8}$/.test(ph) && /^(stop|unsubscribe|বন্ধ)$/i.test(t)) optAdd(ph, 'Replied STOP on WhatsApp'); } catch (e) { } } });
   } catch (e) { QR.st = 'off'; QR.sock = null; QR.err = 'WhatsApp QR error: ' + e.message; } finally { QR.starting = 0; } }
 function qrStop(logout) { const s = QR.sock; QR.sock = null; QR.st = 'off'; QR.qr = ''; try { if (s) { if (logout) s.logout().catch(() => { }); else s.end && s.end(); } } catch (e) { } if (logout) { QR.me = ''; try { fs.rmSync(QR_DIR, { recursive: true, force: true }); } catch (e) { } } }
@@ -611,6 +612,166 @@ async function qrSend(it) { if (QR.st !== 'open' || !QR.sock) throw new Error('W
   let to = jid; try { const r = await QR.sock.onWhatsApp(jid); const x = (r || [])[0]; if (!x || !x.exists) { const e = new Error('Number is not on WhatsApp'); e.nowa = 1; throw e; } to = x.jid || jid; } catch (e) { if (e.nowa) throw e; }
   const m = await QR.sock.sendMessage(to, { text: it.wa || it.sms }); return { wid: ((m || {}).key || {}).id || '', cost: 0 }; }
 setTimeout(() => { if (mcfg().qr.on && fs.existsSync(QR_DIR)) qrStart(); }, 3000);
+/* ===== Inbox (Messenger / WhatsApp API / WhatsApp QR) + AI assistant ===== */
+try { db.exec("CREATE INDEX IF NOT EXISTS docs_cmsg ON docs(json_extract(data,'$.c')) WHERE col='cmsg'"); } catch (e) { }
+const AI_PERSONA = 'আপনি REENLO-এর অনলাইন সেলস ও কাস্টমার সাপোর্ট সহকারী। REENLO বাংলাদেশের একটি ব্যাগ ব্র্যান্ড — ট্যাগলাইন "Carry Your Confidence"। কাস্টমারকে "আপনি" বলে সম্মান দিয়ে, আন্তরিক ও বন্ধুত্বপূর্ণভাবে কথা বলবেন। প্রথম মেসেজে সালাম দেবেন। কাস্টমার বাংলায় লিখলে বাংলায়, ইংরেজিতে লিখলে ইংরেজিতে উত্তর দেবেন। ছোট ছোট মেসেজ দেবেন, প্রয়োজনে ১–২টা ইমোজি।';
+const AI_RULES = '- দাম, রং, স্টক শুধু দেওয়া তালিকা থেকে বলবেন; বানিয়ে কিছু বলবেন না।\n- কাস্টমার কোনো প্রোডাক্টে আগ্রহ দেখালে ছবি পাঠাবেন এবং অর্ডার করতে উৎসাহ দেবেন।\n- অর্ডারের জন্য নাম, মোবাইল নম্বর, পুরো ঠিকানা (এলাকা, থানা, জেলা), প্রোডাক্ট, রং ও পরিমাণ নেবেন।\n- স্টকে না থাকলে কাছাকাছি অন্য প্রোডাক্ট বা রং দেখাবেন।\n- রিফান্ড, অভিযোগ বা জটিল কিছু হলে মানুষের কাছে পাঠাবেন।';
+const AI_KNOW = 'ডেলিভারি: ঢাকার ভিতরে ১–২ দিন, ঢাকার বাইরে ২–৪ দিন।\nপেমেন্ট: ক্যাশ অন ডেলিভারি — প্রোডাক্ট হাতে পেয়ে টাকা দেবেন।\n১৫ দিনের রিপ্লেসমেন্ট গ্যারান্টি।\nঅর্ডার কনফার্ম করতে আমাদের টিম কল করবে।';
+const AI_DEF = { provider: 'anthropic', key: '', model: 'claude-haiku-5-5', okey: '', omodel: '', ch: { fb: { on: 0, ai: 'suggest' }, qr: { on: 0, ai: 'suggest' }, wa: { on: 0, ai: 'off' } },
+  fb: { page: '', name: '', token: '', secret: '', verify: '' }, persona: AI_PERSONA, rules: AI_RULES, know: AI_KNOW, examples: [], order: 1, maxDisc: 0, delay: 6, pause: 30, photos: 1 };
+function aicfg() { const c = kget('aibot', {}) || {}; const o = { ...AI_DEF, ...c }; o.ch = {}; for (const k of ['fb', 'qr', 'wa']) o.ch[k] = { ...AI_DEF.ch[k], ...((c.ch || {})[k] || {}) }; o.fb = { ...AI_DEF.fb, ...(c.fb || {}) }; o.examples = Array.isArray(c.examples) ? c.examples : []; if (!o.fb.verify) { o.fb.verify = 'reenlo-' + crypto.randomBytes(6).toString('hex'); kset('aibot', { ...c, fb: o.fb }); } return o; }
+const CH_NAME = { fb: 'Messenger', wa: 'WhatsApp', qr: 'WhatsApp', test: 'Test' };
+const GRAPH = () => process.env.GRAPH_BASE || 'https://graph.facebook.com';
+const bnDigits = s => String(s || '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+const phoneFrom = s => { const m = bnDigits(s).replace(/[\s-]/g, '').match(/(?:\+?88)?(01[3-9]\d{8})/); return m ? m[1] : ''; };
+const chatRev = () => kset('chatRev', (kget('chatRev', 0) || 0) + 1);
+function chatFind(ch, ext) { const r = db.prepare("SELECT data FROM docs WHERE col='chats' AND json_extract(data,'$.ch')=? AND json_extract(data,'$.ext')=?").get(ch, String(ext)); return r ? J(r.data) : null; }
+function cmsgAdd(c, d, by, t, extra) { const m = { id: nextId('cmsg'), c: c.id, d, by, t: String(t || '').slice(0, 4000), at: Date.now(), ...(extra || {}) }; put('cmsg', m); return m; }
+function cmsgs(cid, n) { return db.prepare("SELECT data FROM docs WHERE col='cmsg' AND json_extract(data,'$.c')=? ORDER BY id DESC LIMIT ?").all(+cid, n || 60).map(r => J(r.data)).reverse(); }
+function inboxIn(x) { const C = aicfg(); if (!C.ch[x.ch] || !C.ch[x.ch].on) return null;
+  let c = chatFind(x.ch, x.ext); const now = Date.now();
+  if (!c) c = { id: nextId('chats'), ch: x.ch, ext: String(x.ext), name: '', phone: '', mode: '', human: 0, unread: 0, orders: [], created: now, staffAt: 0, sug: '' };
+  if (x.name && !c.name) c.name = String(x.name).slice(0, 80); const ph = x.phone || phoneFrom(x.text); if (ph && !c.phone) c.phone = ph;
+  if (x.mid && db.prepare("SELECT 1 FROM docs WHERE col='cmsg' AND json_extract(data,'$.mid')=?").get(String(x.mid))) return c;
+  put('chats', c); const m = cmsgAdd(c, x.d || 'in', x.by || 'customer', x.text, { img: x.img || '', mid: x.mid ? String(x.mid) : undefined });
+  if ((x.d || 'in') === 'in') { c.unread = (c.unread || 0) + 1; c.win = now; c.sug = ''; } else c.staffAt = now;
+  c.at = now; c.last = (x.d === 'out' ? '↩ ' : '') + (x.text || (x.img ? '📷 Photo' : '')).slice(0, 90); put('chats', c); chatRev();
+  if ((x.d || 'in') === 'in') aiSchedule(c.id); return c; }
+const AIT = {}, AIBUSY = {};
+function aiSchedule(id) { clearTimeout(AIT[id]); AIT[id] = setTimeout(() => { delete AIT[id]; aiRun(id, 'auto').catch(e => console.error('ai', e.message)); }, Math.max(2, Math.min(60, +aicfg().delay || 6)) * 1000); }
+const aiMode = (c, C) => c.mode || ((C.ch[c.ch] || {}).ai) || 'off';
+const aiReady = C => C.provider === 'openai' ? !!(C.okey && C.omodel) : !!C.key;
+async function aiRun(id, kind) { const C = aicfg(); let c = get('chats', id); if (!c || AIBUSY[id]) return null; const mode = aiMode(c, C);
+  if (!aiReady(C)) return null; const L = cmsgs(id, 40); const last = L[L.length - 1];
+  if (kind === 'auto') { if (mode === 'off' || !last || last.d !== 'in') return null; if (mode === 'auto' && (c.human || (c.staffAt && Date.now() - c.staffAt < (+C.pause || 30) * 60e3))) kind = 'suggest'; else if (mode !== 'auto') kind = 'suggest'; }
+  AIBUSY[id] = 1; try { const r = await aiReply(C, c, L, kind === 'auto' ? 'auto' : 'suggest'); c = get('chats', id);
+    if (!r.text) return r;
+    if (kind === 'auto') { const lin = cmsgs(id, 12).filter(x => x.d === 'in').pop(); if (lin && lin.id !== last.id) { aiSchedule(id); return r; } await chSend(c, { text: r.text }, 'AI'); }
+    else { c.sug = r.text; put('chats', c); chatRev(); }
+    return r; } catch (e) { const c2 = get('chats', id); if (c2) { c2.aiErr = e.message.slice(0, 200); put('chats', c2); chatRev(); } throw e; } finally { delete AIBUSY[id]; } }
+/* sending */
+const QRSENT = new Set();
+async function chSend(c, msg, by) { const t = String(msg.text || '').slice(0, 1900); let mid = '';
+  try {
+    if (c.ch === 'fb') { const C = aicfg(); if (!C.fb.token) throw new Error('Facebook Page token is missing (AI Assistant → Setup).');
+      const body = { recipient: { id: c.ext }, messaging_type: 'RESPONSE', message: msg.img ? { attachment: { type: 'image', payload: { url: msg.img, is_reusable: true } } } : { text: t } };
+      let r; try { r = await fetch(GRAPH() + '/v22.0/me/messages?access_token=' + encodeURIComponent(C.fb.token), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(25000) }); } catch (e) { throw new Error('Could not reach Facebook (' + (e.name === 'TimeoutError' ? 'timed out' : 'network error') + ')'); }
+      const j = await r.json().catch(() => ({})); if (j.error) throw new Error(j.error.code === 10 || j.error.error_subcode === 2018278 ? 'Facebook allows replies only within 24 hours of the customer’s last message.' : j.error.code === 190 ? 'Facebook Page token is invalid or expired.' : 'Facebook: ' + (j.error.message || 'error')); mid = j.message_id || ''; }
+    else if (c.ch === 'wa') { const pid = mcfg().wa.phoneId; if (!pid) throw new Error('WhatsApp API is not set up (Marketing → WhatsApp API).');
+      const j = await waCall(pid + '/messages', 'POST', msg.img ? { messaging_product: 'whatsapp', to: c.ext, type: 'image', image: { link: msg.img, ...(t ? { caption: t } : {}) } } : { messaging_product: 'whatsapp', to: c.ext, type: 'text', text: { body: t } }); mid = ((j.messages || [])[0] || {}).id || ''; }
+    else if (c.ch === 'qr') { if (QR.st !== 'open' || !QR.sock) throw new Error('WhatsApp QR is not connected (Marketing → WhatsApp QR).');
+      const r = await QR.sock.sendMessage(c.ext, msg.img ? { image: { url: msg.img }, ...(t ? { caption: t } : {}) } : { text: t }); mid = ((r || {}).key || {}).id || ''; if (mid) QRSENT.add(mid); if (QRSENT.size > 5000) QRSENT.clear(); }
+    else if (c.ch !== 'test') throw new Error('Unknown channel');
+  } catch (e) { const m = cmsgAdd(c, 'out', by, t, { img: msg.img || '', st: 'failed', err: e.message.slice(0, 200) }); c.at = Date.now(); put('chats', c); chatRev(); throw e; }
+  const m = cmsgAdd(c, 'out', by, t, { img: msg.img || '', st: 'sent', mid: mid || undefined }); const c2 = get('chats', c.id) || c; c2.at = Date.now(); c2.last = '↩ ' + (t || '📷 Photo').slice(0, 90); c2.sug = ''; if (by !== 'AI') { c2.staffAt = Date.now(); c2.unread = 0; } put('chats', c2); chatRev(); return m; }
+/* AI brain */
+const AI_URL = { anthropic: () => (process.env.ANTHROPIC_BASE || 'https://api.anthropic.com') + '/v1/messages', openai: () => (process.env.OPENAI_BASE || 'https://api.openai.com') + '/v1/chat/completions' };
+const absUrl = u => !u ? '' : /^https?:/i.test(u) ? u : SITE() + (u.startsWith('/') ? '' : '/') + u;
+const pUrl = p => SITE() + '/product/' + (p.url || String(p.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') + '-' + p.id);
+const stockTxt = v => v.stock == null ? 'available' : v.stock > 0 ? v.stock + ' in stock' : v.back ? 'pre-order' : 'OUT OF STOCK';
+function aiCatalog() { return all('products').filter(p => p.active && p.pub !== 0).map(p => { const vs = p.vars || []; const pr = [...new Set(vs.map(v => v.price != null ? v.price : p.price))];
+  return `${p.id} | ${p.name} | ৳${pr.join('/')}${p.cmp && +p.cmp > +p.price ? ' (regular ৳' + p.cmp + ')' : ''} | ${vs.map(v => v.n + ': ' + stockTxt(v)).join(', ')}`; }).join('\n'); }
+function aiSystem(C, c, kind) { const sh = kget('ship') || {}; const mk = mcfg(); const own = c.phone ? all('orders').filter(o => o.phone === c.phone).slice(-5) : [];
+  const ex = (C.examples || []).filter(x => x && x.q && x.a).slice(-15).map(x => 'কাস্টমার: ' + x.q + '\nআপনি: ' + x.a).join('\n\n');
+  return `${C.persona}
+
+## নিয়ম
+${C.rules}
+
+## ব্যবসার তথ্য
+${C.know}
+
+## স্টোরের লাইভ তথ্য
+- ডেলিভারি চার্জ: ঢাকার ভিতরে ৳${sh.in ?? 60}, ঢাকার বাইরে ৳${sh.out ?? 130}${sh.free ? `; ৳${sh.free}+ অর্ডারে ডেলিভারি ফ্রি` : ''}। কিছু প্রোডাক্টে ডেলিভারি ফ্রি থাকতে পারে — create_order এর ফলাফলে আসল মোট টাকা আসবে।
+- হটলাইন: ${mk.hotline || ''}
+- ওয়েবসাইট: ${SITE()}
+- আজকের তারিখ: ${bdToday()}
+
+## প্রোডাক্ট তালিকা (id | নাম | দাম | রং: স্টক)
+${aiCatalog()}
+
+## এই কাস্টমার
+- চ্যানেল: ${CH_NAME[c.ch] || c.ch}; নাম: ${c.name || 'জানা নেই'}; মোবাইল: ${c.phone || 'জানা নেই'}
+${own.length ? '- আগের অর্ডার: ' + own.map(o => '#' + o.id + ' ' + o.status + ' (' + o.items.map(i => i.name + ' ' + i.v + ' ×' + i.qty).join(', ') + ')').join('; ') : '- আগের কোনো অর্ডার নেই'}
+${ex ? '\n## উদাহরণ — এভাবে উত্তর দেবেন\n' + ex + '\n' : ''}
+## সবসময় মানবেন
+- এটা ${CH_NAME[c.ch] || 'চ্যাট'} মেসেজ: ছোট, স্বাভাবিক ভাষায় লিখবেন। markdown (**, #, টেবিল) ব্যবহার করবেন না।
+- দাম/স্টক/রং শুধু উপরের তালিকা বা product_details থেকে বলবেন। তালিকায় নেই এমন কিছু প্রতিশ্রুতি দেবেন না।
+- ${kind === 'auto' && C.order ? 'অর্ডার নেওয়ার আগে নাম, ১১ ডিজিটের মোবাইল নম্বর, পুরো ঠিকানা, ঢাকার ভিতরে না বাইরে, প্রোডাক্ট, রং ও পরিমাণ নিশ্চিত করবেন। তারপর মোট টাকাসহ সারাংশ দেখিয়ে কাস্টমার "হ্যাঁ/কনফার্ম" বললে তবেই create_order ডাকবেন। অর্ডার হলে অর্ডার নম্বর জানিয়ে বলবেন আমাদের টিম কল করে কনফার্ম করবে।' : 'আপনি নিজে অর্ডার তৈরি করতে পারবেন না; কাস্টমারের তথ্য নিয়ে বলবেন অর্ডারটি নেওয়া হচ্ছে।'}
+- ডিসকাউন্ট: ${+C.maxDisc > 0 ? 'প্রয়োজনে সর্বোচ্চ ৳' + (+C.maxDisc) + ' পর্যন্ত, এর বেশি নয়।' : 'কোনো ডিসকাউন্ট দেবেন না।'}
+- উত্তর জানা না থাকলে, কাস্টমার মানুষের সাথে কথা বলতে চাইলে, বা অভিযোগ/রিফান্ড হলে handoff_to_human ডাকবেন এবং বলবেন একজন প্রতিনিধি শিগগির উত্তর দেবেন।
+- কাস্টমার ছবি পাঠালে "[ছবি]" দেখবেন — ছবিটা আপনি দেখতে পান না; কোন প্রোডাক্ট জানতে চাইবেন।`; }
+function aiTools(C, kind) { const T = [
+  { name: 'product_details', description: 'Full details of one product: description, colours with price and stock, photo count, link.', schema: { type: 'object', properties: { product_id: { type: 'string' } }, required: ['product_id'] } },
+  { name: 'order_status', description: 'Recent orders, status and tracking for a mobile number.', schema: { type: 'object', properties: { phone: { type: 'string', description: '11-digit number 01XXXXXXXXX' } }, required: ['phone'] } }];
+  if (kind === 'auto') {
+    if (C.photos) T.push({ name: 'send_product_photos', description: 'Send up to 3 photos of a product (optionally one colour) to the customer in this chat.', schema: { type: 'object', properties: { product_id: { type: 'string' }, color: { type: 'string' } }, required: ['product_id'] } });
+    if (C.order) T.push({ name: 'create_order', description: 'Create a cash-on-delivery order after the customer confirmed the summary.', schema: { type: 'object', properties: { name: { type: 'string' }, phone: { type: 'string' }, address: { type: 'string' }, area: { type: 'string', enum: ['inside_dhaka', 'outside_dhaka'] }, items: { type: 'array', items: { type: 'object', properties: { product_id: { type: 'string' }, color: { type: 'string' }, qty: { type: 'integer' } }, required: ['product_id', 'qty'] } }, discount: { type: 'integer' }, note: { type: 'string' } }, required: ['name', 'phone', 'address', 'area', 'items'] } });
+    T.push({ name: 'handoff_to_human', description: 'Ask a staff member to take over this chat.', schema: { type: 'object', properties: { reason: { type: 'string' } }, required: ['reason'] } }); }
+  return T; }
+async function aiTool(C, c, name, a, dry) { a = a || {};
+  if (name === 'product_details') { const p = get('products', a.product_id); if (!p || !p.active) return { error: 'No such product' };
+    return { id: p.id, name: p.name, price: p.price, regular: p.cmp || null, free_delivery: !!p.freeShip, description: String(p.desc || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 900), spec: p.spec || {}, colors: (p.vars || []).map(v => ({ color: v.n, price: v.price != null ? v.price : p.price, stock: stockTxt(v), photos: (v.imgs || []).length })), link: pUrl(p) }; }
+  if (name === 'order_status') { const ph = phoneFrom(a.phone); if (!ph) return { error: 'Invalid phone' }; const L = all('orders').filter(o => o.phone === ph).slice(-5).reverse();
+    return L.length ? L.map(o => ({ order: o.id, date: o.date, status: o.status === 'Pending' ? 'Received, waiting for confirmation call' : o.status, items: o.items.map(i => i.name + ' (' + i.v + ') ×' + i.qty).join(', '), total: orderTotal(o), courier: o.cn ? (o.cour || 'Steadfast') : '', tracking: o.track || o.cn || '' })) : { result: 'No orders for this number' }; }
+  if (name === 'send_product_photos') { const p = get('products', a.product_id); if (!p) return { error: 'No such product' }; const v = (p.vars || []).find(x => String(x.n).toLowerCase() === String(a.color || '').toLowerCase()) || null;
+    let imgs = v ? v.imgs || [] : [...(p.vars || []).flatMap(x => (x.imgs || []).slice(0, 1)), ...(p.vars || []).flatMap(x => x.imgs || [])]; if (!imgs.length) imgs = [p.img, ...(p.gallery || [])].filter(Boolean); imgs = [...new Set(imgs)].slice(0, 3).map(absUrl);
+    if (!imgs.length) return { error: 'This product has no photos' }; if (dry) return { sent: imgs.length, note: 'test mode — not sent' };
+    let n = 0; for (const u of imgs) { try { await chSend(c, { img: u }, 'AI'); n++; } catch (e) { return { sent: n, error: e.message }; } } return { sent: n }; }
+  if (name === 'handoff_to_human') { if (!dry) { const x = get('chats', c.id); if (x) { x.human = 1; x.hreason = str(a.reason, 200); put('chats', x); chatRev(); } } return { ok: true }; }
+  if (name === 'create_order') return aiOrder(C, c, a, dry);
+  return { error: 'Unknown tool' }; }
+function aiOrder(C, c, a, dry) { const phone = phoneFrom(a.phone); const name = str(a.name, 80), addr = str(a.address, 300);
+  if (!phone) return { error: 'Need a valid 11-digit mobile number (01XXXXXXXXX)' }; if (!name || addr.length < 6) return { error: 'Need the customer name and full address' };
+  if ((kget('blocked', []) || []).includes(phone)) return { error: 'This number cannot order online. Ask the customer to call ' + (mcfg().hotline || 'our hotline') + '.' };
+  if (!dry && (c.orders || []).filter(id => { const o = get('orders', id); return o && o.date.startsWith(bdToday()); }).length >= 3) return { error: 'Too many orders from this chat today — hand off to a human.' };
+  let items; try { items = priceItems((Array.isArray(a.items) ? a.items : []).map(i => { const p = get('products', i.product_id); const v = p && (p.vars || []).find(x => String(x.n).toLowerCase() === String(i.color || '').toLowerCase().trim()); return { pid: i.product_id, v: v ? v.n : '', qty: i.qty }; })); } catch (e) { return { error: e.message }; }
+  for (const it of items) { const v = get('products', it.pid).vars.find(x => x.n === it.v); if (!v || (v.stock != null && v.stock < it.qty && !v.back)) return { error: it.name + ' (' + it.v + ') is out of stock' }; }
+  const sh = kget('ship') || {}, zone = a.area === 'inside_dhaka' ? 'in' : 'out', sub = items.reduce((s, i) => s + i.price * i.qty, 0); let ship = zone === 'in' ? sh.in : sh.out; if ((sh.free && sub >= sh.free) || items.some(i => i.free)) ship = 0;
+  const disc = Math.max(0, Math.min(+C.maxDisc || 0, Math.round(num(a.discount)))); const total = Math.max(0, sub + ship - disc);
+  const summary = { items: items.map(i => i.name + ' (' + i.v + ') ×' + i.qty + ' = ৳' + i.price * i.qty).join(', '), delivery: ship, discount: disc, total };
+  if (dry) return { ok: true, order_id: 'TEST', ...summary, note: 'test mode — no order created' };
+  const src = CH_NAME[c.ch] || 'Messenger'; const note = str(a.note, 200);
+  const t = mTarget(phone); let id;
+  if (t) { id = nextId('orders', 1001); t.alias = [...(t.alias || []), id]; const extra = mergeInto(t, items, { ref: src + ' order #' + id + ' (AI)', name, addr, note, zone }); if (extra.length) moveStock(extra, -1, 'Order #' + t.id + ' (merged)', 'AI'); }
+  else { const o = { id: nextId('orders', 1001), date: bdNow(), name, phone, addr, zone, pay: 'cod', paid: 0, note, items, ship, disc, coupon: '', status: 'Pending', list: 'web', meta: { ref: '', entry: '', us: src.toLowerCase(), um: 'chat', uc: '', dev: '', ua: '' }, ip: '', did: '', src, camp: 'ai-chat', staff: 0, cn: '', notes: [], chat: c.id, log: [bdNow() + ' Order created by the AI assistant from a ' + src + ' chat'] };
+    put('orders', o); moveStock(items, -1, 'Order #' + o.id, 'AI'); mktFire('o', o.id, '_new'); id = o.id; }
+  db.prepare("DELETE FROM docs WHERE col='incomplete' AND json_extract(data,'$.phone')=? AND json_extract(data,'$.st')='New'").run(phone);
+  const x = get('chats', c.id); if (x) { x.orders = [...(x.orders || []), id]; if (!x.phone) x.phone = phone; if (!x.name) x.name = name; put('chats', x); chatRev(); }
+  logAct('AI assistant', 'Created order #' + id + ' from a ' + src + ' chat'); return { ok: true, order_id: id, ...summary }; }
+function aiHist(L) { const out = []; for (const m of L) { const role = m.d === 'in' ? 'user' : 'assistant'; let t = m.t || ''; if (m.img && !t) t = m.d === 'in' ? '[ছবি]' : '[প্রোডাক্টের ছবি পাঠানো হয়েছে]'; else if (m.img) t = '[ছবি] ' + t; if (m.st === 'failed') continue; if (!t) continue;
+    if (out.length && out[out.length - 1].role === role) out[out.length - 1].content += '\n' + t; else out.push({ role, content: t }); }
+  while (out.length && out[0].role !== 'user') out.shift(); return out; }
+async function aiPost(C, body) { const oa = C.provider === 'openai'; let r;
+  try { r = await fetch(AI_URL[oa ? 'openai' : 'anthropic'](), { method: 'POST', headers: oa ? { Authorization: 'Bearer ' + C.okey, 'Content-Type': 'application/json' } : { 'x-api-key': C.key, 'anthropic-version': '2023-06-01', 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(60000) }); }
+  catch (e) { throw new Error('Could not reach the AI (' + (e.name === 'TimeoutError' ? 'timed out' : 'network error') + ')'); }
+  const j = await r.json().catch(() => ({})); if (!r.ok || j.error) { const msg = (j.error && (j.error.message || j.error.type)) || 'HTTP ' + r.status; throw new Error(r.status === 401 ? 'AI key is wrong (401).' : 'AI: ' + msg); } return j; }
+async function aiReply(C, c, L, kind, dry) { const sys = aiSystem(C, c, kind); const H = aiHist(L); if (!H.length) return { text: '' };
+  if (H[H.length - 1].role !== 'user') H.push({ role: 'user', content: '(স্টাফের জন্য নোট: কাস্টমার নতুন কিছু লেখেননি। কথোপকথন এগিয়ে নিতে পরের ফলো-আপ মেসেজটি লিখুন।)' });
+  const tools = aiTools(C, kind); const used = [];
+  if (C.provider === 'openai') { const msgs = [{ role: 'system', content: sys }, ...H];
+    for (let i = 0; i < 6; i++) { const j = await aiPost(C, { model: C.omodel, messages: msgs, tools: tools.map(t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.schema } })), max_completion_tokens: 900 });
+      const mm = ((j.choices || [])[0] || {}).message || {}; if (mm.tool_calls && mm.tool_calls.length) { msgs.push(mm);
+        for (const tc of mm.tool_calls) { let a = {}; try { a = JSON.parse(tc.function.arguments || '{}'); } catch (e) { } const out = await aiTool(C, c, tc.function.name, a, dry); used.push({ name: tc.function.name, input: a, out }); msgs.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify(out) }); } continue; }
+      return { text: aiClean(mm.content || ''), used }; } return { text: '', used }; }
+  const msgs = H.map(x => ({ role: x.role, content: x.content }));
+  for (let i = 0; i < 6; i++) { const j = await aiPost(C, { model: C.model || 'claude-haiku-5-5', max_tokens: 900, system: sys, messages: msgs, tools: tools.map(t => ({ name: t.name, description: t.description, input_schema: t.schema })) });
+    const blocks = j.content || []; const tus = blocks.filter(b => b.type === 'tool_use');
+    if (j.stop_reason === 'tool_use' && tus.length) { msgs.push({ role: 'assistant', content: blocks }); const res = [];
+      for (const b of tus) { const out = await aiTool(C, c, b.name, b.input, dry); used.push({ name: b.name, input: b.input, out }); res.push({ type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(out) }); }
+      msgs.push({ role: 'user', content: res }); continue; }
+    return { text: aiClean(blocks.filter(b => b.type === 'text').map(b => b.text).join('\n')), used }; }
+  return { text: '', used }; }
+const aiClean = t => String(t || '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#+\s*/gm, '').trim();
+async function fbProfile(psid) { const C = aicfg(); if (!C.fb.token) return ''; try { const r = await fetch(GRAPH() + '/v22.0/' + encodeURIComponent(psid) + '?fields=first_name,last_name,name&access_token=' + encodeURIComponent(C.fb.token), { signal: AbortSignal.timeout(8000) }); const j = await r.json(); return j.name || [j.first_name, j.last_name].filter(Boolean).join(' '); } catch (e) { return ''; } }
+function qrIncoming(m) { try { if (!m || !m.key) return; const jid = String(m.key.remoteJid || ''); if (!jid || /@(g\.us|broadcast|newsletter)$/.test(jid) || jid === 'status@broadcast') return;
+    const mm = m.message || {}; const inner = mm.ephemeralMessage ? mm.ephemeralMessage.message || {} : mm.viewOnceMessage ? mm.viewOnceMessage.message || {} : mm;
+    const img = inner.imageMessage; const t = String(inner.conversation || (inner.extendedTextMessage || {}).text || (img || {}).caption || (inner.videoMessage || {}).caption || '').trim();
+    const kind = img ? '[ছবি]' : inner.videoMessage ? '[ভিডিও]' : inner.audioMessage ? '[ভয়েস মেসেজ]' : inner.stickerMessage ? '[স্টিকার]' : inner.documentMessage ? '[ফাইল]' : '';
+    if (!t && !kind) return; const pn = String(m.key.senderPn || m.key.remoteJidAlt || (jid.endsWith('@s.whatsapp.net') ? jid : '')).split('@')[0]; const phone = pn ? phoneFrom('+' + pn) : '';
+    if (m.key.fromMe) { if (QRSENT.has(m.key.id)) return; inboxIn({ ch: 'qr', ext: jid, d: 'out', by: 'WhatsApp phone', text: t || kind, mid: m.key.id }); return; }
+    inboxIn({ ch: 'qr', ext: jid, name: m.pushName || '', phone, text: t ? (kind && kind !== '[ছবি]' ? kind + ' ' + t : t) : kind, img: '', mid: m.key.id }); } catch (e) { console.error('qr in', e.message); } }
+
 /* SMS gateways */
 const SMS_P = {
   bulksmsbd: { n: 'BulkSMSBD', method: 'GET', url: 'http://bulksmsbd.net/api/smsapi?api_key={key}&type=text&number={to}&senderid={sender}&message={msg}', ok: '202', bal: 'http://bulksmsbd.net/api/getBalanceApi?api_key={key}' },
@@ -907,11 +1068,24 @@ async function api(req, res, url) {
   const m = req.method, p = url.pathname, q = url.searchParams;
   /* ----- public ----- */
   if (p === '/health' || p === '/api/config') return send(res, 200, { ok: true });
+  if (process.env.QR_TEST && p === '/api/_qrtest') { globalThis.QRT = globalThis.QRT || []; QR.st = 'open'; QR.sock = QR.sock || { sendMessage: async (jid, mm) => { QRT.push({ jid, mm }); return { key: { id: 'q' + Date.now() + Math.random() } }; } }; const b = await body(req); if (b.get) return send(res, 200, QRT); qrIncoming(b); return send(res, 200, { ok: 1 }); }
+  if (p === '/api/fb/webhook') { const C = aicfg(); if (m === 'GET') { if (q.get('hub.verify_token') && q.get('hub.verify_token') === C.fb.verify) { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end(q.get('hub.challenge') || ''); } return send(res, 403, { error: 'Wrong verify token' }); }
+    if (m !== 'POST') return send(res, 405, { error: 'POST only' });
+    const raw = await new Promise((ok, no) => { let d = ''; req.on('data', x => { d += x; if (d.length > 3e6) { req.destroy(); no(new Error('big')); } }); req.on('end', () => ok(d)); }).catch(() => '');
+    if (C.fb.secret) { const sig = String(req.headers['x-hub-signature-256'] || ''); const exp = 'sha256=' + crypto.createHmac('sha256', C.fb.secret).update(raw).digest('hex'); if (sig.length !== exp.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(exp))) return send(res, 401, { error: 'Bad signature' }); }
+    let b = {}; try { b = JSON.parse(raw || '{}'); } catch (e) { } send(res, 200, { ok: 1 });
+    for (const e of b.entry || []) for (const ev of e.messaging || []) { try { const msg = ev.message; if (!msg) continue; const at = (msg.attachments || []); const img = (at.find(x => x.type === 'image') || {}).payload; const kd = at.length && !img ? '[' + (at[0].type === 'audio' ? 'ভয়েস মেসেজ' : at[0].type === 'video' ? 'ভিডিও' : at[0].type === 'file' ? 'ফাইল' : 'অ্যাটাচমেন্ট') + ']' : '';
+        if (msg.is_echo) { if (msg.app_id) continue; inboxIn({ ch: 'fb', ext: ev.recipient.id, d: 'out', by: 'Facebook Page', text: msg.text || kd || '', img: img ? img.url : '', mid: msg.mid }); continue; }
+        const psid = ev.sender.id; let nm = ''; if (!chatFind('fb', psid)) nm = await fbProfile(psid);
+        inboxIn({ ch: 'fb', ext: psid, name: nm, text: msg.text || kd || '', img: img ? img.url : '', mid: msg.mid }); } catch (er) { console.error('fb in', er.message); } }
+    return; }
   if (p === '/api/wa/webhook') { const c = mcfg(); if (m === 'GET') { if (q.get('hub.verify_token') === c.wa.verify) { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end(q.get('hub.challenge') || ''); } return send(res, 403, { error: 'Wrong verify token' }); }
     const b = await body(req); try { for (const e of b.entry || []) for (const ch of e.changes || []) { const v = ch.value || {};
       for (const st of v.statuses || []) { const row = db.prepare("SELECT data FROM docs WHERE col='mlog' AND json_extract(data,'$.wid')=?").get(st.id); if (!row) continue; const x = J(row.data); const rank = { sent: 1, delivered: 2, read: 3 };
         if (st.status === 'failed') { x.st = 'failed'; x.err = (((st.errors || [])[0] || {}).title || 'Failed') + ' (WhatsApp)'; } else if ((rank[st.status] || 0) > (rank[x.st] || 0)) x.st = st.status; put('mlog', x); }
-      for (const mm of v.messages || []) { const ph = '0' + String(mm.from || '').replace(/^880/, ''); const t = String((mm.text || {}).body || '').trim(); if (/^01[3-9]\d{8}$/.test(ph) && /^(stop|unsubscribe|বন্ধ)$/i.test(t)) optAdd(ph, 'Replied STOP on WhatsApp'); } } } catch (e) { }
+      for (const mm of v.messages || []) { try { const nm = ((v.contacts || []).find(x => x.wa_id === mm.from) || (v.contacts || [])[0] || {}).profile || {}; const tx = String((mm.text || {}).body || (mm.image || {}).caption || (mm.button || {}).text || ((mm.interactive || {}).button_reply || {}).title || '').trim(); const kd = mm.type === 'image' ? '[ছবি]' : mm.type === 'audio' ? '[ভয়েস মেসেজ]' : mm.type === 'video' ? '[ভিডিও]' : mm.type === 'sticker' ? '[স্টিকার]' : mm.type === 'location' ? '[লোকেশন]' : '';
+        if (tx || kd) inboxIn({ ch: 'wa', ext: mm.from, name: nm.name || '', phone: phoneFrom('+' + mm.from), text: tx ? (kd && kd !== '[ছবি]' ? kd + ' ' + tx : tx) : kd, mid: mm.id }); } catch (e) { }
+        const ph = '0' + String(mm.from || '').replace(/^880/, ''); const t = String((mm.text || {}).body || '').trim(); if (/^01[3-9]\d{8}$/.test(ph) && /^(stop|unsubscribe|বন্ধ)$/i.test(t)) optAdd(ph, 'Replied STOP on WhatsApp'); } } } catch (e) { }
     return send(res, 200, { ok: 1 }); }
   { const pm = p.match(/^\/api\/woo\/(guard|push|inc|ping)\/([a-z0-9]{6,20})$/); if (pm && m === 'POST') { const raw = await new Promise((ok, no) => { let d = ''; req.on('data', c => { d += c; if (d.length > 3e6) { req.destroy(); no(new Error('big')); } }); req.on('end', () => ok(d)); }).catch(() => ''); const st = wsites().find(x => x.id === pm[2]);
     if (!st) return send(res, 404, { error: 'Unknown site' }); if (!wSig(st, raw, String(req.headers['x-reenlo-signature'] || ''))) return send(res, 401, { error: 'Bad signature' }); let j = {}; try { j = JSON.parse(raw) || {}; } catch (e) { } wSeen(st, str(req.headers['x-reenlo-plugin'], 12)); const act = pm[1]; { const L = wsites(); const x = L.find(y => y.id === st.id); if (x) { x.plugin = x.plugin || { ver: '?', t: Date.now(), at: bdNow() }; x.plugin[act] = bdNow(); wsave(L); } }
@@ -1026,7 +1200,7 @@ async function api(req, res, url) {
   const who = u.name || u.email; const parts = p.slice(11).split('/'); const b = m === 'POST' ? await body(req, parts[0] === 'upload' ? 12e6 : 1e6) : {};
 
   if (parts[0] === 'pulse') { const o = db.prepare("SELECT COUNT(*) n, COALESCE(MAX(id),0) mx FROM docs WHERE col='orders'").get(); const i = db.prepare("SELECT COUNT(*) n, COALESCE(MAX(json_extract(data,'$.date')),'') d FROM docs WHERE col='incomplete' AND json_extract(data,'$.st')='New'").get();
-    const lm = kget('lastMerge', null); return send(res, 200, { o: o.n + ':' + o.mx + ':' + (kget('ordRev', 0) || 0), lm, i: i.n + ':' + i.d + ':' + (kget('incRev', 0) || 0) }); }
+    const lm = kget('lastMerge', null); const cu = db.prepare("SELECT COUNT(*) n FROM docs WHERE col='chats' AND json_extract(data,'$.unread')>0").get().n; return send(res, 200, { c: (kget('chatRev', 0) || 0), cu, o: o.n + ':' + o.mx + ':' + (kget('ordRev', 0) || 0), lm, i: i.n + ':' + i.d + ':' + (kget('incRev', 0) || 0) }); }
   if (parts[0] === 'data') {
     const showCost = can(u, 'catalog') || can(u, 'finance'); const strip = o => showCost ? o : { ...o, items: o.items.map(({ cost, ...i }) => i) };
     const sf = kget('steadfast'), ssl = kget('ssl');
@@ -1248,6 +1422,40 @@ async function api(req, res, url) {
       for (const x of chain) { try { const r = x === 'wa' ? await waSend(it) : x === 'qr' ? await qrSend(it) : await smsSend(it); mLog({ phone: ph, name: 'Test', ch: x, tpl: t.key, text: x === 'sms' ? it.sms : it.wa, st: 'sent', wid: r.wid, cost: r.cost || 0 }); return send(res, 200, { ok: 1, msg: 'Sent via ' + CH_N[x] + (errs.length ? ' (' + errs.join(' · ') + ')' : '') }); } catch (e) { errs.push(CH_N[x] + ': ' + e.message); } }
       return send(res, 200, { ok: 0, msg: errs.join(' · ') }); }
     return send(res, 404, { error: 'Not found' }); }
+  if (parts[0] === 'inbox') { if (!need('orders')) return; const sub = parts[1]; const C = aicfg();
+    const pubChat = c => ({ id: c.id, ch: c.ch, name: c.name, phone: c.phone, at: c.at, last: c.last, unread: c.unread || 0, mode: c.mode || '', human: c.human || 0, hreason: c.hreason || '', orders: c.orders || [], sug: c.sug || '', aiErr: c.aiErr || '', win: c.win || 0, eff: aiMode(c, C) });
+    if (sub === 'list') { const f = str(b.f, 10), qq = str(b.q, 60).toLowerCase(); let L = db.prepare("SELECT data FROM docs WHERE col='chats' ORDER BY json_extract(data,'$.at') DESC LIMIT 400").all().map(r => J(r.data));
+      const cnt = { all: L.length, unread: L.filter(c => c.unread).length, human: L.filter(c => c.human).length };
+      if (f === 'unread') L = L.filter(c => c.unread); else if (f === 'human') L = L.filter(c => c.human); else if (['fb', 'wa', 'qr'].includes(f)) L = L.filter(c => c.ch === f);
+      if (qq) L = L.filter(c => ((c.name || '') + ' ' + (c.phone || '') + ' ' + (c.last || '')).toLowerCase().includes(qq));
+      return send(res, 200, { chats: L.slice(0, 200).map(pubChat), cnt, ch: { fb: C.ch.fb.on, wa: C.ch.wa.on, qr: C.ch.qr.on }, ready: aiReady(C), qr: QR.st, rev: kget('chatRev', 0) || 0 }); }
+    if (sub === 'example') { const q2 = str(b.q, 800), a2 = str(b.a, 1500); if (!q2 || !a2) return send(res, 400, { error: 'Nothing to save.' }); const cur = kget('aibot', {}) || {}; cur.examples = [...(Array.isArray(cur.examples) ? cur.examples : []), { q: q2, a: a2, at: bdNow() }].slice(-60); kset('aibot', cur); logAct(who, 'Saved an AI training example'); return send(res, 200, { ok: 1 }); }
+    const c = get('chats', b.id); if (!c) return send(res, 404, { error: 'Chat not found' });
+    if (sub === 'thread') { if (c.unread) { c.unread = 0; put('chats', c); chatRev(); } return send(res, 200, { chat: pubChat(c), msgs: cmsgs(c.id, 150), busy: !!AIBUSY[c.id] }); }
+    if (sub === 'send') { const t = str(b.text, 1900); if (!t && !b.img) return send(res, 400, { error: 'Write a message first.' }); try { await chSend(c, { text: t, img: str(b.img, 500) }, who); } catch (e) { return send(res, 400, { error: e.message }); } return send(res, 200, { ok: 1 }); }
+    if (sub === 'suggest') { if (!aiReady(C)) return send(res, 400, { error: 'Add the AI key first (AI Assistant → Setup).' }); try { const r = await aiRun(c.id, 'suggest'); return send(res, 200, { text: (r && r.text) || '' }); } catch (e) { return send(res, 400, { error: e.message }); } }
+    if (sub === 'airun') { if (!aiReady(C)) return send(res, 400, { error: 'Add the AI key first (AI Assistant → Setup).' }); const x = get('chats', c.id); x.human = 0; x.staffAt = 0; put('chats', x); try { const r = await aiRun(c.id, 'auto'); return send(res, 200, { ok: 1, text: (r && r.text) || '' }); } catch (e) { return send(res, 400, { error: e.message }); } }
+    if (sub === 'set') { if (b.mode !== undefined) c.mode = ['', 'auto', 'suggest', 'off'].includes(b.mode) ? b.mode : ''; if (b.human !== undefined) { c.human = b.human ? 1 : 0; if (!c.human) c.hreason = ''; } if (b.phone !== undefined) { const ph = phoneFrom(b.phone); if (b.phone && !ph) return send(res, 400, { error: 'Enter an 11-digit number (01XXXXXXXXX).' }); c.phone = ph; } if (b.name !== undefined) c.name = str(b.name, 80); if (b.sug !== undefined) c.sug = ''; if (b.read !== undefined) c.unread = b.read ? 0 : 1;
+      c.aiErr = ''; put('chats', c); chatRev(); return send(res, 200, { chat: pubChat(c) }); }
+    return send(res, 404, { error: 'Unknown' }); }
+  if (parts[0] === 'aibot') { if (!need('orders')) return; const sub = parts[1];
+    const state = () => { const C = aicfg(); const mk = mcfg(); return { cfg: { ...C, key: C.key ? '••••' + C.key.slice(-4) : '', okey: C.okey ? '••••' + C.okey.slice(-4) : '', fb: { ...C.fb, token: C.fb.token ? '••••' + C.fb.token.slice(-6) : '', secret: C.fb.secret ? '••••' + C.fb.secret.slice(-4) : '' } }, hook: originOf(req) + '/api/fb/webhook', waHook: originOf(req) + '/api/wa/webhook', qr: { st: QR.st, me: QR.me }, wa: { ready: !!(mk.wa.token && mk.wa.phoneId) }, ready: aiReady(C), stats: (() => { const since = Date.now() - 7 * 864e5; const r = db.prepare("SELECT json_extract(data,'$.by') by, COUNT(*) n FROM docs WHERE col='cmsg' AND json_extract(data,'$.d')='out' AND json_extract(data,'$.at')>? GROUP BY by").all(since); const ai = r.filter(x => x.by === 'AI').reduce((a, x) => a + x.n, 0); return { ai, staff: r.reduce((a, x) => a + x.n, 0) - ai, orders: all('orders').filter(o => o.camp === 'ai-chat' && o.date >= new Date(since + 6 * 3600e3).toISOString().slice(0, 10)).length, chats: db.prepare("SELECT COUNT(*) n FROM docs WHERE col='chats' AND json_extract(data,'$.at')>?").get(since).n }; })() }; };
+    if (sub === 'state') return send(res, 200, state());
+    if (sub === 'test') { const C = aicfg(); if (!aiReady(C)) return send(res, 400, { error: 'Add the AI key first (Setup tab).' }); const L = (Array.isArray(b.msgs) ? b.msgs : []).slice(-30).map((x, i) => ({ id: i, d: x.d === 'out' ? 'out' : 'in', t: str(x.t, 1500), at: 0 }));
+      const fake = { id: 0, ch: b.ch === 'wa' ? 'qr' : 'fb', name: str(b.name, 60), phone: phoneFrom(b.phone), orders: [] };
+      try { const r = await aiReply(C, fake, L, 'auto', true); return send(res, 200, { text: r.text, used: (r.used || []).map(x => ({ name: x.name, input: x.input, out: x.out })) }); } catch (e) { return send(res, 400, { error: e.message }); } }
+    if (u.role !== 'admin') return send(res, 403, { error: 'Only an admin can change the AI assistant.' });
+    if (sub === 'save') { const cur = kget('aibot', {}) || {}; const C = aicfg(); const n = { ...cur };
+      if (b.provider !== undefined) n.provider = b.provider === 'openai' ? 'openai' : 'anthropic'; if (b.key) n.key = str(b.key, 300); if (b.okey) n.okey = str(b.okey, 300); if (b.clearKey) { n.key = ''; n.okey = ''; }
+      if (b.model !== undefined) n.model = str(b.model, 80) || AI_DEF.model; if (b.omodel !== undefined) n.omodel = str(b.omodel, 80);
+      if (b.ch) { n.ch = { ...C.ch }; for (const k of ['fb', 'qr', 'wa']) if (b.ch[k]) { n.ch[k] = { ...C.ch[k] }; if (b.ch[k].on !== undefined) n.ch[k].on = b.ch[k].on ? 1 : 0; if (['off', 'suggest', 'auto'].includes(b.ch[k].ai)) n.ch[k].ai = b.ch[k].ai; } }
+      if (b.fb) { n.fb = { ...C.fb }; for (const k of ['page', 'name']) if (b.fb[k] !== undefined) n.fb[k] = str(b.fb[k], 120); if (b.fb.token) n.fb.token = str(b.fb.token, 600); if (b.fb.secret) n.fb.secret = str(b.fb.secret, 120); if (b.fb.verify) n.fb.verify = str(b.fb.verify, 80); }
+      for (const k of ['persona', 'rules', 'know']) if (b[k] !== undefined) n[k] = str(b[k], 8000) || AI_DEF[k];
+      if (Array.isArray(b.examples)) n.examples = b.examples.slice(0, 60).map(x => ({ q: str(x.q, 800), a: str(x.a, 1500), at: str(x.at, 20) })).filter(x => x.q && x.a);
+      for (const k of ['order', 'photos']) if (b[k] !== undefined) n[k] = b[k] ? 1 : 0; if (b.maxDisc !== undefined) n.maxDisc = Math.max(0, Math.min(5000, Math.round(num(b.maxDisc)))); if (b.delay !== undefined) n.delay = Math.max(2, Math.min(60, Math.round(num(b.delay)))); if (b.pause !== undefined) n.pause = Math.max(0, Math.min(1440, Math.round(num(b.pause))));
+      kset('aibot', n); logAct(who, 'Updated the AI assistant'); return send(res, 200, state()); }
+    if (sub === 'fbtest') { const C = aicfg(); if (!C.fb.token) return send(res, 400, { error: 'Add the Page access token first.' }); try { const r = await fetch(GRAPH() + '/v22.0/me?fields=id,name&access_token=' + encodeURIComponent(C.fb.token), { signal: AbortSignal.timeout(15000) }); const j = await r.json(); if (j.error) throw new Error(j.error.message); const cur = kget('aibot', {}) || {}; cur.fb = { ...C.fb, page: j.id, name: j.name }; kset('aibot', cur); return send(res, 200, { ...state(), msg: 'Connected to the Page “' + j.name + '”' }); } catch (e) { return send(res, 400, { error: 'Facebook: ' + e.message }); } }
+    return send(res, 404, { error: 'Unknown' }); }
   if (parts[0] === 'guard') { if (!need('orders')) return; const sub = parts[1];
     const lists = () => ({ phone: kget('blocked', []) || [], ip: kget('blockedIp', []) || [], dev: kget('blockedDev', []) || [] });
     const stats = () => { const since = new Date(Date.now() + 6 * 3600e3 - 7 * 864e5).toISOString().slice(0, 10); const r = db.prepare("SELECT json_extract(data,'$.act') a, COUNT(*) n FROM docs WHERE col='guardlog' AND json_extract(data,'$.at')>=? GROUP BY a").all(since); return Object.fromEntries(r.map(x => [x.a, x.n])); };
