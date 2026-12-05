@@ -633,7 +633,7 @@ const fbp={currency:'BDT',value:val,content_type:'product',content_ids:items.map
 const ttp={currency:'BDT',value:val,content_type:'product',contents:items.map(i=>({content_id:i.id,content_name:i.name,quantity:i.qty,price:i.price})),...(d.oid?{order_id:d.oid}:{})};
 const gap={currency:'BDT',value:val,...(d.oid?{transaction_id:d.oid}:{}),items:items.map(i=>({item_id:i.id,item_name:i.name,item_variant:i.variant,price:i.price,quantity:i.qty}))};
 const fire=u=>{try{dataLayer.push({ecommerce:null});dataLayer.push({event:TRK_GA[ev],event_id:eid,ecommerce:gap,reenlo:{fb:{n:TRK_FB[ev],p:fbp},tt:{n:TRK_TT[ev],p:ttp},ga:{n:TRK_GA[ev],p:gap},user:u||null}});
- if(TRK.mode!='gtm'){if(window.fbq&&TRK.fb){if(u)fbq('init',TRK.fb,{ph:u.ph,external_id:u.ph});fbq('track',TRK_FB[ev],fbp,{eventID:eid})}
+ if(TRK.mode!='gtm'){if(window.fbq&&TRK.fb){fbq('track',TRK_FB[ev],fbp,{eventID:eid})}
   if(window.ttq&&TRK.tt){if(u)ttq.identify({phone_number:u.ph_e164,external_id:u.ph});ttq.track(TRK_TT[ev],ttp,{event_id:eid})}
   if(window.gtag){if(u&&TRK.aw)gtag('set','user_data',{phone_number:u.ph_e164raw});if(TRK.ga)gtag('event',TRK_GA[ev],{...gap,send_to:TRK.ga});if(ev=='purchase'&&TRK.aw&&TRK.awl)gtag('event','conversion',{send_to:TRK.aw+'/'+TRK.awl,value:val,currency:'BDT',transaction_id:d.oid||''})}}
  if(ev!='purchase'&&TRK.srv)fetch('/api/ev',{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({ev,eid,value:val,url:location.href,items:items.map(i=>({id:i.id,name:i.name,variant:i.variant,qty:i.qty,price:i.price})),meta:getMeta()})}).catch(()=>{})}catch(e){}};
@@ -900,7 +900,7 @@ if(L.agree&&$('#lpag')&&!d.ag)return er.textContent='অর্ডার কর�
 const t=lpTotals(L);S.busy=true;render();let utm='';try{utm=sessionStorage.getItem('reenlo_utm')||''}catch(e){}
 try{const r=await orderPost({name:d.name,phone:d.phone,addr:d.addr,note:'Landing page: /'+L.slug,zone:S.lpZone=='in'?'in':'out',pay:'cod',coupon:'',utm:utm||('landing:'+L.slug),meta:getMeta(),items:Ls});
 const info={id:r.id,date:new Date().toISOString(),total:r.total,zone:S.lpZone=='in'?'in':'out',name:d.name,phone:d.phone,addr:d.addr,pay:'cod',warn:r.warn,sub:t.sub,ship:t.ship,disc:0,coupon:'',items:Ls.map(c=>{const p=P(c.pid),v=lineVar(c);return {pid:c.pid,name:p.name,v:c.v,img:imgOf(p,v),qty:c.qty,price:unit(c)}})};
-try{sessionStorage.setItem('reenlo_last',JSON.stringify(info))}catch(e){}trkBuy(info);S.busy=false;S.lpd=null;S.lpq=null;go('thanks',{order:info});scrollTo(0,0)}
+try{sessionStorage.setItem('reenlo_last',JSON.stringify(info))}catch(e){}if(!r.merged||r.added)trkBuy(info);S.busy=false;S.lpd=null;S.lpq=null;go('thanks',{order:info});scrollTo(0,0)}
 catch(x){S.busy=false;render();setTimeout(()=>{const e=$('#lperr');if(e)e.textContent=x.message;lpHelp(x.message)},30)}}
 /* ---------- landing: classic (CartFlows-style) ---------- */
 const redMark=t=>esc(t).replace(/\*([^*]+)\*/g,'<b class="cfr">$1</b>');

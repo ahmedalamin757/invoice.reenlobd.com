@@ -2033,12 +2033,16 @@ http.createServer(async (req, res) => {
         res.writeHead(200, { 'content-type': { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[sm[3].toLowerCase()], 'cache-control': 'public, max-age=604800' }); res.end(buf); }); }
     const SHOP = /^\/(product\/[^/]+|category\/[\w-]+|shop|checkout|track-order|order-received|privacy-policy|refund-and-returns-policy|terms-and-conditions|contact)\/?$/;
     const lpm = url.pathname.match(/^\/([a-z0-9-]+)\/?$/); const isLp = lpm && !LP_RESERVED.includes(lpm[1]) && landingBy(lpm[1]);
+    const hostNm = String(req.headers.host || '').split(':')[0].toLowerCase(); const notMain = hostNm && hostNm !== SHOP_HOST() && hostNm !== 'www.' + SHOP_HOST() && !/^(localhost|127\.|\d+\.\d+\.)/.test(hostNm);
+    if (url.pathname === '/robots.txt') { res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' }); return res.end(notMain ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /checkout\nDisallow: /order-received\nDisallow: /track-order\n\nSitemap: ' + SITE() + '/sitemap.xml\n'); }
+    if (url.pathname === '/sitemap.xml') { const day = d => String(d || '').slice(0, 10); const U = [['/', ''], ['/shop', '']].concat([...new Set(all('products').filter(x => x.active && x.pub !== 0 && !x.sample).map(x => x.cat).filter(Boolean))].map(c => ['/category/' + c, ''])).concat(all('products').filter(x => x.active && x.pub !== 0 && !x.sample).map(x => [pUrl(x).replace(SITE(), ''), ''])).concat(landings().filter(l => l.on).map(l => ['/' + l.slug, ''])).concat(['/privacy-policy', '/refund-and-returns-policy', '/terms-and-conditions', '/contact'].map(x => [x, '']));
+      res.writeHead(200, { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' }); return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + U.map(([u]) => '<url><loc>' + escH(SITE() + u) + '</loc></url>').join('\n') + '\n</urlset>'); }
     const file = PAGES[url.pathname] || (SHOP.test(url.pathname) || isLp ? 'index.html' : null);
     if (!file) { res.writeHead(302, { location: '/' }); return res.end(); }
     fs.readFile(path.join(PUB, file), 'utf8', (err, html) => {
       if (err) { res.writeHead(500); return res.end('Error'); }
       if (file === 'index.html') html = html.replace(/<title>[^<]*<\/title>/, pageMeta(url.pathname, req));
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }); res.end(html);
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', ...(notMain ? { 'x-robots-tag': 'noindex, nofollow' } : {}) }); res.end(html);
     });
-  } catch (e) { console.error(e); if (!res.headersSent) send(res, 500, { error: e.message || 'Server error' }); }
+  } catch (e) { const bad = e && (e.message === 'Bad request' || e.message === 'Too large'); if (!bad) console.error(e); if (!res.headersSent) send(res, bad ? (e.message === 'Too large' ? 413 : 400) : 500, { error: bad ? (e.message === 'Too large' ? 'The request is too large.' : 'Bad request') : (e.message || 'Server error') }); }
 }).listen(PORT, () => console.log(`REENLO shop running on :${PORT}`));
