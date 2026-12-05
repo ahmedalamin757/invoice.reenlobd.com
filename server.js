@@ -813,9 +813,9 @@ function zipStore(files) { const parts = [], cd = []; let off = 0; const crc = b
     parts.push(h, nb, db2); const e = Buffer.alloc(46); e.writeUInt32LE(0x02014b50, 0); e.writeUInt16LE(20, 4); e.writeUInt16LE(20, 6); e.writeUInt16LE(0x0800, 8); e.writeUInt16LE(0, 10); e.writeUInt32LE(0, 12); e.writeUInt32LE(c, 16); e.writeUInt32LE(db2.length, 20); e.writeUInt32LE(db2.length, 24); e.writeUInt16LE(nb.length, 28); e.writeUInt32LE(0, 38); e.writeUInt32LE(off, 42); cd.push(e, nb); off += 30 + nb.length + db2.length; }
   const cdb = Buffer.concat(cd); const end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10); end.writeUInt32LE(cdb.length, 12); end.writeUInt32LE(off, 16); return Buffer.concat([...parts, cdb, end]); }
 const WBUSY = {};
-setInterval(async () => { for (const s of wsites().filter(x => x.auto && x.ck && x.cs)) { if (WBUSY[s.id] || Date.now() - (s.runAt || 0) < Math.max(1, +s.every || 1) * 60e3 - 5e3) continue; WBUSY[s.id] = 1;
+setInterval(async () => { for (const s of wsites().filter(x => x.auto && x.ck && x.cs)) { if (WBUSY[s.id] || Date.now() - (s.runAt || 0) < Math.max(0.5, +s.every || 0.5) * 60e3 - 5e3) continue; WBUSY[s.id] = 1;
   try { const r = await wImportOrders(s, { after: s.last || new Date(Date.now() - 3600e3).toISOString().slice(0, 19), live: 1, maxPages: 5 }); const L = wsites(); const x = L.find(y => y.id === s.id); if (x) { x.last = r.last || x.last; x.runAt = Date.now(); x.err = ''; x.lastRun = bdNow(); x.auto_n = (x.auto_n || 0) + r.made; wsave(L); } }
-  catch (e) { const L = wsites(); const x = L.find(y => y.id === s.id); if (x) { x.runAt = Date.now(); x.err = e.message; x.lastRun = bdNow(); wsave(L); } } finally { WBUSY[s.id] = 0; } } }, 60e3);
+  catch (e) { const L = wsites(); const x = L.find(y => y.id === s.id); if (x) { x.runAt = Date.now(); x.err = e.message; x.lastRun = bdNow(); wsave(L); } } finally { WBUSY[s.id] = 0; } } }, 15e3);
 
 /* ---------- Confirmed Purchase Tracking: Meta CAPI · TikTok Events · GA4 ---------- */
 const CV_DEF = { trigger: 'Confirmed', bPurchase: 0, meta: { on: 0, pixel: '', token: '', test: '', browser: 1 }, tiktok: { on: 0, pixel: '', token: '', test: '', browser: 1 }, ga4: { on: 0, mid: '', secret: '', browser: 1 } };
@@ -1005,6 +1005,8 @@ async function api(req, res, url) {
   const need = area => { if (!can(u, area)) { send(res, 403, { error: 'Your role cannot do this.' }); return false; } return true; };
   const who = u.name || u.email; const parts = p.slice(11).split('/'); const b = m === 'POST' ? await body(req, parts[0] === 'upload' ? 12e6 : 1e6) : {};
 
+  if (parts[0] === 'pulse') { const o = db.prepare("SELECT COUNT(*) n, COALESCE(MAX(id),0) mx FROM docs WHERE col='orders'").get(); const i = db.prepare("SELECT COUNT(*) n, COALESCE(MAX(json_extract(data,'$.date')),'') d FROM docs WHERE col='incomplete' AND json_extract(data,'$.st')='New'").get();
+    return send(res, 200, { o: o.n + ':' + o.mx, i: i.n + ':' + i.d + ':' + (kget('incRev', 0) || 0) }); }
   if (parts[0] === 'data') {
     const showCost = can(u, 'catalog') || can(u, 'finance'); const strip = o => showCost ? o : { ...o, items: o.items.map(({ cost, ...i }) => i) };
     const sf = kget('steadfast'), ssl = kget('ssl');
@@ -1254,7 +1256,7 @@ async function api(req, res, url) {
       const url = b.url === undefined && old.url ? old.url : str(b.url, 200).trim().replace(/\/+$/, ''); if (b.url !== undefined && !/^https?:\/\/[^\s]+\.[a-z]{2,}/i.test(url)) return send(res, 400, { error: 'Enter the full store URL, e.g. https://reenlo.com' });
       const ck = b.ck !== undefined && !String(b.ck).includes('…') ? str(b.ck, 100).trim() : old.ck, cs = b.cs !== undefined && !String(b.cs).startsWith('••') ? str(b.cs, 100).trim() : old.cs;
       if (ck && !/^ck_/.test(ck)) return send(res, 400, { error: 'The Consumer key starts with ck_' }); if (cs && !/^cs_/.test(cs)) return send(res, 400, { error: 'The Consumer secret starts with cs_' });
-      const s = { ...old, name: str(b.name, 40) || old.name || url.replace(/^https?:\/\//, ''), url, ck, cs, newStatus: ['', 'on-hold', 'processing', 'completed'].includes(b.newStatus) ? b.newStatus : (old.newStatus || ''), stock: b.stock !== undefined ? (b.stock ? 1 : 0) : (old.stock ?? 1), every: Math.max(1, Math.min(60, num(b.every) || old.every || 1)), sync: b.sync !== undefined ? (b.sync ? 1 : 0) : (old.sync ?? 1), guard: b.guard !== undefined ? (b.guard ? 1 : 0) : (old.guard ?? 1), inc: b.inc !== undefined ? (b.inc ? 1 : 0) : (old.inc ?? 1) };
+      const s = { ...old, name: str(b.name, 40) || old.name || url.replace(/^https?:\/\//, ''), url, ck, cs, newStatus: ['', 'on-hold', 'processing', 'completed'].includes(b.newStatus) ? b.newStatus : (old.newStatus || ''), stock: b.stock !== undefined ? (b.stock ? 1 : 0) : (old.stock ?? 1), every: Math.max(0.5, Math.min(60, num(b.every) || old.every || 0.5)), sync: b.sync !== undefined ? (b.sync ? 1 : 0) : (old.sync ?? 1), guard: b.guard !== undefined ? (b.guard ? 1 : 0) : (old.guard ?? 1), inc: b.inc !== undefined ? (b.inc ? 1 : 0) : (old.inc ?? 1) };
       if (b.auto !== undefined) { s.auto = b.auto ? 1 : 0; if (s.auto && !old.auto) { s.last = new Date().toISOString().slice(0, 19); s.runAt = 0; } }
       wsave([...L.filter(x => x.id !== id), s]); logAct(who, 'Saved WooCommerce site ' + s.name); return send(res, 200, pub()); }
     if (sub === 'delete') { wsave(wsites().filter(s => s.id !== str(b.id, 20))); return send(res, 200, pub()); }

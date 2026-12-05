@@ -2,13 +2,13 @@
 /**
  * Plugin Name: REENLO Connect
  * Description: Connects this WooCommerce store to the REENLO admin: instant order sync, REENLO order statuses, order protection (duplicate / block / fake-order shield / OTP) and incomplete-checkout capture.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: REENLO
  * Requires Plugins: woocommerce
  * WC requires at least: 6.0
  */
 if (!defined('ABSPATH')) exit;
-define('RNC_VER', '1.0.0');
+define('RNC_VER', '1.0.1');
 define('RNC_SERVER', '{{SERVER}}');
 define('RNC_SITE', '{{SITE}}');
 define('RNC_SECRET', '{{SECRET}}');
@@ -110,8 +110,26 @@ function rnc_new_order($order_id) {
 	$o = wc_get_order($order_id); if (!$o || $o->get_meta('_reenlo_sent')) return;
 	foreach (array('reenlo_did' => '_reenlo_did', '_fbp' => '_reenlo_fbp', '_fbc' => '_reenlo_fbc', '_ttp' => '_reenlo_ttp', '_ga' => '_reenlo_ga') as $c => $k) { $v = rnc_cookie($c); if ($v) $o->update_meta_data($k, $v); }
 	$o->update_meta_data('_reenlo_sent', time()); $o->save();
-	rnc_post('push', rnc_order_payload($o), 3, false);
+	rnc_later('push', $order_id);
 }
+/* send after the page/JSON has gone to the customer — fast for them, reliable for us */
+function rnc_later($what, $data) {
+	if (empty($GLOBALS['rnc_q'])) { $GLOBALS['rnc_q'] = array(); register_shutdown_function('rnc_flush'); }
+	$GLOBALS['rnc_q'][] = array($what, $data);
+}
+function rnc_flush() {
+	if (empty($GLOBALS['rnc_q'])) return;
+	ignore_user_abort(true);
+	if (function_exists('fastcgi_finish_request')) { @fastcgi_finish_request(); } elseif (function_exists('litespeed_finish_request')) { @litespeed_finish_request(); }
+	foreach ($GLOBALS['rnc_q'] as $job) {
+		if ('push' === $job[0]) { $o = wc_get_order($job[1]); if ($o) rnc_post('push', rnc_order_payload($o), 8, true); }
+		else rnc_post($job[0], $job[1], 8, true);
+	}
+	$GLOBALS['rnc_q'] = array();
+}
+/* any later status change on the WooCommerce side (e.g. payment completed) is sent too */
+add_action('woocommerce_order_status_changed', function ($id, $from, $to) { if ('checkout-draft' !== $to && wc_get_order($id) && wc_get_order($id)->get_meta('_reenlo_sent')) rnc_later('push', $id); }, 99, 3);
+add_action('woocommerce_new_order', function ($id) { $o = wc_get_order($id); if ($o && 'checkout-draft' !== $o->get_status() && !$o->get_meta('_reenlo_sent') && (is_admin() || (defined('REST_REQUEST') && REST_REQUEST))) { $o->update_meta_data('_reenlo_sent', time()); $o->save(); rnc_later('push', $id); } }, 99, 1);
 add_action('woocommerce_checkout_order_processed', 'rnc_new_order', 99, 1);
 add_action('woocommerce_store_api_checkout_order_processed', function ($o) { rnc_new_order(is_object($o) ? $o->get_id() : $o); }, 99, 1);
 add_action('woocommerce_thankyou', 'rnc_new_order', 5, 1);
@@ -121,7 +139,7 @@ function rnc_inc() {
 	$ph = rnc_phone(isset($_POST['phone']) ? wp_unslash($_POST['phone']) : '');
 	if (!preg_match('/^01[3-9]\d{8}$/', $ph)) wp_send_json(array('ok' => 0));
 	$g = function ($k, $n = 300) { return isset($_POST[$k]) ? mb_substr(sanitize_text_field(wp_unslash($_POST[$k])), 0, $n) : ''; };
-	rnc_post('inc', array('phone' => $ph, 'name' => $g('name', 80), 'addr' => $g('addr'), 'ip' => rnc_ip(), 'did' => rnc_cookie('reenlo_did'), 'items' => rnc_cart_items(), 'ref' => $g('ref'), 'entry' => $g('entry'), 'us' => $g('us', 60), 'um' => $g('um', 60), 'uc' => $g('uc', 100), 'ut' => $g('ut', 100), 'uct' => $g('uct', 100), 'fbp' => rnc_cookie('_fbp'), 'ua' => isset($_SERVER['HTTP_USER_AGENT']) ? mb_substr(sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT'])), 0, 200) : ''), 4, false);
+	rnc_post('inc', array('phone' => $ph, 'name' => $g('name', 80), 'addr' => $g('addr'), 'ip' => rnc_ip(), 'did' => rnc_cookie('reenlo_did'), 'items' => rnc_cart_items(), 'ref' => $g('ref'), 'entry' => $g('entry'), 'us' => $g('us', 60), 'um' => $g('um', 60), 'uc' => $g('uc', 100), 'ut' => $g('ut', 100), 'uct' => $g('uct', 100), 'fbp' => rnc_cookie('_fbp'), 'ua' => isset($_SERVER['HTTP_USER_AGENT']) ? mb_substr(sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT'])), 0, 200) : ''), 6, true);
 	wp_send_json(array('ok' => 1));
 }
 add_action('wp_ajax_rnc_inc', 'rnc_inc');
@@ -129,7 +147,8 @@ add_action('wp_ajax_nopriv_rnc_inc', 'rnc_inc');
 
 /* ---------- front-end: device id, UTM, incomplete capture, OTP box ---------- */
 add_action('wp_footer', function () {
-	$checkout = function_exists('is_checkout') && is_checkout() && !is_order_received_page();
+	if (is_admin() || (function_exists('is_order_received_page') && is_order_received_page())) return;
+	$checkout = true; // works on WooCommerce, CartFlows and landing-page checkouts — capture starts only when a phone field is on the page
 	?>
 <script id="reenlo-connect">(function(){var ck=function(n){var m=document.cookie.match('(?:^|; )'+n+'=([^;]*)');return m?decodeURIComponent(m[1]):''};var sc=function(n,v,s){document.cookie=n+'='+encodeURIComponent(v)+';path=/;max-age='+s+';SameSite=Lax'};
 if(!ck('reenlo_did')){sc('reenlo_did',(Date.now().toString(36)+Math.random().toString(36).slice(2,12)),31536000)}
@@ -140,7 +159,7 @@ var val=function(ids){for(var i=0;i<ids.length;i++){var e=document.getElementByI
 function grab(){var ph=val(['billing_phone','billing-phone','shipping-phone','shipping_phone']).replace(/\D/g,'');if(ph.indexOf('880')===0)ph=ph.slice(2);if(ph.length===10&&ph[0]==='1')ph='0'+ph;if(!/^01[3-9]\d{8}$/.test(ph))return;
 var name=(val(['billing_first_name','billing-first_name','shipping-first_name'])+' '+val(['billing_last_name','billing-last_name','shipping-last_name'])).trim();var addr=[val(['billing_address_1','billing-address_1','shipping-address_1']),val(['billing_address_2','billing-address_2']),val(['billing_city','billing-city','shipping-city'])].filter(Boolean).join(', ');
 var key=ph+'|'+name+'|'+addr;if(key===last)return;last=key;var m={};try{m=JSON.parse(sessionStorage.getItem('reenlo_m')||'{}')}catch(e){}var f=new FormData();f.append('action','rnc_inc');f.append('phone',ph);f.append('name',name);f.append('addr',addr);for(var k in m)f.append(k,m[k]);fetch(AJ,{method:'POST',body:f,credentials:'same-origin'}).catch(function(){})}
-document.addEventListener('input',function(){clearTimeout(t);t=setTimeout(grab,1500)},true);document.addEventListener('change',function(){clearTimeout(t);t=setTimeout(grab,800)},true);
+document.addEventListener('input',function(e){if(!e.target||!e.target.name&&!e.target.id)return;clearTimeout(t);t=setTimeout(grab,900)},true);document.addEventListener('change',function(){clearTimeout(t);t=setTimeout(grab,400)},true);document.addEventListener('blur',function(e){if(e.target&&/phone/i.test((e.target.name||'')+(e.target.id||''))){clearTimeout(t);grab()}},true);
 var busy=0;function otpBox(msg){if(busy)return;busy=1;var w=document.createElement('div');w.id='rnc-otp';w.innerHTML='<div style="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:999999;display:flex;align-items:center;justify-content:center;padding:16px"><div style="background:#fff;border-radius:16px;padding:22px;max-width:360px;width:100%;text-align:center;font-family:inherit"><h3 style="margin:0 0 6px;color:#A60002">নম্বর যাচাই</h3><p style="font-size:14px;color:#444;margin:0 0 14px;line-height:1.5"></p><input id="rnc-code" inputmode="numeric" maxlength="4" autocomplete="one-time-code" style="font-size:28px;letter-spacing:14px;text-align:center;width:100%;padding:10px;border:2px solid #ddd;border-radius:12px;font-weight:800"><div style="display:flex;gap:6px;margin-top:14px"><button type="button" data-x style="flex:1;padding:10px;border-radius:10px;border:1px solid #ccc;background:#fff">বাতিল</button><button type="button" data-ok style="flex:1;padding:10px;border-radius:10px;border:0;background:#A60002;color:#fff;font-weight:700">নিশ্চিত করুন</button></div></div></div>';
 w.querySelector('p').textContent=msg;document.body.appendChild(w);var inp=w.querySelector('#rnc-code');setTimeout(function(){inp.focus()},50);var done=function(code){w.remove();busy=0;if(!code)return;sc('reenlo_otp',code,600);var b=document.getElementById('place_order')||document.querySelector('.wc-block-components-checkout-place-order-button');if(b)b.click()};
 w.querySelector('[data-x]').onclick=function(){done('')};w.querySelector('[data-ok]').onclick=function(){var v=inp.value.replace(/\D/g,'');if(v.length===4)done(v);else inp.style.borderColor='#dc2626'};inp.oninput=function(){inp.value=inp.value.replace(/\D/g,'').slice(0,4);if(inp.value.length===4)done(inp.value)}}
