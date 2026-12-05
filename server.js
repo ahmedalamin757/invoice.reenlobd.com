@@ -771,6 +771,109 @@ function qrIncoming(m) { try { if (!m || !m.key) return; const jid = String(m.ke
     if (!t && !kind) return; const pn = String(m.key.senderPn || m.key.remoteJidAlt || (jid.endsWith('@s.whatsapp.net') ? jid : '')).split('@')[0]; const phone = pn ? phoneFrom('+' + pn) : '';
     if (m.key.fromMe) { if (QRSENT.has(m.key.id)) return; inboxIn({ ch: 'qr', ext: jid, d: 'out', by: 'WhatsApp phone', text: t || kind, mid: m.key.id }); return; }
     inboxIn({ ch: 'qr', ext: jid, name: m.pushName || '', phone, text: t ? (kind && kind !== '[ছবি]' ? kind + ' ' + t : t) : kind, img: '', mid: m.key.id }); } catch (e) { console.error('qr in', e.message); } }
+/* ===== HRM: attendance, shifts, leave, performance, payroll, SOP, tasks ===== */
+const HR_DEF = { req: 0, blockBreak: 1, autoOut: 1, idle: 20, autoBreak: 0, proof: { selfie: 0, geo: 0, lat: 0, lng: 0, radius: 200, wifi: 0, ips: [] },
+  in: '09:00', out: '18:00', off: [4, 5], grace: 15, maxBreak: 60, approval: 0, holidays: [],
+  cut: { absent: 1, lateN: 3 }, inc: { perConf: 0, perDel: 0, retCut: 0, rate: 0, bonus: 0 }, alerts: { late: 1, absent: 1, overBreak: 1 }, sum: { on: 0, phone: '', time: '22:00' }, assign: { on: 0, roles: ['call'] } };
+function hcfg() { const c = kget('hr', {}) || {}; const o = { ...HR_DEF, ...c }; for (const k of ['proof', 'cut', 'inc', 'alerts', 'sum', 'assign']) o[k] = { ...HR_DEF[k], ...(c[k] || {}) }; o.holidays = Array.isArray(c.holidays) ? c.holidays : []; o.off = Array.isArray(c.off) ? c.off : HR_DEF.off; return o; }
+const bdT = ms => new Date((ms || Date.now()) + 6 * 3600e3);
+const dOf = ms => bdT(ms).toISOString().slice(0, 10);
+const hmOf = ms => bdT(ms).toISOString().slice(11, 16);
+const toMin = s => { const m = String(s || '').match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : 0; };
+const msAt = (d, hm) => Date.parse(d + 'T' + (hm || '00:00') + ':00Z') - 6 * 3600e3;
+const dowOf = d => new Date(d + 'T00:00:00Z').getUTCDay();
+function hrSeed() { if (kget('hrSeeded', 0)) return; kset('hrSeeded', 1); if (!kget('hrStart', '')) kset('hrStart', bdToday());
+  [['Operations', '#4f46e5'], ['Customer Support', '#d97706'], ['Marketing', '#db2777'], ['Inventory', '#0891b2'], ['Accounts', '#059669']].forEach(([n, c]) => put('depts', { id: nextId('depts'), name: n, head: 0, color: c }));
+  [['Daily order processing', [['All Processing web orders called (older than 2 hours)', 'calls'], ['Incomplete checkouts from today called', 'inc'], ['Confirmed orders packed and marked RTS', '']]],
+   ['Courier handover', [['Every RTS order sent to the courier', 'rts'], ['Parcels counted and handed to the rider', ''], ['Courier receipt photo saved', '']]],
+   ['Customer messages', [['No customer message waiting more than 30 minutes', 'inbox'], ['Complaints handed to a manager', '']]],
+   ['Daily stock check', [['Low-stock products checked', ''], ['Returned parcels opened and stock updated', '']]],
+   ['End of day closing', [['Cash counted and noted in Accounting', ''], ['Tomorrow’s problem orders noted', '']]]].forEach(([n, st]) => put('sops', { id: nextId('sops'), name: n, dept: 0, on: 1, steps: st.map(([t, a]) => ({ t, auto: a })) })); }
+function hrEmps() { hrSeed(); if (!kget('hrStart', '')) kset('hrStart', bdToday()); const E = all('emps'); const users = db.prepare('SELECT id,email,name,role,active FROM users').all(); let ch = 0;
+  for (const u of users) { let e = E.find(x => x.uid === u.id); if (!e) { e = { id: nextId('emps'), uid: u.id, name: u.name || u.email, phone: '', dept: 0, shift: 0, salary: 0, joined: '', active: 1, incent: 1 }; put('emps', e); E.push(e); ch = 1; } const nm = u.name || u.email; if (e.name !== nm || e.role !== u.role || e.uactive !== (u.active ? 1 : 0)) { e.name = nm; e.role = u.role; e.uactive = u.active ? 1 : 0; put('emps', e); } }
+  return E.filter(e => e.uid ? e.uactive !== 0 : true); }
+const empOfU = uid => all('emps').find(e => e.uid === uid) || null;
+function hrShift(e, C) { C = C || hcfg(); const s = e && e.shift ? get('shifts', e.shift) : null; const x = s && s.active !== 0 ? s : null;
+  return { name: x ? x.name : 'Default', in: (x && x.in) || C.in, out: (x && x.out) || C.out, off: x && Array.isArray(x.off) && x.off.length ? x.off : C.off, grace: x && x.grace !== '' && x.grace != null ? +x.grace : +C.grace, maxBreak: x && x.maxBreak !== '' && x.maxBreak != null ? +x.maxBreak : +C.maxBreak }; }
+const attKey = (emp, d) => db.prepare("SELECT data FROM docs WHERE col='att' AND json_extract(data,'$.emp')=? AND json_extract(data,'$.d')=?").get(emp, d);
+const attGet = (emp, d) => { const r = attKey(emp, d); return r ? J(r.data) : null; };
+function attRange(from, to) { return db.prepare("SELECT data FROM docs WHERE col='att' AND json_extract(data,'$.d')>=? AND json_extract(data,'$.d')<=?").all(from, to).map(r => J(r.data)); }
+const brkMin = (a, now) => (a.breaks || []).reduce((s, b) => s + Math.max(0, ((b.e || (a.out || now || Date.now())) - b.s) / 6e4), 0);
+const workMin = (a, now) => a && a.in ? Math.max(0, ((a.out || now || Date.now()) - a.in) / 6e4 - brkMin(a, now)) : 0;
+const onBreak = a => !!(a && !a.out && (a.breaks || []).some(b => !b.e));
+const holOf = (d, C) => (C.holidays || []).find(h => h.d === d);
+function leaveOn(emp, d) { return all('hrreq').find(r => r.kind === 'leave' && r.emp === emp && r.st === 'approved' && r.from <= d && r.to >= d) || null; }
+function dayStatus(e, d, C, a, now) { C = C || hcfg(); const sh = hrShift(e, C); a = a === undefined ? attGet(e.id, d) : a; const today = dOf(now);
+  if ((e.joined && d < e.joined) || d < (kget('hrStart', '') || '')) return { st: 'na' };
+  if (a && a.in) { const late = Math.max(0, toMin(hmOf(a.in)) - toMin(sh.in)); const br = brkMin(a, now); return { st: 'present', late: late > sh.grace ? late : 0, br: Math.round(br), over: br > sh.maxBreak ? Math.round(br - sh.maxBreak) : 0, work: Math.round(workMin(a, now)), a }; }
+  const lv = leaveOn(e.id, d); if (lv) return { st: 'leave', type: lv.type };
+  const h = holOf(d, C); if (h) return { st: 'holiday', name: h.name };
+  if (sh.off.includes(dowOf(d))) return { st: 'off' };
+  if (d > today) return { st: 'future' };
+  if (d === today && Date.now() < msAt(d, sh.in) + 60 * 6e4) return { st: 'pending' };
+  return { st: 'absent' }; }
+const HRACT = {};
+function hrMe(u) { if (!u) return null; const C = hcfg(); const e = empOfU(u.id) || (hrEmps(), empOfU(u.id)); if (!e) return null; const d = bdToday(); const a = attGet(e.id, d); const sh = hrShift(e, C);
+  const working = !!(a && a.in && !a.out && !onBreak(a)); const gate = !!(C.req && u.role !== 'admin' && (!a || !a.in || a.out || (C.blockBreak && onBreak(a))));
+  return { emp: e.id, name: e.name, shift: sh, att: a, working, onBreak: onBreak(a), gate, proof: { selfie: C.proof.selfie, geo: C.proof.geo, wifi: C.proof.wifi }, tasks: all('tasks').filter(t => t.emp === e.id && t.st !== 'done').length }; }
+function hrGateBlocks(u, part) { if (!u || u.role === 'admin') return false; const C = hcfg(); if (!C.req) return false; if (['hr', 'data', 'pulse', 'logout'].includes(part)) return false; const me = hrMe(u); return !!(me && me.gate); }
+const hrAlert = (kind, emp, text) => { const L = kget('hralerts', []) || []; const k = kind + ':' + emp + ':' + bdToday(); if (L.some(x => x.k === k)) return; L.push({ id: (L.length ? L[L.length - 1].id : 0) + 1, k, kind, emp, text, at: Date.now() }); kset('hralerts', L.slice(-200)); };
+async function hrNotify(phone, text) { const ph = phoneFrom(phone); if (!ph) throw new Error('Add a valid owner phone number.'); if (QR.st === 'open' && QR.sock) return qrSend({ phone: ph, wa: text }); const s = mcfg().sms; if (s.on && (s.key || s.url)) return smsSend({ phone: ph, sms: text }); throw new Error('Connect WhatsApp QR or an SMS gateway to send the summary.'); }
+/* performance from real work */
+function hrPerf(from, to) { const E = hrEmps(); const R = {}; for (const e of E) R[e.id] = { emp: e.id, name: e.name, calls: 0, conf: 0, del: 0, ret: 0, can: 0, replies: 0, resp: [], work: 0, days: 0, late: 0, tasks: 0 };
+  const byName = {}; for (const e of E) byName[e.name] = R[e.id]; const inR = s => { const d = String(s || '').slice(0, 10); return d >= from && d <= to; };
+  for (const o of all('orders')) { for (const c of o.calls || []) if (byName[c.by] && inR(c.at)) byName[c.by].calls++;
+    const x = byName[o.approvedBy]; if (x && inR(o.approvedAt)) { x.conf++; if (['Delivered', 'Partial'].includes(o.status)) x.del++; if (['Returned', 'Pending Return', 'Lost'].includes(o.status)) x.ret++; if (['Cancelled', 'Pending Cancel'].includes(o.status)) x.can++; } }
+  for (const i of all('incomplete')) for (const c of i.calls || []) if (byName[c.by] && inR(c.at)) byName[c.by].calls++;
+  const f = msAt(from, '00:00'), t = msAt(to, '23:59') + 6e4; const M = db.prepare("SELECT data FROM docs WHERE col='cmsg' AND json_extract(data,'$.at')>=? AND json_extract(data,'$.at')<? ORDER BY id").all(f - 864e5, t).map(r => J(r.data)); const wait = {};
+  for (const m of M) { if (m.d === 'in') { if (!wait[m.c]) wait[m.c] = m.at; continue; } const x = byName[m.by]; if (x && m.at >= f) { x.replies++; if (wait[m.c]) x.resp.push((m.at - wait[m.c]) / 6e4); } wait[m.c] = 0; }
+  const C = hcfg(); for (const a of attRange(from, to)) { const x = R[a.emp]; if (!x || !a.in) continue; const e = E.find(y => y.id === a.emp); const s = dayStatus(e, a.d, C, a); x.days++; x.work += s.work || 0; if (s.late) x.late++; }
+  for (const tk of all('tasks')) if (tk.st === 'done' && R[tk.emp] && inR(tk.doneAt)) R[tk.emp].tasks++;
+  return Object.values(R).map(x => { const resp = x.resp.length ? Math.round(x.resp.reduce((a, b) => a + b, 0) / x.resp.length) : null; const dr = x.del + x.ret ? Math.round(x.del / (x.del + x.ret) * 100) : null;
+    const score = Math.round(x.conf * 2 + x.del * 3 - x.ret * 3 + x.calls * 0.5 + x.replies * 0.3 + x.tasks * 2 + x.days * 2 - x.late * 2); const { resp: _r, ...rest } = x; return { ...rest, respMin: resp, delRate: dr, hours: Math.round(x.work / 6) / 10, score }; }).sort((a, b) => b.score - a.score); }
+/* payroll */
+function monthDays(mo) { const [y, m] = mo.split('-').map(Number); const n = new Date(Date.UTC(y, m, 0)).getUTCDate(); return Array.from({ length: n }, (_, i) => mo + '-' + String(i + 1).padStart(2, '0')); }
+function payCalc(mo, prev) { const C = hcfg(); const E = hrEmps().filter(e => e.active !== 0); const days = monthDays(mo); const today = bdToday(); const P = Object.fromEntries(hrPerf(days[0], days[days.length - 1]).map(x => [x.emp, x]));
+  const att = attRange(days[0], days[days.length - 1]); const advs = all('hrreq').filter(r => r.kind === 'advance' && r.st === 'approved');
+  return E.map(e => { const old = (prev || []).find(r => r.emp === e.id) || {}; let work = 0, present = 0, absent = 0, leave = 0, unpaid = 0, late = 0;
+    for (const d of days) { const s = dayStatus(e, d, C, att.find(a => a.emp === e.id && a.d === d) || null); if (['off', 'holiday', 'na'].includes(s.st)) continue; work++; if (s.st === 'present') { present++; if (s.late) late++; } else if (s.st === 'leave') { leave++; if (s.type === 'unpaid') unpaid++; } else if (s.st === 'absent') absent++; }
+    const base = Math.round(+e.salary || 0); const perDay = work ? base / work : 0; const absentCut = C.cut.absent ? Math.round(perDay * (absent + unpaid)) : 0; const lateCut = +C.cut.lateN > 0 ? Math.round(perDay * Math.floor(late / +C.cut.lateN)) : 0;
+    const p = P[e.id] || {}; let incent = 0; if (e.incent !== 0) { incent = Math.round((p.conf || 0) * (+C.inc.perConf || 0) + (p.del || 0) * (+C.inc.perDel || 0) - (p.ret || 0) * (+C.inc.retCut || 0)); const cr = (p.del || 0) + (p.ret || 0) ? (p.del || 0) / ((p.del || 0) + (p.ret || 0)) * 100 : 0; if (+C.inc.rate > 0 && +C.inc.bonus > 0 && cr >= +C.inc.rate && (p.del || 0) >= 5) incent += Math.round(+C.inc.bonus); }
+    const adv = advs.filter(r => r.emp === e.id && (r.dedMo || String(r.at || '').slice(0, 7)) === mo).reduce((s, r) => s + (+r.amt || 0), 0);
+    const extra = Math.round(+old.extra || 0), deduct = Math.round(+old.deduct || 0); const net = Math.max(0, base - absentCut - lateCut + incent - adv + extra - deduct);
+    return { emp: e.id, name: e.name, base, work, present, absent, leave, unpaid, late, absentCut, lateCut, incent, conf: p.conf || 0, del: p.del || 0, ret: p.ret || 0, adv, extra, deduct, note: old.note || '', net, paid: old.paid || 0, paidAt: old.paidAt || '', method: old.method || '', upto: mo === today.slice(0, 7) ? today : '' }; }); }
+/* SOP auto checks */
+function sopAuto(key) { const now = Date.now(); const ago = s => now - Date.parse(String(s).replace(' ', 'T') + ':00+06:00');
+  if (key === 'calls') { const L = all('orders').filter(o => o.list === 'web' && o.status === 'Pending' && !(o.calls || []).length && ago(o.date) > 2 * 3600e3); return { ok: !L.length, n: L.length, text: L.length ? L.length + ' order(s) not called yet' : 'All called' }; }
+  if (key === 'inc') { const L = all('incomplete').filter(i => i.st === 'New' && String(i.date || '').startsWith(bdToday()) && ago(i.date) > 3600e3); return { ok: !L.length, n: L.length, text: L.length ? L.length + ' incomplete checkout(s) not called' : 'All called' }; }
+  if (key === 'rts') { const L = all('orders').filter(o => o.status === 'Packed' && !o.cn); return { ok: !L.length, n: L.length, text: L.length ? L.length + ' RTS order(s) not sent to the courier' : 'All sent' }; }
+  if (key === 'inbox') { const L = db.prepare("SELECT data FROM docs WHERE col='chats' AND json_extract(data,'$.unread')>0").all().map(r => J(r.data)).filter(c => c.win && now - c.win > 30 * 6e4); return { ok: !L.length, n: L.length, text: L.length ? L.length + ' chat(s) waiting more than 30 min' : 'All answered' }; }
+  return null; }
+const SOP_AUTO = { calls: 'Processing web orders called', inc: 'Incomplete checkouts called', rts: 'RTS orders sent to courier', inbox: 'Inbox answered within 30 min' };
+/* background jobs: auto-checkout, auto-break, alerts, daily summary, auto-assign */
+let HRRR = 0;
+setInterval(async () => { try { const C = hcfg(); const now = Date.now(); const d = dOf(now); const E = hrEmps();
+  for (const e of E) { const a = attGet(e.id, d); const sh = hrShift(e, C); const s = dayStatus(e, d, C, a, now);
+    if (a && a.in && !a.out) { const last = HRACT[e.uid] || a.in; const idleMs = now - last;
+      if (C.autoBreak && +C.idle > 0 && idleMs > C.idle * 6e4 && !onBreak(a)) { a.breaks = [...(a.breaks || []), { s: last, auto: 1 }]; put('att', a); }
+      if (C.autoOut && now > msAt(d, sh.out) + 60 * 6e4 && msAt(d, sh.out) > a.in) { const end = Math.max(a.in, Math.min(msAt(d, sh.out), last)); (a.breaks || []).forEach(b => { if (!b.e) b.e = Math.max(b.s, end); }); a.out = end; a.autoOut = 1; put('att', a); }
+      if (C.alerts.overBreak && s.over > 0) hrAlert('break', e.id, e.name + ' took ' + s.br + ' min break (limit ' + sh.maxBreak + ')'); }
+    if (C.alerts.late && s.st === 'present' && s.late) hrAlert('late', e.id, e.name + ' came ' + s.late + ' min late');
+    if (C.alerts.absent && s.st === 'absent' && d === bdToday()) hrAlert('absent', e.id, e.name + ' has not checked in');
+  }
+  if (C.sum.on && C.sum.phone && hmOf(now) >= C.sum.time && kget('hrSumDay', '') !== d) { kset('hrSumDay', d); try { await hrNotify(C.sum.phone, hrSummary(d)); } catch (er) { console.error('hr summary', er.message); } }
+  if (C.assign.on) { const roles = C.assign.roles && C.assign.roles.length ? C.assign.roles : ['call']; const W = E.filter(e => e.uid && roles.includes(e.role)).filter(e => { const a = attGet(e.id, d); return a && a.in && !a.out && !onBreak(a); });
+    if (W.length) for (const o of all('orders').filter(o => o.list === 'web' && o.status === 'Pending' && !o.staff && o.date >= dOf(now - 864e5))) { const w = W[HRRR++ % W.length]; o.staff = w.uid; o.log.push(bdNow() + ' Auto-assigned to ' + w.name); put('orders', o); } }
+} catch (e) { console.error('hr job', e.message); } }, 60e3);
+function hrSummary(d) { const C = hcfg(); const E = hrEmps(); const S = E.map(e => ({ e, s: dayStatus(e, d, C) })); const P = hrPerf(d, d);
+  const pres = S.filter(x => x.s.st === 'present'), late = pres.filter(x => x.s.late), abs = S.filter(x => x.s.st === 'absent');
+  const top = P.filter(x => x.conf || x.calls || x.replies)[0]; const conf = P.reduce((a, x) => a + x.conf, 0), calls = P.reduce((a, x) => a + x.calls, 0);
+  return `REENLO টিম রিপোর্ট — ${d}\nউপস্থিত: ${pres.length}/${S.filter(x => !['off', 'holiday', 'na'].includes(x.s.st)).length}${late.length ? '\nদেরি: ' + late.map(x => x.e.name + ' (' + x.s.late + 'm)').join(', ') : ''}${abs.length ? '\nঅনুপস্থিত: ' + abs.map(x => x.e.name).join(', ') : ''}\nকল: ${calls} · কনফার্ম: ${conf}${top ? '\nআজকের সেরা: ' + top.name + ' (' + top.conf + ' কনফার্ম, ' + top.calls + ' কল)' : ''}`; }
+function hrSaveImg(dataUrl, prefix) { const mm = String(dataUrl || '').match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/); if (!mm) return ''; const buf = Buffer.from(mm[2], 'base64'); if (buf.length > 3e6 || buf.length < 100) return '';
+  const fn = prefix + Date.now().toString(36) + crypto.randomBytes(4).toString('hex') + '.' + (mm[1] === 'jpeg' ? 'jpg' : mm[1]); fs.mkdirSync(path.join(DATA_DIR, 'uploads'), { recursive: true }); fs.writeFileSync(path.join(DATA_DIR, 'uploads', fn), buf); return '/uploads/' + fn; }
+const geoDist = (a, b, c, d) => { const R = 6371e3, t = x => x * Math.PI / 180; const x = Math.sin(t(c - a) / 2) ** 2 + Math.cos(t(a)) * Math.cos(t(c)) * Math.sin(t(d - b) / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+function hrTouch(u) { const now = Date.now(); HRACT[u.id] = now; const e = empOfU(u.id); if (!e) return; const a = attGet(e.id, dOf(now)); if (!a || !a.in || a.out) return; const br = (a.breaks || []).find(x => !x.e); if (br && br.auto) { br.e = now; put('att', a); } }
+function sopToday() { const T = kget('sopday:' + bdToday(), {}) || {}; return all('sops').map(s => { const steps = (s.steps || []).map((st, i) => { if (st.auto) { const r = sopAuto(st.auto) || {}; return { ...st, ok: !!r.ok, text: r.text || '' }; } const t = (T[s.id] || {})[i]; return { ...st, ok: !!t, by: t ? t.by : '', at: t ? t.at : '' }; }); return { ...s, steps, done: steps.filter(x => x.ok).length, total: steps.length }; }); }
 
 /* SMS gateways */
 const SMS_P = {
@@ -1197,14 +1300,16 @@ async function api(req, res, url) {
   if (!p.startsWith('/api/admin/')) return send(res, 404, { error: 'Not found' });
   const u = userOf(req); if (!u) return send(res, 401, { error: 'Please log in.' });
   const need = area => { if (!can(u, area)) { send(res, 403, { error: 'Your role cannot do this.' }); return false; } return true; };
-  const who = u.name || u.email; const parts = p.slice(11).split('/'); const b = m === 'POST' ? await body(req, parts[0] === 'upload' ? 12e6 : 1e6) : {};
+  const who = u.name || u.email; const parts = p.slice(11).split('/'); const b = m === 'POST' ? await body(req, parts[0] === 'upload' || (parts[0] === 'hr' && parts[1] === 'in') ? 12e6 : 1e6) : {};
+  try { if (parts[0] !== 'pulse' || b.a) hrTouch(u); } catch (e) { }
+  if (m === 'POST' && hrGateBlocks(u, parts[0])) return send(res, 423, { error: 'Please check in first (HR → My Attendance).', hr: 'checkin' });
 
   if (parts[0] === 'pulse') { const o = db.prepare("SELECT COUNT(*) n, COALESCE(MAX(id),0) mx FROM docs WHERE col='orders'").get(); const i = db.prepare("SELECT COUNT(*) n, COALESCE(MAX(json_extract(data,'$.date')),'') d FROM docs WHERE col='incomplete' AND json_extract(data,'$.st')='New'").get();
-    const lm = kget('lastMerge', null); const cu = db.prepare("SELECT COUNT(*) n FROM docs WHERE col='chats' AND json_extract(data,'$.unread')>0").get().n; return send(res, 200, { c: (kget('chatRev', 0) || 0), cu, o: o.n + ':' + o.mx + ':' + (kget('ordRev', 0) || 0), lm, i: i.n + ':' + i.d + ':' + (kget('incRev', 0) || 0) }); }
+    const lm = kget('lastMerge', null); const cu = db.prepare("SELECT COUNT(*) n FROM docs WHERE col='chats' AND json_extract(data,'$.unread')>0").get().n; const hal = u.role === 'admin' ? ((kget('hralerts', []) || []).slice(-1)[0] || null) : null; const hm = hrMe(u); return send(res, 200, { hal, hg: hm ? (hm.gate ? 1 : 0) : 0, c: (kget('chatRev', 0) || 0), cu, o: o.n + ':' + o.mx + ':' + (kget('ordRev', 0) || 0), lm, i: i.n + ':' + i.d + ':' + (kget('incRev', 0) || 0) }); }
   if (parts[0] === 'data') {
     const showCost = can(u, 'catalog') || can(u, 'finance'); const strip = o => showCost ? o : { ...o, items: o.items.map(({ cost, ...i }) => i) };
     const sf = kget('steadfast'), ssl = kget('ssl');
-    return send(res, 200, { me: u, perms: ROLES[u.role], orders: can(u, 'orders') ? all('orders').map(strip) : [], incomplete: can(u, 'orders') ? all('incomplete') : [],
+    return send(res, 200, { hr: hrMe(u), me: u, perms: ROLES[u.role], orders: can(u, 'orders') ? all('orders').map(strip) : [], incomplete: can(u, 'orders') ? all('incomplete') : [],
       products: all('products').map(x => showCost ? x : productPublic(x)), reviews: all('reviews'), coupons: all('coupons'), expenses: can(u, 'finance') ? all('expenses') : [], adDaily: can(u, 'finance') || can(u, 'marketing') ? allAdDaily('2000-01-01', '2999-12-31') : [], metaAccs: can(u, 'marketing') ? macc().map(a => ({ id: a.id, name: a.name, active: a.active, rate: a.rate })) : [], ttAccs: can(u, 'marketing') ? tacc().map(a => ({ id: a.id, name: a.name, active: a.active, rate: a.rate })) : [], gAccs: can(u, 'marketing') ? gacc().map(a => ({ id: a.id, name: a.name, active: a.active, rate: a.rate })) : [],
       stocklog: all('stocklog').slice(-200), activity: u.role === 'admin' ? all('activity').slice(-150).reverse() : [], users: u.role === 'admin' ? db.prepare('SELECT id,email,name,role,active FROM users').all() : [],
       settings: { ...settingsPublic(), landingsAll: landings(), thanksRaw: { ...THX_DEF, ...(kget('thanks', {}) || {}) }, payRaw: kget('pay'), rate: kget('rate'), rules: kget('rules'), blocked: kget('blocked', []), blockedIp: kget('blockedIp', []) || [],
@@ -1422,6 +1527,91 @@ async function api(req, res, url) {
       for (const x of chain) { try { const r = x === 'wa' ? await waSend(it) : x === 'qr' ? await qrSend(it) : await smsSend(it); mLog({ phone: ph, name: 'Test', ch: x, tpl: t.key, text: x === 'sms' ? it.sms : it.wa, st: 'sent', wid: r.wid, cost: r.cost || 0 }); return send(res, 200, { ok: 1, msg: 'Sent via ' + CH_N[x] + (errs.length ? ' (' + errs.join(' · ') + ')' : '') }); } catch (e) { errs.push(CH_N[x] + ': ' + e.message); } }
       return send(res, 200, { ok: 0, msg: errs.join(' · ') }); }
     return send(res, 404, { error: 'Not found' }); }
+  if (parts[0] === 'hr') { const sub = parts[1]; const C = hcfg(); const today = bdToday(); const ad = u.role === 'admin';
+    const myE = () => empOfU(u.id) || (hrEmps(), empOfU(u.id));
+    const cal = (e, mo) => { const att = attRange(mo + '-01', mo + '-31').filter(a => a.emp === e.id); return monthDays(mo).map(d => { const a = att.find(x => x.d === d) || null; const s = dayStatus(e, d, C, a); return { d, st: s.st, late: s.late || 0, br: s.br || 0, over: s.over || 0, work: s.work || 0, type: s.type || '', name: s.name || '', id: a ? a.id : 0, in: a && a.in ? hmOf(a.in) : '', out: a && a.out ? hmOf(a.out) : '', auto: a && a.autoOut ? 1 : 0, appr: a ? (a.appr === 0 ? 0 : 1) : 1, selfie: a && a.selfie || '', note: a && a.note || '' }; }); };
+    if (sub === 'me') { const e = myE(); if (!e) return send(res, 404, { error: 'No employee profile' }); const mo = /^\d{4}-\d{2}$/.test(b.mo) ? b.mo : today.slice(0, 7); const P = hrPerf(mo + '-01', today); const rank = P.findIndex(x => x.emp === e.id);
+      const slips = all('payrolls').map(p => ({ mo: p.mo, st: p.st, row: (p.rows || []).find(r => r.emp === e.id) })).filter(x => x.row && x.st === 'final').reverse().slice(0, 12);
+      return send(res, 200, { me: hrMe(u), emp: e, cal: cal(e, mo), mo, reqs: all('hrreq').filter(r => r.emp === e.id).reverse().slice(0, 30), tasks: all('tasks').filter(t => t.emp === e.id).reverse().slice(0, 50), perf: P[rank] || null, rank: rank + 1, team: P.length, slips, sops: sopToday() }); }
+    if (sub === 'in' || sub === 'out' || sub === 'break') { const e = myE(); if (!e) return send(res, 404, { error: 'No employee profile' }); let a = attGet(e.id, today); const now = Date.now();
+      if (sub === 'in') { if (a && a.in && !a.out) return send(res, 400, { error: 'You are already checked in.' });
+        if (C.proof.wifi && (C.proof.ips || []).length && !C.proof.ips.includes(ipOf(req))) return send(res, 400, { error: 'Check in from the office Wi-Fi. Your connection (' + ipOf(req) + ') is not the office one.' });
+        if (C.proof.geo && C.proof.lat) { if (b.lat == null) return send(res, 400, { error: 'Turn on location to check in.', geo: 1 }); const dist = geoDist(+C.proof.lat, +C.proof.lng, +b.lat, +b.lng); if (dist > (+C.proof.radius || 200)) return send(res, 400, { error: 'You are ' + Math.round(dist) + ' m away from the office. Check in at the office.' }); }
+        let selfie = ''; if (C.proof.selfie) { selfie = hrSaveImg(b.selfie, 'att'); if (!selfie) return send(res, 400, { error: 'Take a selfie to check in.', selfie: 1 }); }
+        if (a && a.out) { a.breaks = [...(a.breaks || []), { s: a.out, e: now, back: 1 }]; a.out = 0; a.autoOut = 0; }
+        else a = { id: nextId('att'), emp: e.id, d: today, in: now, out: 0, breaks: [], appr: C.approval ? 0 : 1, ip: ipOf(req), lat: b.lat != null ? +b.lat : null, lng: b.lng != null ? +b.lng : null, selfie };
+        put('att', a); HRACT[u.id] = now; logAct(who, 'Checked in'); return send(res, 200, { me: hrMe(u) }); }
+      if (!a || !a.in || a.out) return send(res, 400, { error: 'You are not checked in.' });
+      if (sub === 'out') { (a.breaks || []).forEach(x => { if (!x.e) x.e = now; }); a.out = now; put('att', a); logAct(who, 'Checked out'); return send(res, 200, { me: hrMe(u) }); }
+      const open = (a.breaks || []).find(x => !x.e); if (b.on && !open) a.breaks = [...(a.breaks || []), { s: now }]; else if (!b.on && open) open.e = now; put('att', a); HRACT[u.id] = now; return send(res, 200, { me: hrMe(u) }); }
+    if (sub === 'req') { const e = myE(); const kind = ['leave', 'advance', 'fix'].includes(b.kind) ? b.kind : ''; if (!e || !kind) return send(res, 400, { error: 'Bad request' }); const r = { id: nextId('hrreq'), emp: e.id, name: e.name, kind, st: 'pending', at: bdNow(), reason: str(b.reason, 300) };
+      if (kind === 'leave') { if (!/^\d{4}-\d{2}-\d{2}$/.test(b.from)) return send(res, 400, { error: 'Pick the leave dates.' }); r.from = b.from; r.to = /^\d{4}-\d{2}-\d{2}$/.test(b.to) && b.to >= b.from ? b.to : b.from; r.type = ['casual', 'sick', 'unpaid'].includes(b.type) ? b.type : 'casual'; }
+      if (kind === 'advance') { r.amt = Math.round(num(b.amt)); if (r.amt <= 0) return send(res, 400, { error: 'Enter the amount.' }); }
+      if (kind === 'fix') { if (!/^\d{4}-\d{2}-\d{2}$/.test(b.d)) return send(res, 400, { error: 'Pick the date.' }); r.d = b.d; r.inT = /^\d{2}:\d{2}$/.test(b.inT) ? b.inT : ''; r.outT = /^\d{2}:\d{2}$/.test(b.outT) ? b.outT : ''; if (!r.inT && !r.outT) return send(res, 400, { error: 'Enter the correct check-in or check-out time.' }); }
+      put('hrreq', r); hrAlert('req' + r.id, e.id, e.name + ' sent a ' + ({ leave: 'leave', advance: 'salary advance', fix: 'attendance correction' })[kind] + ' request'); return send(res, 200, { ok: 1 }); }
+    if (sub === 'taskdone') { const t = get('tasks', b.id); const e = myE(); if (!t || (!ad && (!e || t.emp !== e.id))) return send(res, 404, { error: 'Task not found' }); t.st = b.done ? 'done' : 'open'; t.doneAt = b.done ? bdNow() : ''; put('tasks', t); return send(res, 200, { ok: 1 }); }
+    if (sub === 'soptick') { const s = get('sops', b.id); if (!s) return send(res, 404, { error: 'Not found' }); const k = 'sopday:' + today; const T = kget(k, {}) || {}; T[s.id] = T[s.id] || {}; if (b.on) T[s.id][+b.i] = { by: who, at: hmOf(Date.now()) }; else delete T[s.id][+b.i]; kset(k, T); return send(res, 200, { sops: sopToday() }); }
+    if (!ad) return send(res, 403, { error: 'Only an admin can manage HR.' });
+    if (sub === 'state') { const E = hrEmps(); const now = Date.now();
+      const board = E.map(e => { const a = attGet(e.id, today); const s = dayStatus(e, today, C, a, now); const la = HRACT[e.uid] || 0; const idle = a && a.in && !a.out && !onBreak(a) && la ? Math.round((now - la) / 6e4) : 0;
+        return { emp: e.id, name: e.name, role: e.role || '', dept: e.dept, st: a && a.in ? (a.out ? 'left' : onBreak(a) ? 'break' : idle >= (+C.idle || 20) ? 'idle' : 'working') : s.st, in: a && a.in ? hmOf(a.in) : '', out: a && a.out ? hmOf(a.out) : '', late: s.late || 0, br: s.br || 0, over: s.over || 0, work: s.work || 0, idle, lastAct: la, selfie: a && a.selfie || '', shift: hrShift(e, C).name, tl: a ? { in: a.in, out: a.out, breaks: a.breaks || [] } : null }; });
+      const al = (kget('hralerts', []) || []).filter(x => dOf(x.at) === today).reverse();
+      return send(res, 200, { cfg: C, emps: E, depts: all('depts'), shifts: all('shifts'), board, alerts: al, reqs: all('hrreq').filter(r => r.st === 'pending').length, ip: ipOf(req), today, perf: hrPerf(today, today), wsQR: QR.st === 'open' }); }
+    if (sub === 'att') { const e = get('emps', b.emp); if (!e) return send(res, 404, { error: 'Employee not found' }); const mo = /^\d{4}-\d{2}$/.test(b.mo) ? b.mo : today.slice(0, 7); return send(res, 200, { emp: e, mo, cal: cal(e, mo), shift: hrShift(e, C) }); }
+    if (sub === 'attall') { const mo = /^\d{4}-\d{2}$/.test(b.mo) ? b.mo : today.slice(0, 7); const E = hrEmps(); return send(res, 200, { mo, rows: E.map(e => { const c = cal(e, mo); return { emp: e.id, name: e.name, present: c.filter(x => x.st === 'present').length, absent: c.filter(x => x.st === 'absent').length, leave: c.filter(x => x.st === 'leave').length, late: c.filter(x => x.late).length, lateMin: c.reduce((s, x) => s + x.late, 0), over: c.filter(x => x.over).length, hours: Math.round(c.reduce((s, x) => s + x.work, 0) / 6) / 10, pend: c.filter(x => x.id && !x.appr).length, days: c }; }) }); }
+    if (sub === 'attsave') { const e = get('emps', b.emp); if (!e || !/^\d{4}-\d{2}-\d{2}$/.test(b.d)) return send(res, 400, { error: 'Bad request' }); let a = attGet(e.id, b.d);
+      if (b.clear) { if (a) del('att', a.id); logAct(who, 'Cleared attendance of ' + e.name + ' on ' + b.d); return send(res, 200, { ok: 1 }); }
+      if (!/^\d{2}:\d{2}$/.test(b.in || '')) return send(res, 400, { error: 'Enter the check-in time (HH:MM).' }); const tin = msAt(b.d, b.in), tout = /^\d{2}:\d{2}$/.test(b.out || '') ? msAt(b.d, b.out) : 0; if (tout && tout <= tin) return send(res, 400, { error: 'Check-out must be after check-in.' });
+      a = a || { id: nextId('att'), emp: e.id, d: b.d, breaks: [] }; a.in = tin; a.out = tout; const brm = Math.max(0, Math.round(num(b.br))); a.breaks = brm ? [{ s: tin + 60 * 6e4, e: tin + 60 * 6e4 + brm * 6e4, man: 1 }] : []; a.note = str(b.note, 200); a.appr = 1; a.edited = who; put('att', a); logAct(who, 'Edited attendance of ' + e.name + ' on ' + b.d); return send(res, 200, { ok: 1 }); }
+    if (sub === 'attappr') { let n = 0; for (const a of attRange(String(b.mo || '') + '-01', String(b.mo || '') + '-31')) if (a.appr === 0 && (!b.emp || a.emp === +b.emp)) { a.appr = 1; put('att', a); n++; } logAct(who, 'Approved ' + n + ' attendance records'); return send(res, 200, { n }); }
+    if (sub === 'empsave') { let e = b.id ? get('emps', b.id) : null; if (b.id && !e) return send(res, 404, { error: 'Not found' }); e = e || { id: nextId('emps'), uid: 0, name: '', joined: '', active: 1, incent: 1 };
+      if (!e.uid && b.name !== undefined) e.name = str(b.name, 80); if (!e.name) return send(res, 400, { error: 'Enter the name.' });
+      for (const k of ['phone']) if (b[k] !== undefined) e[k] = str(b[k], 20); for (const k of ['dept', 'shift']) if (b[k] !== undefined) e[k] = +b[k] || 0; if (b.salary !== undefined) e.salary = Math.max(0, Math.round(num(b.salary))); if (/^\d{4}-\d{2}-\d{2}$/.test(b.joined || '')) e.joined = b.joined; for (const k of ['active', 'incent']) if (b[k] !== undefined) e[k] = b[k] ? 1 : 0;
+      put('emps', e); logAct(who, 'Saved employee ' + e.name); return send(res, 200, { ok: 1, id: e.id }); }
+    if (sub === 'empdel') { const e = get('emps', b.id); if (!e || e.uid) return send(res, 400, { error: 'Staff with a login are removed from Staff & Roles.' }); del('emps', e.id); return send(res, 200, { ok: 1 }); }
+    if (sub === 'deptsave') { const x = b.id ? get('depts', b.id) || {} : { id: nextId('depts') }; x.id = x.id || nextId('depts'); x.name = str(b.name, 60); if (!x.name) return send(res, 400, { error: 'Enter the name.' }); x.head = +b.head || 0; x.color = /^#[0-9a-f]{6}$/i.test(b.color || '') ? b.color : x.color || '#4f46e5'; put('depts', x); return send(res, 200, { ok: 1 }); }
+    if (sub === 'deptdel') { del('depts', b.id); for (const e of all('emps').filter(e => e.dept === +b.id)) { e.dept = 0; put('emps', e); } return send(res, 200, { ok: 1 }); }
+    if (sub === 'shiftsave') { const x = b.id ? get('shifts', b.id) || {} : {}; x.id = x.id || nextId('shifts'); x.name = str(b.name, 40); if (!x.name || !/^\d{2}:\d{2}$/.test(b.in || '') || !/^\d{2}:\d{2}$/.test(b.out || '')) return send(res, 400, { error: 'Enter the shift name, check-in and check-out time.' });
+      x.in = b.in; x.out = b.out; x.off = (Array.isArray(b.off) ? b.off : []).map(Number).filter(n => n >= 0 && n <= 6); x.grace = b.grace === '' || b.grace == null ? '' : Math.max(0, Math.min(120, Math.round(num(b.grace)))); x.maxBreak = b.maxBreak === '' || b.maxBreak == null ? '' : Math.max(0, Math.min(240, Math.round(num(b.maxBreak)))); x.active = b.active === 0 ? 0 : 1; put('shifts', x); return send(res, 200, { ok: 1 }); }
+    if (sub === 'shiftdel') { del('shifts', b.id); for (const e of all('emps').filter(e => e.shift === +b.id)) { e.shift = 0; put('emps', e); } return send(res, 200, { ok: 1 }); }
+    if (sub === 'reqs') return send(res, 200, { reqs: all('hrreq').reverse().slice(0, 300) });
+    if (sub === 'reqset') { const r = get('hrreq', b.id); if (!r || r.st !== 'pending') return send(res, 400, { error: 'Request not found or already handled.' }); r.st = b.ok ? 'approved' : 'rejected'; r.by = who; r.byAt = bdNow(); r.reply = str(b.reply, 200);
+      if (r.st === 'approved' && r.kind === 'advance') { r.dedMo = /^\d{4}-\d{2}$/.test(b.dedMo || '') ? b.dedMo : today.slice(0, 7); put('expenses', { id: nextId('expenses'), date: today, cat: 'Salary', src: 'Salary advance — ' + r.name, usd: 0, bdt: r.amt, by: who }); }
+      if (r.st === 'approved' && r.kind === 'fix') { const e = get('emps', r.emp); let a = attGet(r.emp, r.d) || { id: nextId('att'), emp: r.emp, d: r.d, breaks: [], in: 0, out: 0 }; if (r.inT) a.in = msAt(r.d, r.inT); if (r.outT) a.out = msAt(r.d, r.outT); if (!a.in) a.in = a.out - 60 * 6e4; a.appr = 1; a.note = 'Corrected on request'; put('att', a); }
+      put('hrreq', r); logAct(who, (b.ok ? 'Approved ' : 'Rejected ') + r.kind + ' request of ' + r.name); const e2 = get('emps', r.emp); if (e2 && e2.phone && phoneFrom(e2.phone)) hrNotify(e2.phone, 'REENLO: আপনার ' + ({ leave: 'ছুটির', advance: 'অগ্রিম বেতনের', fix: 'হাজিরা সংশোধনের' })[r.kind] + ' অনুরোধ ' + (b.ok ? 'অনুমোদিত হয়েছে ✅' : 'বাতিল হয়েছে') + (r.reply ? ' — ' + r.reply : '')).catch(() => { }); return send(res, 200, { ok: 1 }); }
+    if (sub === 'perf') { const from = /^\d{4}-\d{2}-\d{2}$/.test(b.from) ? b.from : today, to = /^\d{4}-\d{2}-\d{2}$/.test(b.to) ? b.to : today; return send(res, 200, { from, to, rows: hrPerf(from, to) }); }
+    if (sub === 'pay') { const mo = /^\d{4}-\d{2}$/.test(b.mo) ? b.mo : today.slice(0, 7); const id = +mo.replace('-', ''); let P = get('payrolls', id);
+      if (b.gen || !P) { const rows = payCalc(mo, P ? P.rows : []); if (P && P.st === 'final') return send(res, 400, { error: 'This month is already final.' }); if (b.gen) { P = { id, mo, st: 'draft', rows, at: bdNow() }; put('payrolls', P); } else P = { id, mo, st: 'preview', rows }; }
+      return send(res, 200, { pay: P, months: all('payrolls').map(x => ({ mo: x.mo, st: x.st })) }); }
+    if (sub === 'payrow') { const P = get('payrolls', +String(b.mo || '').replace('-', '')); if (!P || P.st === 'final') return send(res, 400, { error: 'Create the payroll first (or it is already final).' }); const r = P.rows.find(x => x.emp === +b.emp); if (!r) return send(res, 404, { error: 'Not found' });
+      if (b.extra !== undefined) r.extra = Math.round(num(b.extra)); if (b.deduct !== undefined) r.deduct = Math.round(num(b.deduct)); if (b.note !== undefined) r.note = str(b.note, 120); P.rows = payCalc(P.mo, P.rows); put('payrolls', P); return send(res, 200, { pay: P }); }
+    if (sub === 'payfinal') { const P = get('payrolls', +String(b.mo || '').replace('-', '')); if (!P) return send(res, 404, { error: 'Not found' }); P.rows = payCalc(P.mo, P.rows); P.st = 'final'; P.finalAt = bdNow(); put('payrolls', P); logAct(who, 'Finalised payroll ' + P.mo); return send(res, 200, { pay: P }); }
+    if (sub === 'payopen') { const P = get('payrolls', +String(b.mo || '').replace('-', '')); if (!P) return send(res, 404, { error: 'Not found' }); if (P.rows.some(r => r.paid)) return send(res, 400, { error: 'Someone is already marked paid — undo the payments first.' }); P.st = 'draft'; put('payrolls', P); return send(res, 200, { pay: P }); }
+    if (sub === 'paypaid') { const P = get('payrolls', +String(b.mo || '').replace('-', '')); if (!P || P.st !== 'final') return send(res, 400, { error: 'Finalise the payroll first.' }); const r = P.rows.find(x => x.emp === +b.emp); if (!r) return send(res, 404, { error: 'Not found' });
+      if (b.undo) { if (r.exp) del('expenses', r.exp); r.paid = 0; r.paidAt = ''; r.method = ''; r.exp = 0; }
+      else if (!r.paid) { r.paid = r.net; r.paidAt = bdNow(); r.method = str(b.method, 30) || 'Cash'; const ex = { id: nextId('expenses'), date: today, cat: 'Salary', src: 'Salary ' + P.mo + ' — ' + r.name + ' (' + r.method + ')', usd: 0, bdt: r.net, by: who }; put('expenses', ex); r.exp = ex.id; }
+      put('payrolls', P); return send(res, 200, { pay: P }); }
+    if (sub === 'sops') return send(res, 200, { sops: sopToday(), auto: SOP_AUTO });
+    if (sub === 'sopsave') { const x = b.id ? get('sops', b.id) || {} : {}; x.id = x.id || nextId('sops'); x.name = str(b.name, 80); if (!x.name) return send(res, 400, { error: 'Enter the name.' }); x.dept = +b.dept || 0; x.on = b.on === 0 ? 0 : 1; x.steps = (Array.isArray(b.steps) ? b.steps : []).slice(0, 30).map(s => ({ t: str(s.t, 160), auto: SOP_AUTO[s.auto] ? s.auto : '' })).filter(s => s.t); put('sops', x); return send(res, 200, { sops: sopToday() }); }
+    if (sub === 'sopdel') { del('sops', b.id); return send(res, 200, { sops: sopToday() }); }
+    if (sub === 'tasks') return send(res, 200, { tasks: all('tasks').reverse() });
+    if (sub === 'tasksave') { const x = b.id ? get('tasks', b.id) || {} : { st: 'open', by: who, at: bdNow() }; x.id = x.id || nextId('tasks'); x.title = str(b.title, 200); if (!x.title) return send(res, 400, { error: 'Write the task.' }); x.note = str(b.note, 500); x.emp = +b.emp || 0; x.due = /^\d{4}-\d{2}-\d{2}$/.test(b.due || '') ? b.due : ''; put('tasks', x);
+      const e = get('emps', x.emp); if (!b.id && e && e.phone && b.notify) hrNotify(e.phone, 'REENLO নতুন কাজ: ' + x.title + (x.due ? ' (শেষ সময় ' + x.due + ')' : '')).catch(() => { }); return send(res, 200, { ok: 1 }); }
+    if (sub === 'taskdel') { del('tasks', b.id); return send(res, 200, { ok: 1 }); }
+    if (sub === 'cfg') { const n = { ...(kget('hr', {}) || {}) }; const x = b.cfg || {};
+      for (const k of ['req', 'blockBreak', 'autoOut', 'autoBreak', 'approval']) if (x[k] !== undefined) n[k] = x[k] ? 1 : 0;
+      for (const [k, lo, hi] of [['idle', 0, 240], ['grace', 0, 120], ['maxBreak', 0, 300]]) if (x[k] !== undefined) n[k] = Math.max(lo, Math.min(hi, Math.round(num(x[k]))));
+      for (const k of ['in', 'out']) if (/^\d{2}:\d{2}$/.test(x[k] || '')) n[k] = x[k]; if (Array.isArray(x.off)) n.off = x.off.map(Number).filter(v => v >= 0 && v <= 6);
+      if (x.proof) n.proof = { ...C.proof, selfie: x.proof.selfie ? 1 : 0, geo: x.proof.geo ? 1 : 0, wifi: x.proof.wifi ? 1 : 0, lat: num(x.proof.lat), lng: num(x.proof.lng), radius: Math.max(30, Math.min(5000, Math.round(num(x.proof.radius) || 200))), ips: (Array.isArray(x.proof.ips) ? x.proof.ips : String(x.proof.ips || '').split(/[\s,]+/)).map(s => str(s, 60)).filter(Boolean).slice(0, 20) };
+      if (x.cut) n.cut = { absent: x.cut.absent ? 1 : 0, lateN: Math.max(0, Math.min(30, Math.round(num(x.cut.lateN)))) };
+      if (x.inc) n.inc = { perConf: Math.max(0, num(x.inc.perConf)), perDel: Math.max(0, num(x.inc.perDel)), retCut: Math.max(0, num(x.inc.retCut)), rate: Math.max(0, Math.min(100, num(x.inc.rate))), bonus: Math.max(0, num(x.inc.bonus)) };
+      if (x.alerts) n.alerts = { late: x.alerts.late ? 1 : 0, absent: x.alerts.absent ? 1 : 0, overBreak: x.alerts.overBreak ? 1 : 0 };
+      if (x.sum) n.sum = { on: x.sum.on ? 1 : 0, phone: str(x.sum.phone, 20), time: /^\d{2}:\d{2}$/.test(x.sum.time || '') ? x.sum.time : '22:00' };
+      if (x.assign) n.assign = { on: x.assign.on ? 1 : 0, roles: (Array.isArray(x.assign.roles) ? x.assign.roles : []).filter(r => ROLES[r]) };
+      if (Array.isArray(x.holidays)) n.holidays = x.holidays.filter(h => h && /^\d{4}-\d{2}-\d{2}$/.test(h.d)).map(h => ({ d: h.d, name: str(h.name, 60) || 'Holiday' })).sort((a, b) => a.d.localeCompare(b.d)).slice(0, 200);
+      kset('hr', n); logAct(who, 'Updated HR settings'); return send(res, 200, { cfg: hcfg() }); }
+    if (sub === 'sumtest') { try { await hrNotify(b.phone || C.sum.phone, hrSummary(today)); return send(res, 200, { ok: 1, text: hrSummary(today) }); } catch (e) { return send(res, 400, { error: e.message, text: hrSummary(today) }); } }
+    return send(res, 404, { error: 'Unknown' }); }
   if (parts[0] === 'inbox') { if (!need('orders')) return; const sub = parts[1]; const C = aicfg();
     const pubChat = c => ({ id: c.id, ch: c.ch, name: c.name, phone: c.phone, at: c.at, last: c.last, unread: c.unread || 0, mode: c.mode || '', human: c.human || 0, hreason: c.hreason || '', orders: c.orders || [], sug: c.sug || '', aiErr: c.aiErr || '', win: c.win || 0, eff: aiMode(c, C) });
     if (sub === 'list') { const f = str(b.f, 10), qq = str(b.q, 60).toLowerCase(); let L = db.prepare("SELECT data FROM docs WHERE col='chats' ORDER BY json_extract(data,'$.at') DESC LIMIT 400").all().map(r => J(r.data));
