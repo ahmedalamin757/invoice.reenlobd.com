@@ -312,6 +312,45 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:#fcfbf9}
 .othc{border:1px solid #fed7aa;background:#fffbf5;border-radius:12px;padding:10px 12px;margin:0 0 12px}.othh{font-weight:700;color:#b45309;margin-bottom:6px}.othm{font-size:13px;color:#4338ca;background:#eef2ff;border-radius:8px;padding:6px 10px;margin-bottom:8px}.othm:last-child{margin-bottom:0}
 .othr{display:grid;grid-template-columns:minmax(150px,auto) 1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-top:1px dashed #fde3c3}.othi{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.othi small{color:#888;font-size:11px;width:100%}.othp{font-size:13px;color:#444}.otht{white-space:nowrap}
 @media(max-width:700px){.othr{grid-template-columns:1fr auto auto}.othp{grid-column:1/-1;order:3}}
+
+/* ---- mobile: order tables become cards ---- */
+@media(max-width:700px){
+.wtab{min-width:0!important;font-size:13.5px}.wtab thead{display:none}.wtab,.wtab tbody{display:block}
+.wtab tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px;border:1px solid var(--line);border-radius:14px;margin:0 0 10px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.wtab tr.sel{border-color:var(--red);background:#fff7f7}
+.wtab td{display:block;padding:0!important;border:0!important;background:none!important;min-width:0;order:5;width:auto;max-width:100%}
+.wtab td:empty{display:none}
+.wtab td:first-child{order:0;align-self:flex-start;padding-top:2px!important;width:22px}
+.wtab td.wdt{order:1;flex:1;align-self:flex-start}
+.wtab:not(.oltab) td:last-child{order:2;position:static;box-shadow:none;align-self:flex-start}
+.oltab td:last-child{position:static;box-shadow:none}
+.oltab td:has(.olinv){order:2;align-self:flex-start}
+.wtab td.wcu,.wtab td.wno,.wtab td.olp,.wtab td:has(.wits){order:3;width:100%}
+.wtab td.wcu{border-top:1px dashed #eee!important;padding-top:8px!important}
+.wtab td.wno{order:4}.wtab td:has(.wits){order:4}
+.wtab .wad span{white-space:normal;overflow:visible;max-width:none}
+.wtab .wcu>div{flex-wrap:wrap}
+.wtab td.wno small{display:inline;margin-right:6px}.wtab td.wno div{display:inline}
+.wtab .wits,.wtab .wit{max-width:none}
+.wtab tr:hover td{background:none}
+.wtab td .wcall{margin:0}
+}
+
+/* ---- mobile polish ---- */
+*{-webkit-tap-highlight-color:transparent}html{-webkit-text-size-adjust:100%}
+.edmob{display:none}
+@media(max-width:700px){
+input,select,textarea{font-size:16px!important}
+.scroll,.rcx,.wtabs,.adtabs{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.edmob{display:flex;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:40;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.06)}
+.edmob a{flex:none;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;border:1px solid var(--line);background:#fff}
+.edmob a svg{width:22px;height:22px}.edmob .edmc{color:#16a34a}.edmob .edmw{color:#16a34a}
+.edmob .edmg{flex:1;height:48px;border:0;border-radius:12px;background:#16a34a;color:#fff;font:800 15px var(--f)}
+.edmob .edmg:disabled{opacity:.6}
+body:has(.edmob) #main{padding-bottom:84px}
+.rmt thead{display:none}.rmt,.rmt tbody{display:block}.rmt tr{display:flex;flex-wrap:wrap;gap:4px 12px;padding:10px 12px;border-bottom:1px solid var(--line)}.rmt td{display:block;padding:0!important;border:0!important}.rmt td:nth-child(3),.rmt td:nth-child(5){width:100%}
+.recm .scroll{max-height:70vh!important}
+}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -1495,7 +1534,7 @@ ${o?othCard(o):''}${recCards(d.phone)}${secStrip()}
 <div class="edq"><label>Qty<div class="edst"><button data-a="edq" data-i="${i}" data-k="qty" data-d="-1">−</button><input data-oei="${i}" data-k="qty" value="${c.qty}" inputmode="numeric"><button data-a="edq" data-i="${i}" data-k="qty" data-d="1">+</button></div></label><label>Price<div class="edst"><button data-a="edq" data-i="${i}" data-k="price" data-d="-10">−</button><input data-oei="${i}" data-k="price" value="${c.price}" inputmode="numeric"><button data-a="edq" data-i="${i}" data-k="price" data-d="10">+</button></div></label><label>Total<input value="${(c.price*c.qty).toFixed(2)}" disabled></label></div></div>`}).join('')||'<p class="note">No products yet — click “Search and add products”.</p>'}</div>
 <h6 class="edh">Order total</h6><div class="edbox edc5"><label>Discount<input data-oe="disc" inputmode="numeric" value="${d.disc||''}" placeholder="0"></label><label>Advance<input data-oe="adv" inputmode="numeric" value="${d.adv||''}" placeholder="0"></label><label>Sub Total<input value="${sub}" disabled></label><label>Delivery Charge<input data-oe="ship" inputmode="numeric" value="${ship}"></label><label class="edgt">Grand Total<input value="${grand}" disabled></label></div>${+d.adv?`<p class="note" style="margin:-6px 0 12px">Cash to collect on delivery: <b>${tk(Math.max(0,grand-d.adv))}</b></p>`:''}
 <button class="edgo" data-a="edgo" ${S.busy?'disabled':''}>${S.busy?'Saving…':btn}</button></div>
-<div class="edr">${edSide(E,o,inc,d,sub,ship,grand,meta)}</div></div>`}
+<div class="edr">${edSide(E,o,inc,d,sub,ship,grand,meta)}</div></div>${edMob(d,grand,btn)}`}
 function pkHtml(){const E=S.oe;const d=E.d;const sub=edSub(d);return `<div class="pkm"><div class="pkmh"><h3 style="margin:0;flex:1">Add products</h3><button class="btn s" data-a="edscan">${IC.search} Scan Barcode</button><button class="btn s" data-a="edcustom">＋ Custom Product</button><button class="ib" data-a="pkclose" aria-label="Close">✕</button></div>
 <div class="pkmg">${edPicker(E)}<div class="edord"><div class="edordh"><b>🧩 Selected products</b><span class="note">${d.items.length} item(s) · ${tk(sub)}</span></div><div class="pkmo">${edOrdered(d)}</div><button class="edgo2" data-a="pkclose">Done</button></div></div></div>`}
 function vEd(){const E=S.oe;if(!E)return vWebOrders();if(E.mode=="inc"||(E.mode=="order"&&(D.orders.find(x=>x.id==E.id)||{}).list=="web"))return vEdWeb();const d=E.d;const o=E.mode=='order'?D.orders.find(x=>x.id==E.id):null;const inc=E.mode=='inc'?D.incomplete.find(x=>x.id==E.id):null;
@@ -1523,8 +1562,9 @@ ${E.mode=='order'?`<div style="text-align:right;margin-top:10px"><button class="
 <div class="edside"><div class="card edcalc"><h4>💳 Calculation Details</h4><label>Discount (৳)<input data-oe="disc" inputmode="numeric" value="${d.disc||''}" placeholder="0"></label><label>Delivery Charge (৳)<input data-oe="ship" inputmode="numeric" value="${ship}" placeholder="0"></label><label>Advance (৳)<input data-oe="adv" inputmode="numeric" value="${d.adv||''}" placeholder="0"></label><label>Transaction ID<input data-oe="tran" value="${esc(d.tran||'')}" placeholder="TrxId (bKash/Nagad/Bank)"></label></div>
 <div class="card edsum"><h4>Order Summary</h4><div><span>Items Total</span><b>৳${sub.toLocaleString('en-IN')}</b></div><div><span>Discount</span><b class="up">৳${disc}</b></div><div><span>Delivery Charge</span><b>৳${ship}</b></div><hr><div><span>Grand Total</span><b>৳${grand.toLocaleString('en-IN')}</b></div><div><span>Advance</span><b class="up">৳${adv}</b></div><div class="eddue"><span>Due Amount</span><b>৳${due.toLocaleString('en-IN')}</b></div>
 <button class="edgo2" data-a="edgo" ${S.busy?'disabled':''}>${S.busy?'Saving…':btn}</button><p class="note" style="text-align:center;margin:8px 0 0">Order will be saved as soon as you click.</p></div>
-${E.mode!='new'?edSide(E,o,inc,d,sub,ship,grand,meta):''}</div></div>`}
+${E.mode!='new'?edSide(E,o,inc,d,sub,ship,grand,meta):''}</div></div>${edMob(d,grand,btn)}`}
 
+function edMob(d,grand,btn){const ph=String(d.phone||'');const ok=/^01\d{9}$/.test(ph);return `<div class="edmob">${ok?`<a class="edmc" href="tel:${esc(ph)}" aria-label="Call">${IC.phone}</a><a class="edmw" href="https://wa.me/880${esc(ph.replace(/^0/,''))}" target="_blank" rel="noopener" aria-label="WhatsApp">${IC.wa2}</a>`:''}<button class="edmg" data-a="edgo" ${S.busy?'disabled':''}>${S.busy?'Saving…':esc(String(btn).replace(/\s*\(.*\)$/,''))} · ${tk(grand)}</button></div>`}
 const CANCEL_R=['Customer Request','Out of Stock','Duplicate Order','Wrong Number','Phone Off','No Answer','Fraudulent Order','Price Issue','Advance Payment Issue','Other'];
 const INC_ST=[['New','Processing'],['Good No Response','Good But No Response'],['No Answer','No Response'],['Advance Payment','Advance Payment'],['On Hold','On Hold'],['Called','Called'],['Not Interested','Cancel']];
 function cancelBox(act){const r=S.oe.creason||'';return `<div class="edcbx"><b>Cancellation Details</b><select id="edcr"><option value="">Select a reason…</option>${CANCEL_R.map(x=>`<option ${r==x?'selected':''}>${x}</option>`).join('')}</select>${r=='Other'||r?`<textarea id="edcn" rows="2" placeholder="${r=='Other'?'Write the reason (required)':'Details (optional)'}">${esc(S.oe.cnote||'')}</textarea>`:''}<button class="edcbtn" data-a="${act}">Cancel Order</button></div>`}
