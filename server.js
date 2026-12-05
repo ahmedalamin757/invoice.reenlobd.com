@@ -935,11 +935,29 @@ setInterval(() => { try { const R = mrules().filter(r => r.on && ['abandoned', '
     if (r.ev === 'after_delivery') { const t = mtpl(r.tpl); for (const o of orders) { if (o.status !== 'Delivered') continue; const dd = deliveredAt(o); if (!dd) continue; const a = ageMin(dd); if (a < d || a > d + 3 * 1440) continue; if (t && t.cat === 'promo' && lastId[o.phone] > o.id) continue; const k = 'o' + o.id + ':r' + r.id; if (sentKey(k)) continue; markKey(k); mQueueTpl(r.tpl, o, { ch: r.ch, k, tag: r.tpl }); } } }
 } catch (e) { console.error('marketing timed', e.message); } }, 10 * 60e3);
 /* audiences */
+/* ---------- Imported customers (from the old website) ---------- */
+const ocPhone = v => { let d = String(v ?? '').replace(/[০-৯]/g, c => '০১২৩৪৫৬৭৮৯'.indexOf(c)).replace(/\D/g, ''); if (d.startsWith('880')) d = d.slice(2); else if (d.startsWith('88') && d.length === 13) d = d.slice(2); if (d.length === 10 && d.startsWith('1')) d = '0' + d; return /^01[3-9]\d{8}$/.test(d) ? d : ''; };
+let ocCache = null; const ocAll = () => { if (!ocCache) { ocCache = new Map(); for (const r of db.prepare("SELECT data FROM docs WHERE col='ocust'").all()) { const x = J(r.data); ocCache.set(x.phone, x); } } return ocCache; };
+function ocPids(names, codes) { const P = all('products'); const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9ঀ-৿]+/g, ' ').trim(); const out = new Set();
+  const byName = new Map(P.map(p => [norm(p.name), p.id])); const bySku = new Map(); for (const p of P) { if (p.sku) bySku.set(norm(p.sku), p.id); for (const v of p.vars || []) if (v.sku) bySku.set(norm(v.sku), p.id); }
+  for (const n of names) { const id = byName.get(norm(n)); if (id) out.add(+id); } for (const c of codes) { const id = bySku.get(norm(c)); if (id) out.add(+id); } return [...out]; }
+function ocImport(rows, who, file) { let added = 0, updated = 0, bad = 0; const now = bdNow(); const split = v => String(v || '').split(/\s*,\s*/).map(x => x.trim()).filter(Boolean).slice(0, 30);
+  db.exec('BEGIN'); try { for (const r of rows) { const phone = ocPhone(r.phone); if (!phone) { bad++; continue; } const id = +phone; const old = get('ocust', id);
+      const names = split(r.prods), codes = split(r.codes); const last = /^\d{4}-\d{2}-\d{2}/.test(String(r.last || '')) ? String(r.last).slice(0, 10) : '';
+      const x = { id, phone, name: str(r.name, 80).trim() || (old && old.name) || '', addr: str(r.addr, 300).trim() || (old && old.addr) || '', dist: str(r.dist, 40).trim() || (old && old.dist) || '', src: str(r.src, 30).trim().toUpperCase() || (old && old.src) || '',
+        n: Math.max(0, Math.min(999, Math.round(num(r.n)) || 0)), prods: names.length ? names : (old && old.prods) || [], codes: codes.length ? codes : (old && old.codes) || [], last: last || (old && old.last) || '', at: (old && old.at) || now, upd: now, file: str(file, 80) };
+      x.pids = ocPids(x.prods, x.codes); put('ocust', x); old ? updated++ : added++; } db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; }
+  ocCache = null; global.__custL = null; return { added, updated, bad }; }
 function custIndex() { const C = {}; const prods = Object.fromEntries(all('products').map(p => [p.id, p]));
   for (const o of all('orders')) { if (!/^01[3-9]\d{8}$/.test(String(o.phone || ''))) continue; const c = C[o.phone] = C[o.phone] || { phone: o.phone, name: o.name, addr: o.addr, zone: o.zone, n: 0, done: 0, can: 0, ret: 0, spend: 0, first: o.date, last: o.date, pids: new Set(), cats: new Set(), lastItem: '' };
     c.n++; if (o.date > c.last) { c.last = o.date; c.name = o.name || c.name; c.addr = o.addr || c.addr; c.zone = o.zone || c.zone; c.lastItem = itemTxt((o.items || []).slice(0, 1)); } if (o.date < c.first) c.first = o.date;
     if (['Delivered', 'Partial'].includes(o.status)) { c.done++; try { c.spend += orderTotal(o); } catch (e) { } } else if (['Cancelled', 'Pending Cancel'].includes(o.status)) c.can++; else if (['Returned', 'Pending Return', 'Lost'].includes(o.status)) c.ret++;
     for (const i of o.items || []) { c.pids.add(+i.pid); const p = prods[i.pid]; if (p && p.cat) c.cats.add(p.cat); } }
+  for (const x of ocAll().values()) { let c = C[x.phone]; const d = x.last || '';
+    if (!c) c = C[x.phone] = { phone: x.phone, name: x.name, addr: x.addr, zone: /dhaka|ঢাকা/i.test(x.dist || x.addr || '') ? 'in' : 'out', n: 0, done: 0, can: 0, ret: 0, spend: 0, first: d, last: d, pids: new Set(), cats: new Set(), lastItem: (x.prods || [])[0] || '' };
+    else { if (!c.name) c.name = x.name; if (!c.addr) c.addr = x.addr; if (d && d < c.first) c.first = d; if (d > c.last) c.last = d; }
+    c.n += x.n || 0; c.done += x.n || 0; c.old = { n: x.n || 0, last: x.last || '', prods: x.prods || [], src: x.src || '', dist: x.dist || '' };
+    for (const pid of x.pids || []) { c.pids.add(+pid); const p = prods[pid]; if (p && p.cat) c.cats.add(p.cat); } }
   return C; }
 function audience(f) { f = f || {}; const blocked = new Set(kget('blocked', []) || []); const opt = new Set(optouts().map(x => x.p)); const today = Date.now() + 6 * 3600e3; const days = d => (today - Date.parse(String(d).slice(0, 10) + 'T00:00:00Z')) / 864e5;
   let L = [];
@@ -1796,6 +1814,20 @@ async function api(req, res, url) {
         logAct(who, 'Imported ' + r.made + ' orders from ' + s.name); return send(res, 200, { ok: 1, msg: `Checked ${r.seen} orders: ${r.made} imported, ${r.seen - r.made} already here or skipped. Imported history doesn’t change stock or send messages.`, list: pub() }); }
       if (sub === 'syncnow') { const r = await wImportOrders(s, { after: s.last || new Date(Date.now() - 3600e3).toISOString().slice(0, 19), live: 1, maxPages: 10 }); const L = wsites(); const x = L.find(y => y.id === s.id); if (x) { x.last = r.last || x.last; x.lastRun = bdNow(); x.err = ''; x.runAt = Date.now(); wsave(L); } return send(res, 200, { ok: 1, msg: r.made + ' new order' + (r.made == 1 ? '' : 's') + ' imported', list: pub() }); }
     } catch (e) { return send(res, 400, { error: e.message }); }
+    return send(res, 404, { error: 'Not found' }); }
+  if (parts[0] === 'ocust') { const sub = parts[1]; if (!need(sub === 'find' ? 'orders' : 'customers')) return;
+    if (sub === 'find') { const ph = ocPhone(b.phone); const x = ph && ocAll().get(ph); return send(res, 200, { rec: x ? { name: x.name, addr: x.addr, dist: x.dist, src: x.src, n: x.n, last: x.last, prods: x.prods } : null }); }
+    if (sub === 'import') { if (!['admin', 'manager'].includes(u.role)) return send(res, 403, { error: 'Only an admin or manager can import customers.' }); const rows = Array.isArray(b.rows) ? b.rows.slice(0, 3000) : [];
+      if (b.dry) { const M = ocAll(); let nw = 0, ex = 0, bad = 0; for (const r of rows) { const ph = ocPhone(r.phone); if (!ph) bad++; else if (M.has(ph)) ex++; else nw++; } return send(res, 200, { new: nw, existing: ex, bad }); }
+      const r = ocImport(rows, who, b.file); if (b.last) logAct(who, 'Imported customers from ' + str(b.file, 80)); return send(res, 200, { ...r, total: ocAll().size }); }
+    if (sub === 'list') { const now = Date.now(); if (!global.__custL || now - global.__custL.t > 60e3 || b.fresh) { const C = Object.values(custIndex()).map(c => ({ phone: c.phone, name: c.name || '', addr: c.addr || '', n: c.n, done: c.done, spend: Math.round(c.spend), last: String(c.last || '').slice(0, 10), old: c.old ? 1 : 0, on: c.n - (c.old ? c.old.n : 0), src: c.old ? c.old.src : '', dist: c.old ? c.old.dist : '', prods: c.old ? c.old.prods.slice(0, 3) : [], item: c.lastItem || '' })); global.__custL = { t: now, C }; }
+      let L = global.__custL.C; const q = String(b.q || '').trim().toLowerCase(); const qd = q.replace(/\D/g, '');
+      if (q) { const qp = qd.length >= 3 ? (qd.startsWith('880') ? '0' + qd.slice(3) : qd.startsWith('88') ? qd.slice(2) : qd) : ''; L = L.filter(c => (qp && c.phone.includes(qp)) || c.name.toLowerCase().includes(q) || c.addr.toLowerCase().includes(q)); }
+      if (b.f === 'repeat') L = L.filter(c => c.n > 1); else if (b.f === 'old') L = L.filter(c => c.old); else if (b.f === 'site') L = L.filter(c => c.on > 0);
+      const sort = { last: (a, b) => b.last.localeCompare(a.last), orders: (a, b) => b.n - a.n || b.last.localeCompare(a.last), spend: (a, b) => b.spend - a.spend || b.n - a.n, name: (a, b) => a.name.localeCompare(b.name) }[b.sort] || ((a, b) => b.spend - a.spend || b.n - a.n || b.last.localeCompare(a.last));
+      L = L.slice().sort(sort); const all2 = global.__custL.C; const stats = { total: all2.length, repeat: all2.filter(c => c.n > 1).length, old: all2.filter(c => c.old).length, site: all2.filter(c => c.on > 0).length };
+      if (b.all) return send(res, 200, { rows: L.map(c => [c.name, c.phone, c.n, c.spend, c.last, c.addr]), stats });
+      const per = Math.min(200, Math.max(10, +b.per || 50)), pg = Math.max(1, +b.page || 1); return send(res, 200, { list: L.slice((pg - 1) * per, pg * per), count: L.length, page: pg, per, stats }); }
     return send(res, 404, { error: 'Not found' }); }
   if (parts[0] === 'catalog') { if (!need('marketing')) return; const st = () => { const c = catcfg(); const r = catItems(c, true); const cats = [...new Set(all('products').filter(p => p.active && !p.sample).map(p => p.cat).filter(Boolean))];
       return { cfg: c, gcats: GCATS, cats, feeds: Object.entries(CAT_FEEDS).filter(([, k]) => k !== 'all').map(([u, k]) => ({ k, url: SITE() + u })), sent: r.items.filter(i => !i.skip && !i.off).length, groups: new Set(r.items.filter(i => !i.skip && !i.off).map(i => i.gid)).size, warn: r.warn.filter(w => !c.excl.includes(+w.pid)).slice(0, 80),
