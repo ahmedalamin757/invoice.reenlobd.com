@@ -5,7 +5,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends git ca-certific
 COPY package.json ./
 # Optional modules (WhatsApp QR). If the install fails, the shop still runs and the QR card says so.
 RUN npm install --omit=dev --no-audit --no-fund || echo "Optional modules could not be installed"
-COPY server.js catalog-import.json ./
+COPY server.js catalog-import.json woo-plugin.php ./
 COPY public ./public
 ENV NODE_ENV=production DATA_DIR=/data PORT=3000 NODE_NO_WARNINGS=1
 RUN mkdir -p /data && chown -R node:node /data
