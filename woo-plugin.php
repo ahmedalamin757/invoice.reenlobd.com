@@ -2,13 +2,13 @@
 /**
  * Plugin Name: REENLO Connect
  * Description: Connects this WooCommerce store to the REENLO admin: instant order sync, REENLO order statuses, order protection (duplicate / block / fake-order shield / OTP) and incomplete-checkout capture.
- * Version: 1.0.1
+ * Version: 1.0.2
  * Author: REENLO
  * Requires Plugins: woocommerce
  * WC requires at least: 6.0
  */
 if (!defined('ABSPATH')) exit;
-define('RNC_VER', '1.0.1');
+define('RNC_VER', '1.0.2');
 define('RNC_SERVER', '{{SERVER}}');
 define('RNC_SITE', '{{SITE}}');
 define('RNC_SECRET', '{{SECRET}}');
@@ -28,7 +28,10 @@ function rnc_post($what, $data, $timeout = 10, $blocking = true) {
 		'headers' => array('Content-Type' => 'application/json', 'X-REENLO-Signature' => base64_encode(hash_hmac('sha256', $body, RNC_SECRET, true)), 'X-REENLO-Plugin' => RNC_VER),
 		'body' => $body,
 	));
-	if (!$blocking || is_wp_error($r)) return null;
+	if (!$blocking) return null;
+	if (is_wp_error($r)) { update_option('rnc_last_error', current_time('mysql') . ' — ' . $what . ': ' . $r->get_error_message(), false); return null; }
+	$code = (int) wp_remote_retrieve_response_code($r);
+	if ($code >= 300) update_option('rnc_last_error', current_time('mysql') . ' — ' . $what . ': HTTP ' . $code . ' ' . substr(wp_strip_all_tags(wp_remote_retrieve_body($r)), 0, 120), false);
 	return json_decode(wp_remote_retrieve_body($r), true);
 }
 function rnc_ip() {
@@ -109,7 +112,7 @@ function rnc_order_payload($o) {
 function rnc_new_order($order_id) {
 	$o = wc_get_order($order_id); if (!$o || $o->get_meta('_reenlo_sent')) return;
 	foreach (array('reenlo_did' => '_reenlo_did', '_fbp' => '_reenlo_fbp', '_fbc' => '_reenlo_fbc', '_ttp' => '_reenlo_ttp', '_ga' => '_reenlo_ga') as $c => $k) { $v = rnc_cookie($c); if ($v) $o->update_meta_data($k, $v); }
-	$o->update_meta_data('_reenlo_sent', time()); $o->save();
+	$o->save();
 	rnc_later('push', $order_id);
 }
 /* send after the page/JSON has gone to the customer — fast for them, reliable for us */
@@ -122,14 +125,14 @@ function rnc_flush() {
 	ignore_user_abort(true);
 	if (function_exists('fastcgi_finish_request')) { @fastcgi_finish_request(); } elseif (function_exists('litespeed_finish_request')) { @litespeed_finish_request(); }
 	foreach ($GLOBALS['rnc_q'] as $job) {
-		if ('push' === $job[0]) { $o = wc_get_order($job[1]); if ($o) rnc_post('push', rnc_order_payload($o), 8, true); }
+		if ('push' === $job[0]) { $o = wc_get_order($job[1]); if (!$o) continue; $r = rnc_post('push', rnc_order_payload($o), 15, true); if (is_array($r) && !empty($r['ok'])) { if (!$o->get_meta('_reenlo_sent')) { $o->update_meta_data('_reenlo_sent', time()); $o->save(); } update_option('rnc_last_push', current_time('mysql') . ' (#' . $o->get_order_number() . ')', false); } }
 		else rnc_post($job[0], $job[1], 8, true);
 	}
 	$GLOBALS['rnc_q'] = array();
 }
 /* any later status change on the WooCommerce side (e.g. payment completed) is sent too */
-add_action('woocommerce_order_status_changed', function ($id, $from, $to) { if ('checkout-draft' !== $to && wc_get_order($id) && wc_get_order($id)->get_meta('_reenlo_sent')) rnc_later('push', $id); }, 99, 3);
-add_action('woocommerce_new_order', function ($id) { $o = wc_get_order($id); if ($o && 'checkout-draft' !== $o->get_status() && !$o->get_meta('_reenlo_sent') && (is_admin() || (defined('REST_REQUEST') && REST_REQUEST))) { $o->update_meta_data('_reenlo_sent', time()); $o->save(); rnc_later('push', $id); } }, 99, 1);
+add_action('woocommerce_order_status_changed', function ($id, $from, $to) { if (!in_array($to, array('checkout-draft', 'draft'), true) && wc_get_order($id)) rnc_later('push', $id); }, 99, 3);
+add_action('woocommerce_new_order', function ($id) { $o = wc_get_order($id); if ($o && !in_array($o->get_status(), array('checkout-draft', 'draft'), true) && !$o->get_meta('_reenlo_sent')) rnc_later('push', $id); }, 99, 1);
 add_action('woocommerce_checkout_order_processed', 'rnc_new_order', 99, 1);
 add_action('woocommerce_store_api_checkout_order_processed', function ($o) { rnc_new_order(is_object($o) ? $o->get_id() : $o); }, 99, 1);
 add_action('woocommerce_thankyou', 'rnc_new_order', 5, 1);
@@ -139,8 +142,9 @@ function rnc_inc() {
 	$ph = rnc_phone(isset($_POST['phone']) ? wp_unslash($_POST['phone']) : '');
 	if (!preg_match('/^01[3-9]\d{8}$/', $ph)) wp_send_json(array('ok' => 0));
 	$g = function ($k, $n = 300) { return isset($_POST[$k]) ? mb_substr(sanitize_text_field(wp_unslash($_POST[$k])), 0, $n) : ''; };
-	rnc_post('inc', array('phone' => $ph, 'name' => $g('name', 80), 'addr' => $g('addr'), 'ip' => rnc_ip(), 'did' => rnc_cookie('reenlo_did'), 'items' => rnc_cart_items(), 'ref' => $g('ref'), 'entry' => $g('entry'), 'us' => $g('us', 60), 'um' => $g('um', 60), 'uc' => $g('uc', 100), 'ut' => $g('ut', 100), 'uct' => $g('uct', 100), 'fbp' => rnc_cookie('_fbp'), 'ua' => isset($_SERVER['HTTP_USER_AGENT']) ? mb_substr(sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT'])), 0, 200) : ''), 6, true);
-	wp_send_json(array('ok' => 1));
+	$r = rnc_post('inc', array('phone' => $ph, 'name' => $g('name', 80), 'addr' => $g('addr'), 'ip' => rnc_ip(), 'did' => rnc_cookie('reenlo_did'), 'items' => rnc_cart_items(), 'ref' => $g('ref'), 'entry' => $g('entry'), 'us' => $g('us', 60), 'um' => $g('um', 60), 'uc' => $g('uc', 100), 'ut' => $g('ut', 100), 'uct' => $g('uct', 100), 'fbp' => rnc_cookie('_fbp'), 'ua' => isset($_SERVER['HTTP_USER_AGENT']) ? mb_substr(sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT'])), 0, 200) : ''), 6, true);
+	if (is_array($r) && !empty($r['ok'])) update_option('rnc_last_inc', current_time('mysql') . ' (' . $ph . ')', false);
+	wp_send_json(array('ok' => is_array($r) && !empty($r['ok']) ? 1 : 0));
 }
 add_action('wp_ajax_rnc_inc', 'rnc_inc');
 add_action('wp_ajax_nopriv_rnc_inc', 'rnc_inc');
@@ -170,6 +174,13 @@ new MutationObserver(function(){var els=document.querySelectorAll('.woocommerce-
 }, 99);
 
 /* ---------- hello on activation + daily ---------- */
-register_activation_hook(__FILE__, function () { rnc_post('ping', array('ver' => RNC_VER, 'url' => home_url(), 'wc' => defined('WC_VERSION') ? WC_VERSION : ''), 8); });
+function rnc_ping_now() { delete_option('rnc_last_error'); $r = rnc_post('ping', array('ver' => RNC_VER, 'url' => home_url(), 'wc' => defined('WC_VERSION') ? WC_VERSION : ''), 15); update_option('rnc_ping_ok', is_array($r) && !empty($r['ok']) ? current_time('mysql') : '', false); return $r; }
+register_activation_hook(__FILE__, 'rnc_ping_now');
+add_action('admin_notices', function () {
+	$scr = function_exists('get_current_screen') ? get_current_screen() : null; if (!$scr || 'plugins' !== $scr->id || !current_user_can('manage_woocommerce')) return;
+	if (isset($_GET['rnc_test']) && check_admin_referer('rnc_test')) rnc_ping_now();
+	$ok = get_option('rnc_ping_ok'); $err = get_option('rnc_last_error'); $url = wp_nonce_url(admin_url('plugins.php?rnc_test=1'), 'rnc_test');
+	echo '<div class="notice ' . ($ok ? 'notice-success' : 'notice-error') . '"><p><b>REENLO Connect ' . esc_html(RNC_VER) . ':</b> ' . ($ok ? '✓ connected to ' . esc_html(wp_parse_url(RNC_SERVER, PHP_URL_HOST)) . ' (checked ' . esc_html($ok) . ')' : '✕ NOT connected to ' . esc_html(RNC_SERVER)) . ' · last order sent: <b>' . esc_html(get_option('rnc_last_push', '—')) . '</b> · last incomplete sent: <b>' . esc_html(get_option('rnc_last_inc', '—')) . '</b>' . ($err ? '<br>Last problem: <code>' . esc_html($err) . '</code>' : '') . ' · <a href="' . esc_url($url) . '">Test again</a></p></div>';
+});
 add_action('admin_init', function () { if (get_transient('rnc_ping')) return; set_transient('rnc_ping', 1, DAY_IN_SECONDS); rnc_post('ping', array('ver' => RNC_VER, 'url' => home_url(), 'wc' => defined('WC_VERSION') ? WC_VERSION : ''), 5, false); });
 add_filter('plugin_action_links_' . plugin_basename(__FILE__), function ($l) { $l[] = '<span style="color:#16a34a">Connected to ' . esc_html(wp_parse_url(RNC_SERVER, PHP_URL_HOST)) . '</span>'; return $l; });
