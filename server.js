@@ -532,7 +532,8 @@ const MK_AUTO_DEF = { new: 1, noans: 1, advance: 1, hold: 1, confirmed: 1, preor
 function mtpls() { const saved = kget('mtpl', []) || []; const hide = kget('mtplHide', []) || []; const out = MK_TPL.filter(t => !hide.includes(t.key)).map(t => ({ ...t, ...(saved.find(x => x.key === t.key) || {}), sys: 1 })); return out.concat(saved.filter(x => !MK_TPL.some(t => t.key === x.key))); }
 const mtpl = k => mtpls().find(t => t.key === k);
 function mauto() { const a = kget('mauto', {}) || {}; const o = {}; for (const k of Object.keys(MK_TRIG)) o[k] = { on: k in MK_AUTO_DEF ? MK_AUTO_DEF[k] : 0, ch: 'auto', ...(a[k] || {}) }; o._delay = { abandoned: 60, review: 7, rebuy: 60, ...(a._delay || {}) }; return o; }
-const SITE = () => 'https://' + (kget('mainDomain', '') || process.env.DOMAIN || 'reenlobd.com');
+const SHOP_HOST = () => kget('mainDomain', '') || String(process.env.DOMAIN || '').replace(/^(invoice|admin|www)\./i, '') || 'reenlobd.com';
+const SITE = () => 'https://' + SHOP_HOST();
 const mLink = (tag) => SITE() + '/?utm_source=reenlo_msg&utm_medium=message&utm_campaign=' + encodeURIComponent(tag || 'auto');
 const itemTxt = items => (items || []).map(i => (i.name || ((get('products', i.pid) || {}).name) || 'Item') + (i.v && !/^default$/i.test(i.v) ? ' (' + i.v + ')' : '') + (i.qty > 1 ? ' ×' + i.qty : '')).join(', ');
 function mVars(o, tag) { const c = mcfg(); let tot = 0; try { tot = o.items && o.items[0] && o.items[0].price !== undefined ? orderTotal(o) : priceItems(o.items || []).reduce((a, i) => a + i.price * i.qty, 0); } catch (e) { }
@@ -701,12 +702,14 @@ ${ex ? '\n## উদাহরণ — এভাবে উত্তর দেবে
 - ${kind === 'auto' && C.order ? 'অর্ডার নেওয়ার আগে নাম, ১১ ডিজিটের মোবাইল নম্বর, পুরো ঠিকানা, ঢাকার ভিতরে না বাইরে, প্রোডাক্ট, রং ও পরিমাণ নিশ্চিত করবেন। তারপর মোট টাকাসহ সারাংশ দেখিয়ে কাস্টমার "হ্যাঁ/কনফার্ম" বললে তবেই create_order ডাকবেন। অর্ডার হলে অর্ডার নম্বর জানিয়ে বলবেন আমাদের টিম কল করে কনফার্ম করবে।' : 'আপনি নিজে অর্ডার তৈরি করতে পারবেন না; কাস্টমারের তথ্য নিয়ে বলবেন অর্ডারটি নেওয়া হচ্ছে।'}
 - ডিসকাউন্ট: ${+C.maxDisc > 0 ? 'প্রয়োজনে সর্বোচ্চ ৳' + (+C.maxDisc) + ' পর্যন্ত, এর বেশি নয়।' : 'কোনো ডিসকাউন্ট দেবেন না।'}
 - উত্তর জানা না থাকলে, কাস্টমার মানুষের সাথে কথা বলতে চাইলে, বা অভিযোগ/রিফান্ড হলে handoff_to_human ডাকবেন এবং বলবেন একজন প্রতিনিধি শিগগির উত্তর দেবেন।
-- কাস্টমার ছবি পাঠালে "[ছবি]" দেখবেন — ছবিটা আপনি দেখতে পান না; কোন প্রোডাক্ট জানতে চাইবেন।`; }
+- কাস্টমার ছবি পাঠালে "[ছবি]" দেখবেন — ছবিটা আপনি দেখতে পান না; কোন প্রোডাক্ট জানতে চাইবেন।
+${kind === 'auto' && C.photos ? '- আপনি send_product_photos টুল দিয়ে এই চ্যাটেই প্রোডাক্টের আসল ছবি পাঠাতে পারেন। কাস্টমার ছবি দেখতে চাইলে বা কোনো প্রোডাক্টে আগ্রহ দেখালে অবশ্যই টুলটি ডেকে ছবি পাঠাবেন (নির্দিষ্ট রং চাইলে color দেবেন)। কখনো বলবেন না যে আপনি ছবি পাঠাতে পারেন না, আর ছবির বদলে শুধু লিংক দেবেন না।' : ''}
+- ওয়েবসাইটের লিংক দিলে শুধু ' + SITE() + ' বা product_details-এর link দেবেন; অন্য কোনো ঠিকানা দেবেন না।`; }
 function aiTools(C, kind) { const T = [
   { name: 'product_details', description: 'Full details of one product: description, colours with price and stock, photo count, link.', schema: { type: 'object', properties: { product_id: { type: 'string' } }, required: ['product_id'] } },
   { name: 'order_status', description: 'Recent orders, status and tracking for a mobile number.', schema: { type: 'object', properties: { phone: { type: 'string', description: '11-digit number 01XXXXXXXXX' } }, required: ['phone'] } }];
   if (kind === 'auto') {
-    if (C.photos) T.push({ name: 'send_product_photos', description: 'Send up to 3 photos of a product (optionally one colour) to the customer in this chat.', schema: { type: 'object', properties: { product_id: { type: 'string' }, color: { type: 'string' } }, required: ['product_id'] } });
+    if (C.photos) T.push({ name: 'send_product_photos', description: 'Send up to 3 real photos of a product (optionally one colour) to the customer in this chat. Use the product being discussed; if none was discussed, the one the customer is asking about.', schema: { type: 'object', properties: { product_id: { type: 'string' }, color: { type: 'string' } }, required: ['product_id'] } });
     if (C.order) T.push({ name: 'create_order', description: 'Create a cash-on-delivery order after the customer confirmed the summary.', schema: { type: 'object', properties: { name: { type: 'string' }, phone: { type: 'string' }, address: { type: 'string' }, area: { type: 'string', enum: ['inside_dhaka', 'outside_dhaka'] }, items: { type: 'array', items: { type: 'object', properties: { product_id: { type: 'string' }, color: { type: 'string' }, qty: { type: 'integer' } }, required: ['product_id', 'qty'] } }, discount: { type: 'integer' }, note: { type: 'string' } }, required: ['name', 'phone', 'address', 'area', 'items'] } });
     T.push({ name: 'handoff_to_human', description: 'Ask a staff member to take over this chat.', schema: { type: 'object', properties: { reason: { type: 'string' } }, required: ['reason'] } }); }
   return T; }
@@ -748,22 +751,25 @@ async function aiPost(C, body) { const pv = ['openai', 'gemini'].includes(C.prov
   catch (e) { throw new Error('Could not reach the AI (' + (e.name === 'TimeoutError' ? 'timed out' : 'network error') + ')'); }
   let j = await r.json().catch(() => ({})); const er = Array.isArray(j) ? (j[0] || {}).error : j.error; if (Array.isArray(j) && !er) j = j[0] || {};
   if (!r.ok || er) { const msg = (er && (er.message || er.type || er.status)) || 'HTTP ' + r.status; throw new Error(r.status === 401 || r.status === 403 && /key/i.test(msg) ? 'AI key is wrong (' + r.status + ').' : r.status === 429 ? 'AI limit reached for now (429) — ' + msg.slice(0, 160) : 'AI: ' + msg.slice(0, 300)); } return j; }
+const PIC_RX = /ছবি|ফটো|পিক|picture|photo|pic\b|pics|image|img/i;
 async function aiReply(C, c, L, kind, dry) { const sys = aiSystem(C, c, kind); const H = aiHist(L); if (!H.length) return { text: '' };
+  const lastIn = [...L].reverse().find(m => m.d === 'in'); const wantPic = kind === 'auto' && C.photos && lastIn && PIC_RX.test(lastIn.t || '') && !(L[L.length - 1] && L[L.length - 1].d === 'out' && L[L.length - 1].img);
   if (H[H.length - 1].role !== 'user') H.push({ role: 'user', content: '(স্টাফের জন্য নোট: কাস্টমার নতুন কিছু লেখেননি। কথোপকথন এগিয়ে নিতে পরের ফলো-আপ মেসেজটি লিখুন।)' });
   const tools = aiTools(C, kind); const used = [];
   if (C.provider === 'openai' || C.provider === 'gemini') { const gm = C.provider === 'gemini'; const msgs = [{ role: 'system', content: sys }, ...H];
-    for (let i = 0; i < 6; i++) { const j = await aiPost(C, { model: gm ? C.gmodel : C.omodel, messages: msgs, tools: tools.map(t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.schema } })), ...(gm ? { max_tokens: 1200 } : { max_completion_tokens: 900 }) });
+    for (let i = 0; i < 6; i++) { const force = wantPic && i === 0 && !used.some(u => u.name === 'send_product_photos'); const j = await aiPost(C, { model: gm ? C.gmodel : C.omodel, messages: msgs, tools: tools.filter(t => !force || t.name === 'send_product_photos').map(t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.schema } })), ...(force ? { tool_choice: 'required' } : {}), ...(gm ? { max_tokens: 1200 } : { max_completion_tokens: 900 }) });
       const mm = ((j.choices || [])[0] || {}).message || {}; if (mm.tool_calls && mm.tool_calls.length) { msgs.push(mm);
         for (const tc of mm.tool_calls) { let a = {}; try { a = JSON.parse(tc.function.arguments || '{}'); } catch (e) { } const out = await aiTool(C, c, tc.function.name, a, dry); used.push({ name: tc.function.name, input: a, out }); msgs.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify(out) }); } continue; }
-      return { text: aiClean(mm.content || ''), used }; } return { text: '', used }; }
+      return { text: aiFix(aiClean(mm.content || '')), used }; } return { text: '', used }; }
   const msgs = H.map(x => ({ role: x.role, content: x.content }));
-  for (let i = 0; i < 6; i++) { const j = await aiPost(C, { model: C.model || 'claude-haiku-5-5', max_tokens: 900, system: sys, messages: msgs, tools: tools.map(t => ({ name: t.name, description: t.description, input_schema: t.schema })) });
+  for (let i = 0; i < 6; i++) { const force = wantPic && i === 0; const j = await aiPost(C, { model: C.model || 'claude-haiku-5-5', max_tokens: 900, system: sys, messages: msgs, tools: tools.map(t => ({ name: t.name, description: t.description, input_schema: t.schema })), ...(force ? { tool_choice: { type: 'tool', name: 'send_product_photos' } } : {}) });
     const blocks = j.content || []; const tus = blocks.filter(b => b.type === 'tool_use');
     if (j.stop_reason === 'tool_use' && tus.length) { msgs.push({ role: 'assistant', content: blocks }); const res = [];
       for (const b of tus) { const out = await aiTool(C, c, b.name, b.input, dry); used.push({ name: b.name, input: b.input, out }); res.push({ type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(out) }); }
       msgs.push({ role: 'user', content: res }); continue; }
-    return { text: aiClean(blocks.filter(b => b.type === 'text').map(b => b.text).join('\n')), used }; }
+    return { text: aiFix(aiClean(blocks.filter(b => b.type === 'text').map(b => b.text).join('\n'))), used }; }
   return { text: '', used }; }
+const aiFix = t => String(t || '').replace(/https?:\/\/(invoice|admin)\.reenlobd\.com/gi, SITE());
 const aiClean = t => String(t || '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#+\s*/gm, '').trim();
 async function fbProfile(psid) { const C = aicfg(); if (!C.fb.token) return ''; try { const r = await fetch(GRAPH() + '/v22.0/' + encodeURIComponent(psid) + '?fields=first_name,last_name,name&access_token=' + encodeURIComponent(C.fb.token), { signal: AbortSignal.timeout(8000) }); const j = await r.json(); return j.name || [j.first_name, j.last_name].filter(Boolean).join(' '); } catch (e) { return ''; } }
 function qrIncoming(m) { try { if (!m || !m.key) return; const jid = String(m.key.remoteJid || ''); if (!jid || /@(g\.us|broadcast|newsletter)$/.test(jid) || jid === 'status@broadcast') return;
