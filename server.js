@@ -180,7 +180,7 @@ const thxClean = (b, old) => { const o = { ...THX_DEF, ...(old || {}) }; for (co
   if (typeof d === 'boolean') o[k] = !!b[k]; else if (typeof d === 'number') o[k] = Math.max(0, Math.min(12, Math.round(num(b[k])) || 0)); else o[k] = str(b[k], k === 'steps' ? 300 : 400); }
   const w = String(o.wa || '').replace(/\D/g, '').replace(/^0(1\d{9})$/, '880$1').replace(/^(1\d{9})$/, '880$1'); o.wa = /^8801\d{9}$/.test(w) ? w : ''; o.code = String(o.code || '').toUpperCase().trim(); return o; };
 const thanksPublic = () => { const t = { ...THX_DEF, ...(kget('thanks', {}) || {}) }; const c = t.code && all('coupons').find(x => x.code === t.code && x.on); return { ...t, code: c ? c.code : '' }; };
-const settingsPublic = () => ({ landings: landings().filter(x => x.on), thanks: thanksPublic(), promise: kget('promise', []), catSpin: kget('catSpin', 1), catSpeed: kget('catSpeed', 18), footer: kget('footer', {}), pages: kget('pages', {}), ann: kget('ann'), ship: kget('ship'), trust: kget('trust'), hero: kget('hero'), cats: kget('cats'), pay: { cod: kget('pay').cod, ssl: kget('pay').ssl && !!kget('ssl').store_id } });
+const settingsPublic = () => ({ landings: landings().filter(x => x.on), thanks: thanksPublic(), promise: kget('promise', []), catSpin: kget('catSpin', 1), catSpeed: kget('catSpeed', 18), footer: kget('footer', {}), pages: kget('pages', {}), ann: kget('ann'), ship: kget('ship'), trust: kget('trust'), hero: kget('hero'), cats: kget('cats'), pay: { cod: kget('pay').cod, ssl: kget('pay').ssl && !!kget('ssl').store_id }, track: (() => { const c = cvcfg(); return { fb: c.meta.browser && /^\d{8,20}$/.test(c.meta.pixel) ? c.meta.pixel : '', tt: c.tiktok.browser && c.tiktok.pixel ? c.tiktok.pixel : '', ga: c.ga4.browser && c.ga4.mid ? c.ga4.mid : '', pur: c.bPurchase ? 1 : 0 }; })() });
 const productPublic = p => { const { cost, ...rest } = p; rest.vars = (p.vars || []).map(({ cost, ...v }) => v); return rest; };
 const orderTotal = o => o.items.reduce((a, c) => a + c.price * c.qty, 0) + o.ship - (o.disc || 0);
 function priceItems(items, admin) {
@@ -692,6 +692,150 @@ function campStats(cp) { const ph = new Set(cp.phones || []); const start = cp.s
   const os = all('orders').filter(o => (ph.has(o.phone) && o.date >= start && o.date <= endD) || ((o.meta || {}).uc === 'c' + cp.id)); let rev = 0; for (const o of os) if (!['Cancelled', 'Returned', 'Pending Return', 'Lost', 'Pending Cancel'].includes(o.status)) { try { rev += orderTotal(o); } catch (e) { } }
   const cost = db.prepare("SELECT COALESCE(SUM(json_extract(data,'$.cost')),0) c FROM docs WHERE col='mlog' AND json_extract(data,'$.camp')=?").get(cp.id).c;
   return { orders: os.length, revenue: Math.round(rev), cost: Math.round(cost * 100) / 100, queued: db.prepare("SELECT COUNT(*) n FROM mq WHERE json_extract(data,'$.camp')=?").get(cp.id).n }; }
+/* ---------- Order Protection: duplicate windows, block lists, fake-order shield, OTP ---------- */
+const GD_MSG = 'আপনি কিছুক্ষণ আগে অর্ডার করেছেন। নতুন অর্ডার করতে চাইলে {hotline} নম্বরে কল করুন।';
+const GUARD_DEF = { dup: { phone: { min: 0, msg: GD_MSG }, sku: { min: 0, msg: 'এই পণ্যটি আপনি কিছুক্ষণ আগে অর্ডার করেছেন। আবার অর্ডার করতে চাইলে {hotline} নম্বরে কল করুন।' }, ip: { min: 0, msg: GD_MSG }, dev: { min: 0, msg: 'আপনার ডিভাইস থেকে এই অর্ডার আমরা আগেই পেয়েছি। নতুন অর্ডারের জন্য {hotline} নম্বরে কল করুন।' } },
+  incDays: 0, blockMsg: 'এই মুহূর্তে আপনার অর্ডারটি গ্রহণ করা যাচ্ছে না। অর্ডার করতে {hotline} নম্বরে যোগাযোগ করুন।',
+  shield: { on: 0, rules: [{ id: 1, min: 10, rate: 30, act: 'block' }, { id: 2, min: 5, rate: 40, act: 'otp' }], noData: 'allow', msg: 'এই মুহূর্তে আপনার অর্ডারটি গ্রহণ করা যাচ্ছে না। অর্ডার করতে {hotline} নম্বরে যোগাযোগ করুন।' },
+  otp: { on: 0, newCust: 0, max: 3, text: 'REENLO: আপনার অর্ডার যাচাই কোড {code}। কোডটি কাউকে দেবেন না।' } };
+function gguard() { const g = kget('guard', {}) || {}; const o = { ...GUARD_DEF, ...g }; o.dup = {}; for (const k of ['phone', 'sku', 'ip', 'dev']) o.dup[k] = { ...GUARD_DEF.dup[k], ...((g.dup || {})[k] || {}) }; o.shield = { ...GUARD_DEF.shield, ...(g.shield || {}) }; o.otp = { ...GUARD_DEF.otp, ...(g.otp || {}) }; return o; }
+const gHot = t => String(t || '').replace(/\{hotline\}/g, (kget('mkt', {}) || {}).hotline || '09643221188');
+function gLog(x) { const id = nextId('guardlog'); put('guardlog', { id, at: bdNow(), ...x }); if (id % 200 === 0) db.prepare("DELETE FROM docs WHERE col='guardlog' AND id<?").run(id - 5000); }
+const gAgeMin = d => (Date.now() + 6 * 3600e3 - Date.parse(String(d).slice(0, 16).replace(' ', 'T') + 'Z')) / 60e3;
+const gFmt = m => m >= 1440 ? Math.round(m / 1440) + ' day' + (m >= 2880 ? 's' : '') : m >= 60 ? Math.round(m / 60) + ' hour' + (m >= 120 ? 's' : '') : m + ' min';
+async function otpSend(phone, G) { const k = 'otp:' + phone; const cur = kget(k, null) || {}; const hour = (cur.sends || []).filter(t => Date.now() - t < 3600e3);
+  if (hour.length >= Math.max(1, +G.otp.max || 3)) return { block: gHot('অনেকবার কোড চাওয়া হয়েছে। এক ঘণ্টা পর চেষ্টা করুন অথবা {hotline} নম্বরে কল করুন।'), reason: 'Too many OTP requests' };
+  const code = String(crypto.randomInt(1000, 10000)); const text = String(G.otp.text || GUARD_DEF.otp.text).replace(/\{code\}/g, code); const c = mcfg(); let sent = '';
+  const it = { phone, sms: text, wa: text };
+  if (c.sms.on && (c.sms.key || c.sms.url)) { try { await smsSend(it); sent = 'sms'; } catch (e) { } }
+  if (!sent && QR.st === 'open') { try { await qrSend(it); sent = 'qr'; } catch (e) { } }
+  if (!sent) return { skip: 1 };
+  kset(k, { h: crypto.createHash('sha256').update(code + phone).digest('hex'), exp: Date.now() + 10 * 60e3, tries: 0, sends: [...hour, Date.now()] });
+  return { otp: (sent === 'sms' ? 'আপনার নম্বর ' : 'আপনার WhatsApp ') + phone + '-এ একটি ৪ সংখ্যার কোড পাঠানো হয়েছে। কোডটি লিখে অর্ডার নিশ্চিত করুন।' }; }
+async function guardCheck(req, b, phone, items) { const G = gguard(); const ip = ipOf(req); const did = str(((b.meta || {}).did) || b.did, 64); const base = { phone, name: str(b.name, 80), ip, did, items: items.map(i => i.name + (i.v && i.v !== 'Standard' ? ' (' + i.v + ')' : '')).join(', ').slice(0, 200) };
+  const stop = (reason, msg) => { gLog({ ...base, reason, act: 'blocked' }); return { block: gHot(msg) }; };
+  if ((kget('blocked', []) || []).includes(phone)) return stop('Number is on the block list', G.blockMsg);
+  if (ip && (kget('blockedIp', []) || []).includes(ip)) return stop('IP is on the block list', G.blockMsg);
+  if (did && (kget('blockedDev', []) || []).includes(did)) return stop('Device is on the block list', G.blockMsg);
+  const D = G.dup; const mx = Math.max(+D.phone.min || 0, +D.sku.min || 0, +D.ip.min || 0, +D.dev.min || 0);
+  if (mx > 0) { const rec = all('orders').filter(o => gAgeMin(o.date) < mx); const keys = new Set(items.map(i => i.pid + '|' + i.v));
+    if (+D.phone.min > 0 && rec.some(o => o.phone === phone && gAgeMin(o.date) < +D.phone.min)) return stop('Same number ordered within ' + gFmt(+D.phone.min), D.phone.msg);
+    if (+D.sku.min > 0 && rec.some(o => o.phone === phone && gAgeMin(o.date) < +D.sku.min && (o.items || []).some(i => keys.has(i.pid + '|' + i.v)))) return stop('Same product from same number within ' + gFmt(+D.sku.min), D.sku.msg);
+    if (+D.ip.min > 0 && ip && rec.some(o => o.ip === ip && gAgeMin(o.date) < +D.ip.min)) return stop('Same IP ordered within ' + gFmt(+D.ip.min), D.ip.msg);
+    if (+D.dev.min > 0 && did && rec.some(o => o.did === did && gAgeMin(o.date) < +D.dev.min)) return stop('Same device ordered within ' + gFmt(+D.dev.min), D.dev.msg); }
+  let need = '', why = '';
+  if (G.shield.on) { const fc = fxCfg(); let s = null, err = '';
+    if (fc.on && fc.key) { try { s = (await Promise.race([fxCheck(phone), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 9000))])).summary; } catch (e) { err = e.message; } } else err = 'Fraud check API not set up';
+    if (!s) { if (G.shield.noData === 'block') return stop('Courier data unavailable (' + err + ')', G.shield.msg); if (G.shield.noData === 'otp') { need = 'otp'; why = 'Courier data unavailable'; } }
+    else if (s.total > 0) { const ratio = s.ratio != null ? s.ratio : Math.round(s.success / s.total * 100);
+      for (const r of (G.shield.rules || [])) { if (s.total >= +r.min && ratio <= +r.rate) { const t = 'Courier history ' + ratio + '% success of ' + s.total; if (r.act === 'block') return stop(t, G.shield.msg); if (r.act === 'otp') { need = 'otp'; why = t; } break; } } } }
+  if (!need && G.otp.on && G.otp.newCust && !all('orders').some(o => o.phone === phone && ['Delivered', 'Partial'].includes(o.status))) { need = 'otp'; why = 'New customer'; }
+  if (need === 'otp' && G.otp.on) { const ok = kget('otpok:' + phone, null); if (ok && ok > Date.now()) return { ok: 1 };
+    const code = String(b.otp || '').replace(/\D/g, '');
+    if (code) { const cur = kget('otp:' + phone, null); if (!cur || cur.exp < Date.now()) { const r = await otpSend(phone, G); if (r.skip) return { ok: 1 }; return r.block ? stop(r.reason, r.block) : { otp: 'কোডের মেয়াদ শেষ। নতুন কোড পাঠানো হয়েছে। ' + r.otp }; }
+      if (crypto.createHash('sha256').update(code + phone).digest('hex') === cur.h) { kset('otp:' + phone, null); kset('otpok:' + phone, Date.now() + 30 * 60e3); gLog({ ...base, reason: why + ' → OTP verified', act: 'verified' }); return { ok: 1 }; }
+      cur.tries = (cur.tries || 0) + 1; kset('otp:' + phone, cur.tries >= 5 ? null : cur); return cur.tries >= 5 ? stop('Wrong OTP 5 times', 'ভুল কোড অনেকবার দেওয়া হয়েছে। আবার চেষ্টা করুন অথবা {hotline} নম্বরে কল করুন।') : { otp: 'কোডটি সঠিক নয়। আবার চেষ্টা করুন।', wrong: 1 }; }
+    const r = await otpSend(phone, G); if (r.skip) { gLog({ ...base, reason: why + ' → OTP skipped (no SMS or WhatsApp connected)', act: 'allowed' }); return { ok: 1 }; }
+    if (r.block) return stop(r.reason, r.block); gLog({ ...base, reason: why + ' → OTP sent', act: 'otp' }); return r; }
+  return { ok: 1 }; }
+
+/* ---------- WooCommerce sites: import products & orders ---------- */
+const wsites = () => kget('woosites', []) || [];
+const wsave = L => kset('woosites', L);
+async function wReq(site, path, params, method, bodyObj) { const base = String(site.url || '').trim().replace(/\/+$/, ''); if (!/^https?:\/\//.test(base)) throw new Error('Store URL must start with https://');
+  const q = new URLSearchParams({ ...(params || {}), consumer_key: site.ck || '', consumer_secret: site.cs || '' });
+  let r; try { r = await fetch(base + '/wp-json/wc/v3/' + path + '?' + q, { method: method || 'GET', headers: { 'Content-Type': 'application/json', 'User-Agent': 'REENLO-Admin/1.0' }, body: bodyObj ? JSON.stringify(bodyObj) : undefined, signal: AbortSignal.timeout(40000) }); }
+  catch (e) { throw new Error('Could not reach ' + base + ' (' + (e.name === 'TimeoutError' ? 'timed out' : 'network error') + ')'); }
+  const txt = await r.text(); let j = null; try { j = JSON.parse(txt); } catch (e) { }
+  if (r.status === 401 || r.status === 403) throw new Error('WooCommerce refused the keys (' + ((j && j.message) || r.status) + '). Check the Consumer key/secret and that they have Read/Write permission.');
+  if (r.status === 404) throw new Error('WooCommerce REST API not found at ' + base + '. Check the Store URL, and in WordPress → Settings → Permalinks choose anything except “Plain”.');
+  if (!r.ok || !j) throw new Error('WooCommerce: ' + ((j && j.message) || ('HTTP ' + r.status + ' ' + txt.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 120))));
+  return { j, total: +r.headers.get('x-wp-total') || 0, pages: +r.headers.get('x-wp-totalpages') || 1 }; }
+const wPhone = p => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('880')) d = d.slice(2); else if (d.startsWith('88')) d = d.slice(2); if (d.length === 10 && d[0] === '1') d = '0' + d; return d; };
+const wDate = s => { const d = String(s || '').replace('T', ' ').slice(0, 16); return /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(d) ? d : bdNow(); };
+const wNorm = s => String(s || '').toLowerCase().replace(/[^a-z0-9ঀ-৿]+/g, ' ').trim();
+async function wImportProducts(site, create) { const map = kget('woomap:' + site.id, {}) || {}; let page = 1, pages = 1, linked = 0, made = 0, seen = 0;
+  const ours = () => all('products').filter(p => p.active !== 0);
+  while (page <= pages && page <= 40) { const r = await wReq(site, 'products', { per_page: 50, page, status: 'any' }); pages = r.pages;
+    for (const w of r.j) { seen++; let vs = [];
+      if (w.type === 'variable') { try { vs = (await wReq(site, 'products/' + w.id + '/variations', { per_page: 100 })).j; } catch (e) { } }
+      const skus = [w.sku, ...vs.map(v => v.sku)].filter(Boolean).map(x => x.toUpperCase());
+      let p = ours().find(x => x.woo && x.woo.s === site.id && x.woo.id === w.id) || ours().find(x => skus.length && [x.sku, ...(x.vars || []).map(v => v.sku)].filter(Boolean).some(s => skus.includes(String(s).toUpperCase()))) || ours().find(x => wNorm(x.name) === wNorm(w.name));
+      const vName = v => (v.attributes || []).map(a => a.option).filter(Boolean).join(' / ') || 'Standard';
+      if (!p && create) { const pr = v => { const reg = +v.regular_price || +v.price || 0, sale = +v.sale_price || 0; const price = sale && sale < reg ? sale : reg; return { price, cmp: reg > price ? reg : 0, regular: reg, sale: sale && sale < reg ? sale : 0, cost: 0 }; };
+        const img = ((w.images || [])[0] || {}).src || ''; const gallery = (w.images || []).slice(1, 8).map(i => i.src).filter(x => /^https:\/\//.test(x));
+        const vars = (vs.length ? vs : [w]).map(v => ({ n: vs.length ? vName(v) : 'Standard', color: '', size: '', hex: '#333333', stock: v.manage_stock ? Math.max(0, +v.stock_quantity || 0) : (v.stock_status === 'outofstock' ? 0 : null), back: v.backorders && v.backorders !== 'no' ? 1 : 0, imgs: [((v.image || {}).src) || img].filter(x => /^https:\/\//.test(x || '')), sku: v.sku || '', ...pr(v) }));
+        const ch = vars.reduce((m, v) => v.price < m.price ? v : m, vars[0]);
+        p = { id: nextId('products'), name: w.name, url: '', cat: 'backpack', cats: ['backpack'], t: 'backpack', desc: String(w.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 8000), descHtml: '', pub: 0, active: 1, sample: 0, regular: ch.regular, sale: ch.sale, price: ch.price, cmp: ch.cmp, cost: 0, costBase: 0, feat: 0, freeShip: 0, protect: 0,
+          img: /^https:\/\//.test(img) ? img : '', gallery, sku: w.sku || '', manage: vars.some(v => v.stock != null) ? 1 : 0, status: 'instock', backorder: 0, colors: [], sizes: [], combos: {}, vars, spec: {}, woo: { s: site.id, id: w.id } };
+        put('products', p); made++; }
+      else if (p) { if (!p.woo) { p.woo = { s: site.id, id: w.id }; put('products', p); } linked++; }
+      if (!p) continue;
+      map[w.id] = { pid: p.id, v: (p.vars[0] || {}).n };
+      for (const v of vs) { const n = vName(v); const m = p.vars.find(x => (v.sku && x.sku && x.sku.toUpperCase() === v.sku.toUpperCase())) || p.vars.find(x => wNorm(x.n) === wNorm(n)) || p.vars.find(x => wNorm(n).includes(wNorm(x.color || x.n))) || p.vars[0]; if (m) map[w.id + ':' + v.id] = { pid: p.id, v: m.n }; } }
+    page++; }
+  kset('woomap:' + site.id, map); return { seen, linked, made }; }
+const W_ST = { pending: 'Pending', processing: 'Pending', 'on-hold': 'Pending', completed: 'Delivered', cancelled: 'Cancelled', failed: 'Cancelled', refunded: 'Returned', 'checkout-draft': '' };
+function wImportOrder(site, w, live) { if (!w || !w.id) return 0; if (all('orders').some(o => o.woo && o.woo.s === site.id && o.woo.id === w.id)) return 0;
+  const st = W_ST[w.status] ?? 'Pending'; if (!st) return 0; const map = kget('woomap:' + site.id, {}) || {}; const B = w.billing || {}, Sh = w.shipping || {};
+  const items = (w.line_items || []).map(li => { const m = map[li.product_id + ':' + li.variation_id] || map[li.product_id]; const p = m && get('products', m.pid); const qty = Math.max(1, +li.quantity || 1); const price = Math.round((+li.total || 0) / qty) || Math.round(+li.price || 0);
+    if (p) { const v = p.vars.find(x => x.n === m.v) || p.vars[0]; return { pid: p.id, name: p.name, v: v.n, hex: v.hex || '', img: (v.imgs || [])[0] || p.img || '', sku: v.sku || li.sku || '', qty, price, cost: v.cost || p.cost || 0, free: 0 }; }
+    return { pid: 0, custom: 1, name: String(li.name || 'Item').slice(0, 120), v: (li.meta_data || []).filter(x => !String(x.key).startsWith('_')).map(x => x.display_value || x.value).join(' / ').slice(0, 40) || 'Standard', hex: '', img: ((li.image || {}).src) || '', sku: li.sku || '', qty, price, cost: 0, free: 0 }; });
+  if (!items.length) return 0;
+  const addr = [B.address_1 || Sh.address_1, B.address_2 || Sh.address_2, B.city || Sh.city, B.state || Sh.state].filter(Boolean).join(', ').slice(0, 300);
+  const md = Object.fromEntries((w.meta_data || []).map(x => [x.key, x.value])); const mv = k => str(md['_wc_order_attribution_' + k] || '', 200);
+  const o = { id: nextId('orders', 1001), date: wDate(w.date_created), name: str([B.first_name, B.last_name].filter(Boolean).join(' ') || [Sh.first_name, Sh.last_name].join(' '), 80) || 'Customer', phone: wPhone(B.phone || Sh.phone), addr: addr || '—',
+    zone: /dhaka|ঢাকা/i.test(addr) ? 'in' : 'out', pay: w.payment_method === 'cod' || !w.payment_method ? 'cod' : 'ssl', paid: w.date_paid && w.payment_method !== 'cod' ? Math.round(+w.total || 0) : 0, note: str(w.customer_note, 300), items,
+    ship: Math.round(+w.shipping_total || 0), disc: Math.round(+w.discount_total || 0), coupon: str(((w.coupon_lines || [])[0] || {}).code || '', 30).toUpperCase(), status: st, list: st === 'Pending' ? 'web' : 'main',
+    meta: { ref: mv('referrer'), entry: mv('session_entry'), us: mv('utm_source'), um: mv('utm_medium'), uc: mv('utm_campaign'), ut: mv('utm_term'), uct: mv('utm_content'), fbp: '', fbc: '', dev: mv('device_type'), ua: mv('user_agent') }, ip: str(w.customer_ip_address, 60),
+    src: site.name || 'WooCommerce', woo: { s: site.id, id: w.id, n: String(w.number || w.id), st: w.status }, log: [bdNow() + ' Imported from ' + (site.name || 'WooCommerce') + ' — Woo order #' + (w.number || w.id) + ' (' + w.status + ')' + (live ? '' : ' · history import')] };
+  put('orders', o);
+  if (live) { if (site.stock) moveStock(o.items.filter(i => i.pid), -1, 'Woo order #' + o.woo.n, site.name || 'WooCommerce'); if (o.status === 'Pending') mktFire('o', o.id, '_new'); { const fc = fxCfg(); if (fc.on && fc.key && fc.auto && /^01\d{9}$/.test(o.phone)) fxCheck(o.phone).catch(() => { }); }
+    if (site.newStatus && site.newStatus !== w.status) wReq(site, 'orders/' + w.id, {}, 'PUT', { status: site.newStatus }).catch(() => { }); }
+  return 1; }
+async function wImportOrders(site, opt) { let page = 1, pages = 1, made = 0, seen = 0; const P = { per_page: 50, orderby: 'date', order: 'asc' }; if (opt.after) { P.after = opt.after; P.dates_are_gmt = 'true'; } if (opt.before) { P.before = opt.before; P.dates_are_gmt = 'true'; } if (opt.status) P.status = opt.status;
+  let last = site.last || '';
+  while (page <= pages && page <= (opt.maxPages || 200)) { const r = await wReq(site, 'orders', { ...P, page }); pages = r.pages; for (const w of r.j) { seen++; made += wImportOrder(site, w, !!opt.live); if ((w.date_created_gmt || '') > last) last = w.date_created_gmt; } page++; }
+  return { seen, made, last }; }
+const WBUSY = {};
+setInterval(async () => { for (const s of wsites().filter(x => x.auto && x.ck && x.cs)) { if (WBUSY[s.id] || Date.now() - (s.runAt || 0) < Math.max(2, +s.every || 5) * 60e3) continue; WBUSY[s.id] = 1;
+  try { const r = await wImportOrders(s, { after: s.last || new Date(Date.now() - 3600e3).toISOString().slice(0, 19), live: 1, maxPages: 5 }); const L = wsites(); const x = L.find(y => y.id === s.id); if (x) { x.last = r.last || x.last; x.runAt = Date.now(); x.err = ''; x.lastRun = bdNow(); x.auto_n = (x.auto_n || 0) + r.made; wsave(L); } }
+  catch (e) { const L = wsites(); const x = L.find(y => y.id === s.id); if (x) { x.runAt = Date.now(); x.err = e.message; x.lastRun = bdNow(); wsave(L); } } finally { WBUSY[s.id] = 0; } } }, 60e3);
+
+/* ---------- Confirmed Purchase Tracking: Meta CAPI · TikTok Events · GA4 ---------- */
+const CV_DEF = { trigger: 'Confirmed', bPurchase: 0, meta: { on: 0, pixel: '', token: '', test: '', browser: 1 }, tiktok: { on: 0, pixel: '', token: '', test: '', browser: 1 }, ga4: { on: 0, mid: '', secret: '', browser: 1 } };
+function cvcfg() { const c = kget('convt', {}) || {}; const o = { ...CV_DEF, ...c }; for (const k of ['meta', 'tiktok', 'ga4']) o[k] = { ...CV_DEF[k], ...(c[k] || {}) }; return o; }
+const sha = v => crypto.createHash('sha256').update(String(v).trim().toLowerCase()).digest('hex');
+const CV_LATER = { Confirmed: ['Confirmed', 'Processing', 'Packed', 'Shipped', 'Delivered', 'Partial'], Packed: ['Packed', 'Shipped', 'Delivered', 'Partial'], Shipped: ['Shipped', 'Delivered', 'Partial'], Delivered: ['Delivered', 'Partial'] };
+function cvLog(x) { const id = nextId('convlog'); put('convlog', { id, at: bdNow(), ...x }); if (id % 200 === 0) db.prepare("DELETE FROM docs WHERE col='convlog' AND id<?").run(id - 5000); }
+function cvData(o) { const m = o.meta || {}; const ph = /^01\d{9}$/.test(o.phone || '') ? '880' + o.phone.slice(1) : String(o.phone || '').replace(/\D/g, ''); const nm = String(o.name || '').trim().split(/\s+/);
+  return { ph, fn: nm[0] || '', ln: nm.slice(1).join(' '), value: Math.round(orderTotal(o)), items: (o.items || []).map(i => ({ id: String(i.sku || (i.pid ? i.pid + (i.v ? '-' + i.v : '') : i.name)), name: i.name, qty: i.qty, price: i.price })), m, eid: 'reenlo_' + o.id, url: m.entry || SITE() }; }
+async function cvMeta(c, o, test) { const d = cvData(o); const body = { data: [{ event_name: 'Purchase', event_time: Math.floor(Date.now() / 1000), event_id: d.eid, action_source: 'website', event_source_url: d.url,
+    user_data: { ph: d.ph ? [sha(d.ph)] : undefined, fn: d.fn ? [sha(d.fn)] : undefined, ln: d.ln ? [sha(d.ln)] : undefined, country: [sha('bd')], external_id: d.ph ? [sha(d.ph)] : undefined, fbp: d.m.fbp || undefined, fbc: d.m.fbc || undefined, client_ip_address: o.ip || undefined, client_user_agent: d.m.ua || undefined },
+    custom_data: { currency: 'BDT', value: d.value, order_id: String(o.id), content_type: 'product', content_ids: d.items.map(i => i.id), contents: d.items.map(i => ({ id: i.id, quantity: i.qty, item_price: i.price })), num_items: d.items.reduce((a, i) => a + i.qty, 0) } }], access_token: c.token };
+  if (test || c.test) body.test_event_code = test || c.test;
+  let r; try { r = await fetch('https://graph.facebook.com/v22.0/' + encodeURIComponent(c.pixel) + '/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(20000) }); } catch (e) { throw new Error('Could not reach Meta (network error)'); }
+  const j = await r.json().catch(() => ({})); if (j.error) throw new Error(j.error.code === 190 ? 'Meta access token is invalid or expired — paste a new one.' : 'Meta: ' + (j.error.error_user_msg || j.error.message)); return 'events_received: ' + (j.events_received ?? '?'); }
+async function cvTikTok(c, o, test) { const d = cvData(o); const body = { event_source: 'web', event_source_id: c.pixel, ...(test || c.test ? { test_event_code: test || c.test } : {}), data: [{ event: 'CompletePayment', event_time: Math.floor(Date.now() / 1000), event_id: d.eid,
+    user: { phone: d.ph ? sha('+' + d.ph) : undefined, external_id: d.ph ? sha(d.ph) : undefined, ttclid: d.m.ttclid || undefined, ttp: d.m.ttp || undefined, ip: o.ip || undefined, user_agent: d.m.ua || undefined }, page: { url: d.url },
+    properties: { currency: 'BDT', value: d.value, order_id: String(o.id), content_type: 'product', contents: d.items.map(i => ({ content_id: i.id, content_name: i.name, quantity: i.qty, price: i.price })) } }] };
+  let r; try { r = await fetch('https://business-api.tiktok.com/open_api/v1.3/event/track/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Access-Token': c.token }, body: JSON.stringify(body), signal: AbortSignal.timeout(20000) }); } catch (e) { throw new Error('Could not reach TikTok (network error)'); }
+  const j = await r.json().catch(() => ({})); if (j.code !== 0) throw new Error('TikTok: ' + (j.message || 'HTTP ' + r.status)); return 'ok'; }
+async function cvGa4(c, o) { const d = cvData(o); const cid = String(d.m.ga || '').split('.').slice(-2).join('.') || (crypto.createHash('md5').update(d.ph || String(o.id)).digest('hex').slice(0, 10) + '.' + o.id);
+  const body = { client_id: cid, events: [{ name: 'purchase', params: { transaction_id: String(o.id), value: d.value, currency: 'BDT', shipping: o.ship || 0, items: d.items.map(i => ({ item_id: i.id, item_name: i.name, price: i.price, quantity: i.qty })) } }] };
+  let r; try { r = await fetch('https://www.google-analytics.com/mp/collect?measurement_id=' + encodeURIComponent(c.mid) + '&api_secret=' + encodeURIComponent(c.secret), { method: 'POST', body: JSON.stringify(body), signal: AbortSignal.timeout(20000) }); } catch (e) { throw new Error('Could not reach Google Analytics (network error)'); }
+  if (!r.ok) throw new Error('GA4: HTTP ' + r.status); return 'accepted'; }
+const CV_FN = { meta: cvMeta, tiktok: cvTikTok, ga4: cvGa4 };
+const cvReady = (k, x) => x.on && (k === 'ga4' ? x.mid && x.secret : x.pixel && x.token);
+async function cvSend(o, only, test) { const c = cvcfg(); const out = [];
+  for (const k of ['meta', 'tiktok', 'ga4']) { if (only && only !== k) continue; const x = c[k]; if (!test && !cvReady(k, x)) continue; if (test && !(k === 'ga4' ? x.mid && x.secret : x.pixel && x.token)) { out.push({ plat: k, ok: 0, err: 'Fill in the ID and token first' }); continue; }
+    const key = 'cv:' + k + ':' + o.id; if (!test) { if (sentKey(key)) continue; markKey(key); }
+    try { const msg = await CV_FN[k](x, o, test); cvLog({ plat: k, oid: o.id, ok: 1, msg, test: test ? 1 : 0, value: Math.round(orderTotal(o)) }); out.push({ plat: k, ok: 1, msg }); }
+    catch (e) { cvLog({ plat: k, oid: o.id, ok: 0, err: e.message, test: test ? 1 : 0, value: Math.round(orderTotal(o)) }); out.push({ plat: k, ok: 0, err: e.message }); if (!test && /network|timed/.test(e.message)) db.prepare('DELETE FROM msent WHERE k=?').run(key); } }
+  return out; }
+function cvFire(o, s) { const c = cvcfg(); if (!(CV_LATER[c.trigger] || CV_LATER.Confirmed).includes(s)) return; if (!['meta', 'tiktok', 'ga4'].some(k => cvReady(k, c[k]))) return; setTimeout(() => { const x = get('orders', o.id); if (x && (CV_LATER[c.trigger] || []).includes(x.status)) cvSend(x).catch(() => { }); }, 2000); }
+setInterval(() => { try { const c = cvcfg(); if (!['meta', 'tiktok', 'ga4'].some(k => cvReady(k, c[k]))) return; const L = CV_LATER[c.trigger] || CV_LATER.Confirmed;
+  for (const o of all('orders').filter(o => L.includes(o.status) && gAgeMin(o.date) < 6 * 1440).slice(-200)) for (const k of ['meta', 'tiktok', 'ga4']) if (cvReady(k, c[k]) && !sentKey('cv:' + k + ':' + o.id) && (o.log || []).some(l => /→ (Confirmed|Processing|Packed|Shipped|Delivered|Partial)/.test(l) && gAgeMin(l.slice(0, 16)) < 2880)) { cvSend(o, k).catch(() => { }); } } catch (e) { } }, 15 * 60e3);
 /* ---------- SSLCommerz ---------- */
 const sslBase = () => kget('ssl').live ? 'https://securepay.sslcommerz.com' : 'https://sandbox.sslcommerz.com';
 async function sslInit(o, origin) {
@@ -734,23 +878,25 @@ async function api(req, res, url) {
         if (st.status === 'failed') { x.st = 'failed'; x.err = (((st.errors || [])[0] || {}).title || 'Failed') + ' (WhatsApp)'; } else if ((rank[st.status] || 0) > (rank[x.st] || 0)) x.st = st.status; put('mlog', x); }
       for (const mm of v.messages || []) { const ph = '0' + String(mm.from || '').replace(/^880/, ''); const t = String((mm.text || {}).body || '').trim(); if (/^01[3-9]\d{8}$/.test(ph) && /^(stop|unsubscribe|বন্ধ)$/i.test(t)) optAdd(ph, 'Replied STOP on WhatsApp'); } } } catch (e) { }
     return send(res, 200, { ok: 1 }); }
+  { const wm = p.match(/^\/api\/woo\/hook\/([a-z0-9]{6,20})$/); if (wm && m === 'POST') { const raw = await new Promise((ok, no) => { let d = ''; req.on('data', c => { d += c; if (d.length > 5e6) { req.destroy(); no(new Error('big')); } }); req.on('end', () => ok(d)); }).catch(() => ''); const st = wsites().find(x => x.id === wm[1]); if (!st) return send(res, 404, { error: 'Unknown site' });
+    const sig = String(req.headers['x-wc-webhook-signature'] || ''); if (!sig) return send(res, 200, { ok: 1 }); const exp = crypto.createHmac('sha256', st.secret || '').update(raw).digest('base64'); if (sig.length !== exp.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(exp))) return send(res, 401, { error: 'Bad signature' });
+    let j = null; try { j = JSON.parse(raw); } catch (e) { } if (j && j.id && /order/.test(String(req.headers['x-wc-webhook-topic'] || 'order'))) { try { wImportOrder(st, j, true); } catch (e) { console.error('woo hook', e.message); } } return send(res, 200, { ok: 1 }); } }
   if (m === 'GET' && (p === '/api/oauth/tiktok' || p === '/api/oauth/google')) return await oauthCallback(p.split('/')[3], q, res);
   if (p === '/api/store' && m === 'GET') { return send(res, 200, { settings: settingsPublic(), products: all('products').filter(x => x.active && x.pub !== 0).map(productPublic), reviews: all('reviews').filter(r => r.ok).map(({ phone, ...r }) => r) }); }
   if (p === '/api/orders' && m === 'POST') {
     if (limited('order:' + ipOf(req), 15)) return send(res, 429, { error: 'Too many orders from this connection. Please call 09643221188.' });
     const b = await body(req); const name = str(b.name, 80), phone = str(b.phone, 11), addr = str(b.addr, 300);
     if (!name || !phoneOk(phone) || addr.length < 6) return send(res, 400, { error: 'Please check your name, phone and address.' });
-    if (kget('blocked', []).includes(phone)) return send(res, 403, { error: 'We could not place this order. Please call 09643221188.' });
-    if ((kget('blockedIp', []) || []).includes(ipOf(req))) return send(res, 403, { error: 'We could not place this order. Please call 09643221188.' });
     const todayCount = all('orders').filter(o => o.phone === phone && o.date.startsWith(bdToday())).length;
     if (todayCount >= (kget('rules').maxPerDay || 3)) return send(res, 429, { error: 'Too many orders from this number today. Please call 09643221188.' });
     let items; try { items = priceItems(b.items); if (items.some(i => get('products', i.pid).pub === 0)) throw new Error('A product in your cart is no longer available.'); } catch (e) { return send(res, 400, { error: e.message }); }
     for (const it of items) { const v = get('products', it.pid).vars.find(x => x.n === it.v); if (!v || (v.stock != null && v.stock < it.qty && !v.back)) return send(res, 409, { error: `${it.name} (${it.v}) is out of stock.` }); }
+    { const g = await guardCheck(req, b, phone, items); if (g.block) return send(res, 403, { error: g.block }); if (g.otp) return send(res, 428, { error: g.otp, otp: 1, wrong: g.wrong ? 1 : 0 }); }
     const sh = kget('ship'), zone = b.zone === 'out' ? 'out' : 'in', sub = items.reduce((a, c) => a + c.price * c.qty, 0);
     let ship = zone === 'in' ? sh.in : sh.out; if ((sh.free && sub >= sh.free) || items.some(i => i.free)) ship = 0;
     const cc = couponCheck(b.coupon, sub, ship, phone); if (b.coupon && cc.error) return send(res, 400, { error: cc.error }); const disc = cc.disc || 0; const pay = b.pay === 'ssl' && settingsPublic().pay.ssl ? 'ssl' : 'cod';
     if (b.pay === 'ssl' && pay !== 'ssl') return send(res, 400, { error: 'Online payment is not available right now. Please choose Cash on Delivery.' });
-    const o = { id: nextId('orders', 1001), date: bdNow(), name, phone, addr, zone, pay, paid: 0, note: str(b.note, 300), items, ship, disc, coupon: disc ? str(b.coupon, 30).toUpperCase() : '', status: 'Pending', list: 'web', meta: (() => { const m = b.meta && typeof b.meta === 'object' ? b.meta : {}; const ua = String(req.headers['user-agent'] || ''); return { ref: str(m.ref, 300), entry: str(m.entry, 300), us: str(m.us, 60), um: str(m.um, 60), uc: str(m.uc, 100), ut: str(m.ut, 100), uct: str(m.uct, 100), fbp: str(m.fbp, 80), fbc: str(m.fbc, 200), dev: /Mobi|Android|iPhone/i.test(ua) ? 'Mobile' : /iPad|Tablet/i.test(ua) ? 'Tablet' : 'Desktop', ua: str(ua, 200) }; })(), src: 'Website', camp: str(b.utm, 100), staff: 0, cn: '', notes: [], log: [bdNow() + ' Order placed on website'], ip: ipOf(req) };
+    const o = { id: nextId('orders', 1001), date: bdNow(), name, phone, addr, zone, pay, paid: 0, note: str(b.note, 300), items, ship, disc, coupon: disc ? str(b.coupon, 30).toUpperCase() : '', status: 'Pending', list: 'web', meta: (() => { const m = b.meta && typeof b.meta === 'object' ? b.meta : {}; const ua = String(req.headers['user-agent'] || ''); return { ref: str(m.ref, 300), entry: str(m.entry, 300), us: str(m.us, 60), um: str(m.um, 60), uc: str(m.uc, 100), ut: str(m.ut, 100), uct: str(m.uct, 100), fbp: str(m.fbp, 80), fbc: str(m.fbc, 200), ttclid: str(m.ttclid, 200), ttp: str(m.ttp, 100), ga: str(m.ga, 60), dev: /Mobi|Android|iPhone/i.test(ua) ? 'Mobile' : /iPad|Tablet/i.test(ua) ? 'Tablet' : 'Desktop', ua: str(ua, 200) }; })(), ip: ipOf(req), did: str((b.meta || {}).did, 64), src: 'Website', camp: str(b.utm, 100), staff: 0, cn: '', notes: [], log: [bdNow() + ' Order placed on website'], ip: ipOf(req) };
     put('orders', o); moveStock(items, -1, 'Order #' + o.id, 'Website'); mktFire('o', o.id, '_new');
     if (o.coupon) { const c = all('coupons').find(x => x.code === o.coupon); if (c) { c.used++; put('coupons', c); } }
     db.prepare("DELETE FROM docs WHERE col='incomplete' AND json_extract(data,'$.phone')=? AND json_extract(data,'$.st')='New'").run(phone);
@@ -760,9 +906,10 @@ async function api(req, res, url) {
   }
   if (p === '/api/incomplete' && m === 'POST') {
     const b = await body(req); const phone = str(b.phone, 11); if (!phoneOk(phone)) return send(res, 400, { error: 'phone' });
+    { const G = gguard(); if ((kget('blocked', []) || []).includes(phone)) return send(res, 200, { ok: 1 }); if (G.incDays > 0 && all('orders').some(o => o.phone === phone && gAgeMin(o.date) < G.incDays * 1440)) return send(res, 200, { ok: 1, skip: 1 }); }
     const ex = all('incomplete').find(i => i.phone === phone && i.st === 'New'); const items = (Array.isArray(b.items) ? b.items : []).slice(0, 10).map(i => ({ pid: +i.pid, v: str(i.v, 30), qty: Math.max(1, Math.min(20, num(i.qty))) }));
     const mt = b.meta && typeof b.meta === 'object' ? b.meta : {}; const ua = String(req.headers['user-agent'] || '');
-    put('incomplete', { ...(ex || { id: nextId('incomplete'), st: 'New', first: bdNow() }), date: bdNow(), phone, name: str(b.name, 80), addr: str(b.addr, 300), items, ip: ipOf(req), meta: { ref: str(mt.ref, 300), entry: str(mt.entry, 300), us: str(mt.us, 60), um: str(mt.um, 60), uc: str(mt.uc, 100), fbp: str(mt.fbp, 80), dev: /Mobi|Android|iPhone/i.test(ua) ? 'Mobile' : 'Desktop' } }); return send(res, 200, { ok: 1 });
+    put('incomplete', { ...(ex || { id: nextId('incomplete'), st: 'New', first: bdNow() }), date: bdNow(), phone, name: str(b.name, 80), addr: str(b.addr, 300), items, ip: ipOf(req), did: str(mt.did, 64), meta: { ref: str(mt.ref, 300), entry: str(mt.entry, 300), us: str(mt.us, 60), um: str(mt.um, 60), uc: str(mt.uc, 100), fbp: str(mt.fbp, 80), dev: /Mobi|Android|iPhone/i.test(ua) ? 'Mobile' : 'Desktop' } }); return send(res, 200, { ok: 1 });
   }
   if (p === '/api/reviews' && m === 'POST') {
     if (limited('review:' + ipOf(req), 8)) return send(res, 429, { error: 'Too many reviews from this device. Please try again later.' });
@@ -1051,6 +1198,67 @@ async function api(req, res, url) {
       for (const x of chain) { try { const r = x === 'wa' ? await waSend(it) : x === 'qr' ? await qrSend(it) : await smsSend(it); mLog({ phone: ph, name: 'Test', ch: x, tpl: t.key, text: x === 'sms' ? it.sms : it.wa, st: 'sent', wid: r.wid, cost: r.cost || 0 }); return send(res, 200, { ok: 1, msg: 'Sent via ' + CH_N[x] + (errs.length ? ' (' + errs.join(' · ') + ')' : '') }); } catch (e) { errs.push(CH_N[x] + ': ' + e.message); } }
       return send(res, 200, { ok: 0, msg: errs.join(' · ') }); }
     return send(res, 404, { error: 'Not found' }); }
+  if (parts[0] === 'guard') { if (!need('orders')) return; const sub = parts[1];
+    const lists = () => ({ phone: kget('blocked', []) || [], ip: kget('blockedIp', []) || [], dev: kget('blockedDev', []) || [] });
+    const stats = () => { const since = new Date(Date.now() + 6 * 3600e3 - 7 * 864e5).toISOString().slice(0, 10); const r = db.prepare("SELECT json_extract(data,'$.act') a, COUNT(*) n FROM docs WHERE col='guardlog' AND json_extract(data,'$.at')>=? GROUP BY a").all(since); return Object.fromEntries(r.map(x => [x.a, x.n])); };
+    const state = () => ({ cfg: gguard(), lists: lists(), stats: stats(), fx: { on: !!(fxCfg().on && fxCfg().key), provider: fxCfg().provider }, sms: (() => { const c = mcfg(); return !!(c.sms.on && (c.sms.key || c.sms.url)) || QR.st === 'open'; })() });
+    if (sub === 'state') return send(res, 200, state());
+    if (sub === 'log') { const q = str(b.q, 40).toLowerCase(), act = str(b.act, 12), page = Math.max(0, num(b.page)); let L = db.prepare("SELECT data FROM docs WHERE col='guardlog' ORDER BY id DESC LIMIT 3000").all().map(r => J(r.data));
+      if (act) L = L.filter(x => x.act === act); if (q) L = L.filter(x => (x.phone + ' ' + x.name + ' ' + x.ip + ' ' + x.reason).toLowerCase().includes(q)); return send(res, 200, { total: L.length, rows: L.slice(page * 50, page * 50 + 50) }); }
+    if (sub === 'list') { const t = { phone: 'blocked', ip: 'blockedIp', dev: 'blockedDev' }[b.type]; if (!t) return send(res, 400, { error: 'Bad type' }); let L = kget(t, []) || [];
+      const vals = String(b.value || '').split(/[\s,;]+/).map(x => x.trim()).filter(Boolean).map(x => b.type === 'phone' ? wPhone(x) : x.slice(0, 64));
+      if (b.remove) L = L.filter(x => !vals.includes(x)); else { for (const v of vals) { if (b.type === 'phone' && !/^01[3-9]\d{8}$/.test(v)) return send(res, 400, { error: v + ' is not a valid number (01XXXXXXXXX).' }); if (!L.includes(v)) L.push(v); } }
+      kset(t, L.slice(-20000)); logAct(who, (b.remove ? 'Unblocked ' : 'Blocked ') + b.type + ' ' + vals.join(', ')); return send(res, 200, state()); }
+    if (u.role !== 'admin') return send(res, 403, { error: 'Only admins can change order protection.' });
+    if (sub === 'save') { const G = gguard(); const n = v => Math.max(0, Math.min(60 * 24 * 60, Math.round(num(v))));
+      if (b.dup) for (const k of ['phone', 'sku', 'ip', 'dev']) if (b.dup[k]) { if (b.dup[k].min !== undefined) G.dup[k].min = n(b.dup[k].min); if (b.dup[k].msg !== undefined) G.dup[k].msg = str(b.dup[k].msg, 400) || GUARD_DEF.dup[k].msg; }
+      if (b.incDays !== undefined) G.incDays = Math.max(0, Math.min(30, num(b.incDays))); if (b.blockMsg !== undefined) G.blockMsg = str(b.blockMsg, 400) || GUARD_DEF.blockMsg;
+      if (b.shield) { const s = b.shield; if (s.on !== undefined) G.shield.on = s.on ? 1 : 0; if (['allow', 'otp', 'block'].includes(s.noData)) G.shield.noData = s.noData; if (s.msg !== undefined) G.shield.msg = str(s.msg, 400) || GUARD_DEF.shield.msg;
+        if (Array.isArray(s.rules)) G.shield.rules = s.rules.slice(0, 20).map((r, i) => ({ id: i + 1, min: Math.max(1, Math.min(10000, Math.round(num(r.min)))), rate: Math.max(0, Math.min(100, Math.round(num(r.rate)))), act: ['block', 'otp', 'allow'].includes(r.act) ? r.act : 'block' })); }
+      if (b.otp) { const o = b.otp; if (o.on !== undefined) G.otp.on = o.on ? 1 : 0; if (o.newCust !== undefined) G.otp.newCust = o.newCust ? 1 : 0; if (o.max !== undefined) G.otp.max = Math.max(1, Math.min(10, Math.round(num(o.max)))); if (o.text !== undefined) { const t = str(o.text, 300); G.otp.text = t.includes('{code}') ? t : GUARD_DEF.otp.text; } }
+      kset('guard', G); logAct(who, 'Updated order protection'); return send(res, 200, state()); }
+    return send(res, 404, { error: 'Not found' }); }
+  if (parts[0] === 'woo') { if (u.role !== 'admin') return send(res, 403, { error: 'Only admins can manage WooCommerce sites.' }); const sub = parts[1];
+    const pub = () => wsites().map(s => ({ ...s, cs: s.cs ? '••••' + s.cs.slice(-4) : '', ck: s.ck ? s.ck.slice(0, 7) + '…' + s.ck.slice(-4) : '', hook: originOf(req) + '/api/woo/hook/' + s.id, orders: all('orders').filter(o => o.woo && o.woo.s === s.id).length, products: all('products').filter(p => p.woo && p.woo.s === s.id).length }));
+    const site = () => wsites().find(s => s.id === str(b.id, 20));
+    if (sub === 'list') return send(res, 200, pub());
+    if (sub === 'save') { const L = wsites(); const id = str(b.id, 20) || crypto.randomBytes(5).toString('hex'); const old = L.find(s => s.id === id) || { id, secret: crypto.randomBytes(16).toString('hex'), added: bdNow() };
+      const url = str(b.url, 200).trim().replace(/\/+$/, ''); if (!/^https?:\/\/[^\s]+\.[a-z]{2,}/i.test(url)) return send(res, 400, { error: 'Enter the full store URL, e.g. https://reenlo.com' });
+      const ck = b.ck !== undefined && !String(b.ck).includes('…') ? str(b.ck, 100).trim() : old.ck, cs = b.cs !== undefined && !String(b.cs).startsWith('••') ? str(b.cs, 100).trim() : old.cs;
+      if (ck && !/^ck_/.test(ck)) return send(res, 400, { error: 'The Consumer key starts with ck_' }); if (cs && !/^cs_/.test(cs)) return send(res, 400, { error: 'The Consumer secret starts with cs_' });
+      const s = { ...old, name: str(b.name, 40) || old.name || url.replace(/^https?:\/\//, ''), url, ck, cs, newStatus: ['', 'on-hold', 'processing', 'completed'].includes(b.newStatus) ? b.newStatus : (old.newStatus || ''), stock: b.stock !== undefined ? (b.stock ? 1 : 0) : (old.stock ?? 1), every: Math.max(2, Math.min(60, num(b.every) || old.every || 5)) };
+      if (b.auto !== undefined) { s.auto = b.auto ? 1 : 0; if (s.auto && !old.auto) { s.last = new Date().toISOString().slice(0, 19); s.runAt = 0; } }
+      wsave([...L.filter(x => x.id !== id), s]); logAct(who, 'Saved WooCommerce site ' + s.name); return send(res, 200, pub()); }
+    if (sub === 'delete') { wsave(wsites().filter(s => s.id !== str(b.id, 20))); return send(res, 200, pub()); }
+    const s = site(); if (!s) return send(res, 404, { error: 'Site not found' });
+    try {
+      if (sub === 'test') { const r = await wReq(s, 'orders', { per_page: 1 }); const p = await wReq(s, 'products', { per_page: 1 }); return send(res, 200, { ok: 1, msg: 'Connected · ' + r.total.toLocaleString('en-IN') + ' orders and ' + p.total.toLocaleString('en-IN') + ' products on ' + s.name }); }
+      if (sub === 'products') { const r = await wImportProducts(s, b.create !== false); logAct(who, 'Imported products from ' + s.name); return send(res, 200, { ok: 1, msg: `Checked ${r.seen} products: ${r.linked} matched to your products, ${r.made} added as drafts (unpublished).`, list: pub() }); }
+      if (sub === 'orders') { if (!Object.keys(kget('woomap:' + s.id, {}) || {}).length) return send(res, 400, { error: 'Import products first, so order items link to your products.' });
+        const from = /^\d{4}-\d{2}-\d{2}$/.test(b.from || '') ? b.from + 'T00:00:00' : '', to = /^\d{4}-\d{2}-\d{2}$/.test(b.to || '') ? b.to + 'T23:59:59' : '';
+        const r = await wImportOrders(s, { after: from ? new Date(Date.parse(from + '+06:00')).toISOString().slice(0, 19) : '', before: to ? new Date(Date.parse(to + '+06:00')).toISOString().slice(0, 19) : '', status: ['any', ''].includes(b.status) ? 'any' : str(b.status, 20), live: 0, maxPages: 200 });
+        logAct(who, 'Imported ' + r.made + ' orders from ' + s.name); return send(res, 200, { ok: 1, msg: `Checked ${r.seen} orders: ${r.made} imported, ${r.seen - r.made} already here or skipped. Imported history doesn’t change stock or send messages.`, list: pub() }); }
+      if (sub === 'syncnow') { const r = await wImportOrders(s, { after: s.last || new Date(Date.now() - 3600e3).toISOString().slice(0, 19), live: 1, maxPages: 10 }); const L = wsites(); const x = L.find(y => y.id === s.id); if (x) { x.last = r.last || x.last; x.lastRun = bdNow(); x.err = ''; x.runAt = Date.now(); wsave(L); } return send(res, 200, { ok: 1, msg: r.made + ' new order' + (r.made == 1 ? '' : 's') + ' imported', list: pub() }); }
+    } catch (e) { return send(res, 400, { error: e.message }); }
+    return send(res, 404, { error: 'Not found' }); }
+  if (parts[0] === 'convt') { if (!need('marketing')) return; const sub = parts[1];
+    const mask = v => v ? '••••' + String(v).slice(-4) : ''; const pubc = () => { const c = cvcfg(); return { ...c, meta: { ...c.meta, token: mask(c.meta.token) }, tiktok: { ...c.tiktok, token: mask(c.tiktok.token) }, ga4: { ...c.ga4, secret: mask(c.ga4.secret) } }; };
+    const health = () => { const since = new Date(Date.now() + 6 * 3600e3 - 7 * 864e5).toISOString().slice(0, 10); const r = db.prepare("SELECT json_extract(data,'$.plat') p, json_extract(data,'$.ok') ok, COUNT(*) n, MAX(json_extract(data,'$.at')) last FROM docs WHERE col='convlog' AND json_extract(data,'$.at')>=? AND COALESCE(json_extract(data,'$.test'),0)=0 GROUP BY p, ok").all(since);
+      const o = {}; for (const x of r) { const h = o[x.p] = o[x.p] || { sent: 0, failed: 0, last: '' }; if (x.ok) { h.sent = x.n; h.last = x.last; } else h.failed = x.n; }
+      const L = CV_LATER[cvcfg().trigger] || CV_LATER.Confirmed; const pend = all('orders').filter(x => L.includes(x.status) && gAgeMin(x.date) < 7 * 1440); for (const k of ['meta', 'tiktok', 'ga4']) { o[k] = o[k] || { sent: 0, failed: 0, last: '' }; o[k].pending = cvReady(k, cvcfg()[k]) ? pend.filter(x => !sentKey('cv:' + k + ':' + x.id)).length : 0; }
+      const lastErr = db.prepare("SELECT data FROM docs WHERE col='convlog' AND json_extract(data,'$.ok')=0 ORDER BY id DESC LIMIT 1").get(); return { ...o, lastErr: lastErr ? J(lastErr.data) : null }; };
+    if (sub === 'state') return send(res, 200, { cfg: pubc(), health: health(), recent: db.prepare("SELECT data FROM docs WHERE col='convlog' ORDER BY id DESC LIMIT 40").all().map(r => J(r.data)) });
+    if (u.role !== 'admin') return send(res, 403, { error: 'Only admins can change tracking.' });
+    if (sub === 'save') { const c = cvcfg(); const keep = (v, old) => v === undefined || String(v).startsWith('••') ? old : str(v, 600).trim();
+      if (['Confirmed', 'Packed', 'Shipped', 'Delivered'].includes(b.trigger)) c.trigger = b.trigger; if (b.bPurchase !== undefined) c.bPurchase = b.bPurchase ? 1 : 0;
+      for (const k of ['meta', 'tiktok', 'ga4']) { const x = b[k]; if (!x) continue; const t = c[k]; if (x.on !== undefined) t.on = x.on ? 1 : 0; if (x.browser !== undefined) t.browser = x.browser ? 1 : 0;
+        if (k === 'ga4') { if (x.mid !== undefined) t.mid = str(x.mid, 30).trim().toUpperCase(); t.secret = keep(x.secret, t.secret); } else { if (x.pixel !== undefined) t.pixel = str(x.pixel, 40).trim(); t.token = keep(x.token, t.token); if (x.test !== undefined) t.test = str(x.test, 30).trim(); } }
+      if (c.meta.pixel && !/^\d{8,20}$/.test(c.meta.pixel)) return send(res, 400, { error: 'The Meta Pixel / Dataset ID is a number (8–20 digits).' }); if (c.ga4.mid && !/^G-[A-Z0-9]{4,14}$/.test(c.ga4.mid)) return send(res, 400, { error: 'The GA4 Measurement ID looks like G-XXXXXXXXXX.' });
+      kset('convt', c); logAct(who, 'Updated conversion tracking'); return send(res, 200, { cfg: pubc(), health: health(), recent: [] }); }
+    if (sub === 'test') { const plat = ['meta', 'tiktok', 'ga4'].includes(b.plat) ? b.plat : 'meta'; const o = all('orders').filter(x => x.items && x.items.length).slice(-1)[0] || { id: 999999, name: 'Test Customer', phone: '01700000000', items: [{ pid: 1, name: 'Test bag', v: 'Black', qty: 1, price: 1500 }], ship: 60, disc: 0, meta: {} };
+      const code = plat === 'ga4' ? '' : (str(b.code, 30) || cvcfg()[plat].test || (plat === 'meta' ? 'TEST' + String(Date.now()).slice(-5) : ''));
+      const r = await cvSend({ ...o, id: 'test' + Date.now().toString(36) }, plat, code || 'TEST'); const x = r[0] || { ok: 0, err: 'Nothing sent' }; return send(res, 200, { ok: x.ok, msg: x.ok ? 'Test Purchase sent' + (code ? ' with test code ' + code + ' — check Test events in ' + (plat === 'meta' ? 'Events Manager' : 'TikTok Events Manager') : ' — check Realtime in GA4') : x.err }); }
+    return send(res, 404, { error: 'Not found' }); }
   if (parts[0] === 'favs') { if (!need('orders')) return; const k = str(b.key, 80); let f = kget('favs', []) || []; f = f.includes(k) ? f.filter(x => x !== k) : [...f, k].slice(-200); kset('favs', f); return send(res, 200, f); }
   if (parts[0] === 'fraudlist') { if (!need('orders')) return; const c = fxCfg(); const ph = [...new Set((b.phones || []).map(x => String(x)).filter(x => /^01[3-9]\d{8}$/.test(x)))].slice(0, 60);
     const cache = kget('fraudcache', {}) || {}; const out = {}; const miss = [];
@@ -1176,7 +1384,7 @@ function setStatus(o, s, who) {
   const S = ['Pending', 'Confirmed', 'Processing', 'Packed', 'Shipped', 'Delivered', 'Partial', 'Cancelled', 'Returned', 'On Hold', 'No Answer', 'Good No Response', 'Advance Payment', 'Pending Return', 'Pending Cancel', 'Lost']; if (!S.includes(s)) return;
   const wasOut = ['Cancelled', 'Returned', 'Lost'].includes(o.status), nowOut = ['Cancelled', 'Returned', 'Lost'].includes(s);
   if (!wasOut && nowOut) moveStock(o.items, +1, s + ' #' + o.id, who); if (wasOut && !nowOut) moveStock(o.items, -1, 'Reopened #' + o.id, who);
-  o.log.push(bdNow() + ' ' + o.status + ' → ' + s + ' (' + who + ')'); o.status = s; logAct(who, 'Order #' + o.id + ' → ' + s); mktFire('o', o.id, s);
+  o.log.push(bdNow() + ' ' + o.status + ' → ' + s + ' (' + who + ')'); o.status = s; logAct(who, 'Order #' + o.id + ' → ' + s); mktFire('o', o.id, s); cvFire(o, s);
   if (o.list === 'web' && APPROVED_ST.includes(s)) { o.list = 'main'; o.approvedAt = bdNow(); o.approvedBy = who; o.log.push(bdNow() + ' Moved from Web Orders to Order List (' + who + ')'); }
 }
 const APPROVED_ST = ['Confirmed', 'Processing', 'Packed', 'Shipped', 'Delivered', 'Partial'];
