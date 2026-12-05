@@ -797,7 +797,7 @@ const acts=[T.showTrack&&`<button class="btn p" data-a="trackme" data-ph="${esc(
 return `<div class="thx">${conf}<div class="wrap">
 <div class="thero"><div class="tck ${bad?'warn':''}"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/>${bad?'<path d="M26 14v16M26 37v1"/>':'<path d="M15 27l7 7 15-16"/>'}</svg></div>
 <h1>${bad?esc(T.badTitle):fill(T.heroTitle,o)}</h1><p class="tsub">${bad?fill(T.badText,o):fill(T.heroSub,o)}</p>
-<div class="tid"><span>${esc(T.orderLabel)}</span><b>#${esc(o.id)}</b><button type="button" data-a="cpyord" data-id="${esc(o.id)}" aria-label="Copy order number">Copy</button></div></div>
+<div class="tid"><span>${esc(T.orderLabel)}</span><b>#${esc(o.id)}</b><button type="button" data-a="cpyord" data-id="${esc(o.id)}" aria-label="Copy order number">Copy</button></div>${o.merged?`<p class="tsub" style="margin-top:12px;font-size:14px;background:#fff7e6;border-radius:12px;padding:10px 14px">You already have an order with this phone number, so we added this to the same order <b>#${esc(o.id)}</b>. You will get one parcel, not two.</p>`:''}</div>
 ${T.showSteps||T.callTitle?`<div class="tcard tsteps">${T.showSteps&&steps.length?`<ol style="grid-template-columns:repeat(${steps.length},1fr)">${steps.map((x,i)=>`<li class="${i==0?'done':i==1?'next':''}"><span>${i==0?'✓':i+1}</span><em>${esc(x)}</em></li>`).join('')}</ol>`:''}
 ${T.callTitle?`<div class="tcall"><span class="tci">${I.phone}</span><div><b>${fill(T.callTitle,o)}</b>${T.callText?`<p>${fill(T.callText,o)}</p>`:''}</div></div>`:''}</div>`:''}
 <div class="tgrid"><div class="tcard"><h3>${esc(T.summaryTitle)}</h3>
@@ -948,8 +948,8 @@ if(!/^01[3-9]\d{8}$/.test(d.phone))return er.textContent='Please enter a valid 1
 if(d.addr.trim().length<6)return er.textContent='Please enter your full address.';
 S.busy=true;render();clearTimeout(incT);let utm='';try{utm=sessionStorage.getItem('reenlo_utm')||''}catch(e){}
 try{const r=await orderPost({name:d.name,phone:d.phone,addr:d.addr,note:d.note,zone:S.zone,pay:S.pay,coupon:S.coupon||'',utm,meta:getMeta(),items:lines().map(c=>({pid:c.pid,v:c.v,qty:c.qty}))});
-const L0=lines(),t0=totals();const info={id:r.id,date:new Date().toISOString(),total:r.total,zone:S.zone,name:d.name,phone:d.phone,addr:d.addr,pay:r.gateway?'ssl':'cod',warn:r.warn,sub:t0.sub,ship:t0.ship,disc:t0.disc,coupon:S.coupon||'',items:L0.map(c=>{const p=P(c.pid),v=lineVar(c);return {pid:c.pid,name:p.name,v:c.v,img:imgOf(p,v),qty:c.qty,price:unit(c)}})};try{sessionStorage.setItem('reenlo_last',JSON.stringify(info))}catch(e){}
-trkBuy(info);if(!S.buyNow){cart=[];saveCart()}S.buyNow=null;S.draft=null;S.coupon=null;S.disc=0;S.busy=false;
+const L0=lines(),t0=totals();const info={id:r.id,date:new Date().toISOString(),total:r.total,zone:S.zone,name:d.name,phone:d.phone,addr:d.addr,pay:r.gateway?'ssl':'cod',warn:r.warn,merged:r.merged?1:0,sub:t0.sub,ship:t0.ship,disc:t0.disc,coupon:S.coupon||'',items:L0.map(c=>{const p=P(c.pid),v=lineVar(c);return {pid:c.pid,name:p.name,v:c.v,img:imgOf(p,v),qty:c.qty,price:unit(c)}})};try{sessionStorage.setItem('reenlo_last',JSON.stringify(info))}catch(e){}
+if(!r.merged||r.added)trkBuy(info);if(!S.buyNow){cart=[];saveCart()}S.buyNow=null;S.draft=null;S.coupon=null;S.disc=0;S.busy=false;
 if(r.gateway){location.href=r.gateway;return}go('thanks',{order:info})}
 catch(e){S.busy=false;render();$('#cerr').textContent=e.message;try{D=await api('/api/store')}catch(x){}}}
 /* ---------- events ---------- */

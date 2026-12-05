@@ -782,7 +782,7 @@ function mTarget(phone, notId) { if (gguard().merge === 0 || !/^01\d{9}$/.test(p
 function mergeInto(t, add, f) { const extra = []; t.items = t.items || [];
   for (const it of add) { const ex = t.items.find(i => (it.pid ? i.pid === it.pid : !i.pid && i.name === it.name) && i.v === it.v);
     if (ex) { if (it.qty > ex.qty) { extra.push({ ...it, qty: it.qty - ex.qty }); ex.qty = it.qty; } } else { t.items.push({ ...it }); extra.push({ ...it }); } }
-  t.merged = (t.merged || 0) + 1; t.log = t.log || [];
+  t.merged = (t.merged || 0) + 1; t.log = t.log || []; if (!t.first) t.first = t.date; t.date = bdNow(); kset('ordRev', (kget('ordRev', 0) || 0) + 1); kset('lastMerge', { id: t.id, name: f.name || t.name, at: Date.now() });
   if (f.addr && f.addr.length > 5 && f.addr !== t.addr) { t.log.push(bdNow() + ' Address changed by the customer (was: ' + t.addr + ')'); t.addr = f.addr; if (f.zone) t.zone = f.zone; }
   if (f.name && f.name !== 'Customer') t.name = f.name; if (f.note && !String(t.note || '').includes(f.note)) t.note = ((t.note ? t.note + ' | ' : '') + f.note).slice(0, 500);
   t.log.push(bdNow() + ' 🔗 Duplicate ' + f.ref + ' merged into this order' + (extra.length ? ' — added ' + extra.map(i => i.name + (i.v ? ' (' + i.v + ')' : '') + ' ×' + i.qty).join(', ') : ' — same product, nothing added'));
@@ -943,7 +943,7 @@ async function api(req, res, url) {
     const cc = couponCheck(b.coupon, sub, ship, phone); if (b.coupon && cc.error) return send(res, 400, { error: cc.error }); const disc = cc.disc || 0; const pay = b.pay === 'ssl' && settingsPublic().pay.ssl ? 'ssl' : 'cod';
     if (b.pay === 'ssl' && pay !== 'ssl') return send(res, 400, { error: 'Online payment is not available right now. Please choose Cash on Delivery.' });
     { const t = pay === 'cod' && mTarget(phone); if (t) { const extra = mergeInto(t, items, { ref: 'website order', name, addr, note: str(b.note, 300), zone }); if (extra.length) moveStock(extra, -1, 'Order #' + t.id + ' (merged)', 'Website');
-        db.prepare("DELETE FROM docs WHERE col='incomplete' AND json_extract(data,'$.phone')=? AND json_extract(data,'$.st')='New'").run(phone); kset('incRev', (kget('incRev', 0) || 0) + 1); return send(res, 200, { id: t.id, total: orderTotal(t), merged: 1 }); } }
+        db.prepare("DELETE FROM docs WHERE col='incomplete' AND json_extract(data,'$.phone')=? AND json_extract(data,'$.st')='New'").run(phone); kset('incRev', (kget('incRev', 0) || 0) + 1); return send(res, 200, { id: t.id, total: orderTotal(t), merged: 1, added: extra.length }); } }
     const o = { id: nextId('orders', 1001), date: bdNow(), name, phone, addr, zone, pay, paid: 0, note: str(b.note, 300), items, ship, disc, coupon: disc ? str(b.coupon, 30).toUpperCase() : '', status: 'Pending', list: 'web', meta: (() => { const m = b.meta && typeof b.meta === 'object' ? b.meta : {}; const ua = String(req.headers['user-agent'] || ''); return { ref: str(m.ref, 300), entry: str(m.entry, 300), us: str(m.us, 60), um: str(m.um, 60), uc: str(m.uc, 100), ut: str(m.ut, 100), uct: str(m.uct, 100), fbp: str(m.fbp, 80), fbc: str(m.fbc, 200), ttclid: str(m.ttclid, 200), ttp: str(m.ttp, 100), ga: str(m.ga, 60), dev: /Mobi|Android|iPhone/i.test(ua) ? 'Mobile' : /iPad|Tablet/i.test(ua) ? 'Tablet' : 'Desktop', ua: str(ua, 200) }; })(), ip: ipOf(req), did: str((b.meta || {}).did, 64), src: 'Website', camp: str(b.utm, 100), staff: 0, cn: '', notes: [], log: [bdNow() + ' Order placed on website'], ip: ipOf(req) };
     put('orders', o); moveStock(items, -1, 'Order #' + o.id, 'Website'); mktFire('o', o.id, '_new');
     if (o.coupon) { const c = all('coupons').find(x => x.code === o.coupon); if (c) { c.used++; put('coupons', c); } }
@@ -1026,7 +1026,7 @@ async function api(req, res, url) {
   const who = u.name || u.email; const parts = p.slice(11).split('/'); const b = m === 'POST' ? await body(req, parts[0] === 'upload' ? 12e6 : 1e6) : {};
 
   if (parts[0] === 'pulse') { const o = db.prepare("SELECT COUNT(*) n, COALESCE(MAX(id),0) mx FROM docs WHERE col='orders'").get(); const i = db.prepare("SELECT COUNT(*) n, COALESCE(MAX(json_extract(data,'$.date')),'') d FROM docs WHERE col='incomplete' AND json_extract(data,'$.st')='New'").get();
-    return send(res, 200, { o: o.n + ':' + o.mx, i: i.n + ':' + i.d + ':' + (kget('incRev', 0) || 0) }); }
+    const lm = kget('lastMerge', null); return send(res, 200, { o: o.n + ':' + o.mx + ':' + (kget('ordRev', 0) || 0), lm, i: i.n + ':' + i.d + ':' + (kget('incRev', 0) || 0) }); }
   if (parts[0] === 'data') {
     const showCost = can(u, 'catalog') || can(u, 'finance'); const strip = o => showCost ? o : { ...o, items: o.items.map(({ cost, ...i }) => i) };
     const sf = kget('steadfast'), ssl = kget('ssl');
