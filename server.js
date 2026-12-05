@@ -776,7 +776,18 @@ async function wImportProducts(site, create) { const map = kget('woomap:' + site
     page++; }
   kset('woomap:' + site.id, map); return { seen, linked, made }; }
 const W_ST = { pending: 'Pending', processing: 'Pending', 'on-hold': 'Pending', completed: 'Delivered', cancelled: 'Cancelled', failed: 'Cancelled', refunded: 'Returned', 'checkout-draft': '' };
-function wImportOrder(site, w, live) { if (!w || !w.id) return 0; if (all('orders').some(o => o.woo && o.woo.s === site.id && o.woo.id === w.id)) return 0;
+const MERGE_ST = ['Pending', 'No Answer', 'Good No Response'];
+const wRefs = o => [o.woo, ...(o.wooX || [])].filter(Boolean);
+function mTarget(phone, notId) { if (gguard().merge === 0 || !/^01\d{9}$/.test(phone || '')) return null; return all('orders').filter(x => x.id !== notId && x.phone === phone && MERGE_ST.includes(x.status) && !x.cn && x.pay !== 'ssl' && !x.paid).sort((a, b) => a.id - b.id)[0] || null; }
+function mergeInto(t, add, f) { const extra = []; t.items = t.items || [];
+  for (const it of add) { const ex = t.items.find(i => (it.pid ? i.pid === it.pid : !i.pid && i.name === it.name) && i.v === it.v);
+    if (ex) { if (it.qty > ex.qty) { extra.push({ ...it, qty: it.qty - ex.qty }); ex.qty = it.qty; } } else { t.items.push({ ...it }); extra.push({ ...it }); } }
+  t.merged = (t.merged || 0) + 1; t.log = t.log || [];
+  if (f.addr && f.addr.length > 5 && f.addr !== t.addr) { t.log.push(bdNow() + ' Address changed by the customer (was: ' + t.addr + ')'); t.addr = f.addr; if (f.zone) t.zone = f.zone; }
+  if (f.name && f.name !== 'Customer') t.name = f.name; if (f.note && !String(t.note || '').includes(f.note)) t.note = ((t.note ? t.note + ' | ' : '') + f.note).slice(0, 500);
+  t.log.push(bdNow() + ' 🔗 Duplicate ' + f.ref + ' merged into this order' + (extra.length ? ' — added ' + extra.map(i => i.name + (i.v ? ' (' + i.v + ')' : '') + ' ×' + i.qty).join(', ') : ' — same product, nothing added'));
+  put('orders', t); return extra; }
+function wImportOrder(site, w, live) { if (!w || !w.id) return 0; if (all('orders').some(o => wRefs(o).some(r => r.s === site.id && r.id === w.id))) return 0;
   const st = W_ST[w.status] ?? 'Pending'; if (!st) return 0; const map = kget('woomap:' + site.id, {}) || {}; const B = w.billing || {}, Sh = w.shipping || {};
   const items = (w.line_items || []).map(li => { const m = map[li.product_id + ':' + li.variation_id] || map[li.product_id]; const p = m && get('products', m.pid); const qty = Math.max(1, +li.quantity || 1); const price = Math.round((+li.total || 0) / qty) || Math.round(+li.price || 0);
     if (p) { const v = p.vars.find(x => x.n === m.v) || p.vars[0]; return { pid: p.id, name: p.name, v: v.n, hex: v.hex || '', img: (v.imgs || [])[0] || p.img || '', sku: v.sku || li.sku || '', qty, price, cost: v.cost || p.cost || 0, free: 0 }; }
@@ -784,6 +795,13 @@ function wImportOrder(site, w, live) { if (!w || !w.id) return 0; if (all('order
   if (!items.length) return 0;
   const addr = [B.address_1 || Sh.address_1, B.address_2 || Sh.address_2, B.city || Sh.city, B.state || Sh.state].filter(Boolean).join(', ').slice(0, 300);
   const md = Object.fromEntries((w.meta_data || []).map(x => [x.key, x.value])); const mv = k => str(md['_wc_order_attribution_' + k] || '', 200);
+  if (live && st === 'Pending') { const ph = wPhone(B.phone || Sh.phone); const t = mTarget(ph); if (t) { const ref = { s: site.id, id: w.id, n: String(w.number || w.id), st: w.status };
+      if (t.woo) t.wooX = [...(t.wooX || []), ref]; else t.woo = ref; if (!t.src || t.src === 'Website') t.src = t.src || site.name || 'WooCommerce';
+      const extra = mergeInto(t, items, { ref: 'Woo order #' + ref.n + ' (' + (site.name || 'WooCommerce') + ')', name: str([B.first_name, B.last_name].filter(Boolean).join(' '), 80), addr, note: str(w.customer_note, 300), zone: /dhaka|ঢাকা/i.test(addr) ? 'in' : 'out' });
+      if (site.stock && extra.length) moveStock(extra.filter(i => i.pid), -1, 'Woo order #' + ref.n + ' (merged into #' + t.id + ')', site.name || 'WooCommerce');
+      db.prepare("DELETE FROM docs WHERE col='incomplete' AND json_extract(data,'$.phone')=? AND json_extract(data,'$.st')='New'").run(ph); kset('incRev', (kget('incRev', 0) || 0) + 1);
+      if (site.newStatus && site.newStatus !== w.status) wReq(site, 'orders/' + w.id, {}, 'PUT', { status: site.newStatus }).catch(() => { });
+      if (t.status !== 'Pending' || (t.woo && t.woo.st !== ref.st)) wSync(t, t.status, true); return 1; } }
   const o = { id: nextId('orders', 1001), date: wDate(w.date_created), name: str([B.first_name, B.last_name].filter(Boolean).join(' ') || [Sh.first_name, Sh.last_name].join(' '), 80) || 'Customer', phone: wPhone(B.phone || Sh.phone), addr: addr || '—',
     zone: /dhaka|ঢাকা/i.test(addr) ? 'in' : 'out', pay: w.payment_method === 'cod' || !w.payment_method ? 'cod' : 'ssl', paid: w.date_paid && w.payment_method !== 'cod' ? Math.round(+w.total || 0) : 0, note: str(w.customer_note, 300), items,
     ship: Math.round(+w.shipping_total || 0), disc: Math.round(+w.discount_total || 0), coupon: str(((w.coupon_lines || [])[0] || {}).code || '', 30).toUpperCase(), status: st, list: st === 'Pending' ? 'web' : 'main',
@@ -800,12 +818,14 @@ async function wImportOrders(site, opt) { let page = 1, pages = 1, made = 0, see
   return { seen, made, last }; }
 const W_OUT_P = { Confirmed: 'confirmed', Processing: 'confirmed', Packed: 'ready-to-ship', Shipped: 'shipped', Delivered: 'completed', Partial: 'completed', Cancelled: 'cancelled', 'Pending Cancel': 'cancelled', Returned: 'returned', 'Pending Return': 'returned', Lost: 'returned', 'On Hold': 'on-hold', 'No Answer': 'on-hold', 'Good No Response': 'on-hold', 'Advance Payment': 'on-hold' };
 const W_OUT = { Confirmed: 'processing', Processing: 'processing', Packed: 'processing', Shipped: 'processing', Delivered: 'completed', Partial: 'completed', Cancelled: 'cancelled', 'Pending Cancel': 'cancelled', Returned: 'cancelled', 'Pending Return': 'cancelled', Lost: 'cancelled', 'On Hold': 'on-hold', 'No Answer': 'on-hold', 'Good No Response': 'on-hold', 'Advance Payment': 'on-hold' };
-function wSync(o, s) { if (!o.woo) return; const site = wsites().find(x => x.id === o.woo.s); if (!site || site.sync === 0 || !site.ck) return; const ws = (site.plugin ? W_OUT_P : W_OUT)[s]; if (!ws || ws === o.woo.st) return;
-  setTimeout(async () => { const cur = get('orders', o.id); if (!cur || cur.status !== s) return; const note = 'REENLO: ' + s + (s === 'Shipped' && cur.track ? ' — ' + (cur.cour || 'Steadfast') + ' ' + cur.track : '');
-    try { await wReq(site, 'orders/' + o.woo.id, {}, 'PUT', { status: ws }); wReq(site, 'orders/' + o.woo.id + '/notes', {}, 'POST', { note }).catch(() => { }); const x = get('orders', o.id); if (x) { x.woo.st = ws; x.log.push(bdNow() + ' WooCommerce ' + site.name + ' set to “' + ws + '”'); put('orders', x); } }
-    catch (e) { const x = get('orders', o.id); if (x) { x.log.push(bdNow() + ' ⚠ Could not update WooCommerce: ' + e.message.slice(0, 140)); put('orders', x); } } }, 1500); }
+function wSync(o, s, force) { for (const ref of wRefs(o)) wSync1(o, ref, s, force); }
+function wSync1(o, ref, s, force) { const site = wsites().find(x => x.id === ref.s); if (!site || site.sync === 0 || !site.ck) return; const ws = (site.plugin ? W_OUT_P : W_OUT)[s]; if (!ws || (ws === ref.st && !force)) return;
+  setTimeout(async () => { const cur = get('orders', o.id); if (!cur || cur.status !== s) return; const note = 'REENLO: ' + s + (s === 'Shipped' && cur.track ? ' — ' + (cur.cour || 'Steadfast') + ' ' + cur.track : '') + (cur.merged ? ' (REENLO order #' + cur.id + ')' : '');
+    const mine = x => wRefs(x).find(r => r.s === ref.s && r.id === ref.id);
+    try { await wReq(site, 'orders/' + ref.id, {}, 'PUT', { status: ws }); wReq(site, 'orders/' + ref.id + '/notes', {}, 'POST', { note }).catch(() => { }); const x = get('orders', o.id); const r = x && mine(x); if (r) { r.st = ws; x.log.push(bdNow() + ' WooCommerce ' + site.name + ' #' + r.n + ' set to “' + ws + '”'); put('orders', x); } }
+    catch (e) { const x = get('orders', o.id); if (x) { x.log.push(bdNow() + ' ⚠ Could not update WooCommerce #' + ref.n + ': ' + e.message.slice(0, 140)); put('orders', x); } } }, 1500); }
 const wSig = (site, raw, sig) => { const exp = crypto.createHmac('sha256', site.secret || '').update(raw).digest('base64'); return sig && sig.length === exp.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(exp)); };
-function wSeen(site, ver) { const L = wsites(); const x = L.find(y => y.id === site.id); if (!x) return; if (!x.plugin || x.plugin.ver !== ver || Date.now() - (x.plugin.t || 0) > 10 * 60e3) { x.plugin = { ver: ver || '?', t: Date.now(), at: bdNow() }; wsave(L); } }
+function wSeen(site, ver) { const L = wsites(); const x = L.find(y => y.id === site.id); if (!x) return; if (!x.plugin || x.plugin.ver !== ver || Date.now() - (x.plugin.t || 0) > 10 * 60e3) { x.plugin = { ...(x.plugin || {}), ver: ver || '?', t: Date.now(), at: bdNow() }; wsave(L); } }
 function wItems(site, list) { const map = kget('woomap:' + site.id, {}) || {}; return (Array.isArray(list) ? list : []).slice(0, 20).map(i => { const m = map[(+i.product_id) + ':' + (+i.variation_id)] || map[+i.product_id]; const p = m && get('products', m.pid); return p ? { pid: p.id, v: m.v, name: p.name, qty: Math.max(1, +i.qty || 1) } : { pid: 0, v: '', name: str(i.name, 120) || 'Item', qty: Math.max(1, +i.qty || 1) }; }); }
 /* tiny zip writer (stored) for the plugin download */
 function zipStore(files) { const parts = [], cd = []; let off = 0; const crc = b => require('zlib').crc32(b) >>> 0;
@@ -912,11 +932,9 @@ async function api(req, res, url) {
   if (m === 'GET' && (p === '/api/oauth/tiktok' || p === '/api/oauth/google')) return await oauthCallback(p.split('/')[3], q, res);
   if (p === '/api/store' && m === 'GET') { return send(res, 200, { settings: settingsPublic(), products: all('products').filter(x => x.active && x.pub !== 0).map(productPublic), reviews: all('reviews').filter(r => r.ok).map(({ phone, ...r }) => r) }); }
   if (p === '/api/orders' && m === 'POST') {
-    if (limited('order:' + ipOf(req), 15)) return send(res, 429, { error: 'Too many orders from this connection. Please call 09643221188.' });
+    if (limited('order:' + ipOf(req), 60)) return send(res, 429, { error: 'Too many orders from this connection. Please call 09643221188.' });
     const b = await body(req); const name = str(b.name, 80), phone = str(b.phone, 11), addr = str(b.addr, 300);
     if (!name || !phoneOk(phone) || addr.length < 6) return send(res, 400, { error: 'Please check your name, phone and address.' });
-    const todayCount = all('orders').filter(o => o.phone === phone && o.date.startsWith(bdToday())).length;
-    if (todayCount >= (kget('rules').maxPerDay || 3)) return send(res, 429, { error: 'Too many orders from this number today. Please call 09643221188.' });
     let items; try { items = priceItems(b.items); if (items.some(i => get('products', i.pid).pub === 0)) throw new Error('A product in your cart is no longer available.'); } catch (e) { return send(res, 400, { error: e.message }); }
     for (const it of items) { const v = get('products', it.pid).vars.find(x => x.n === it.v); if (!v || (v.stock != null && v.stock < it.qty && !v.back)) return send(res, 409, { error: `${it.name} (${it.v}) is out of stock.` }); }
     { const g = await guardCheck(req, b, phone, items); if (g.block) return send(res, 403, { error: g.block }); if (g.otp) return send(res, 428, { error: g.otp, otp: 1, wrong: g.wrong ? 1 : 0 }); }
@@ -924,6 +942,8 @@ async function api(req, res, url) {
     let ship = zone === 'in' ? sh.in : sh.out; if ((sh.free && sub >= sh.free) || items.some(i => i.free)) ship = 0;
     const cc = couponCheck(b.coupon, sub, ship, phone); if (b.coupon && cc.error) return send(res, 400, { error: cc.error }); const disc = cc.disc || 0; const pay = b.pay === 'ssl' && settingsPublic().pay.ssl ? 'ssl' : 'cod';
     if (b.pay === 'ssl' && pay !== 'ssl') return send(res, 400, { error: 'Online payment is not available right now. Please choose Cash on Delivery.' });
+    { const t = pay === 'cod' && mTarget(phone); if (t) { const extra = mergeInto(t, items, { ref: 'website order', name, addr, note: str(b.note, 300), zone }); if (extra.length) moveStock(extra, -1, 'Order #' + t.id + ' (merged)', 'Website');
+        db.prepare("DELETE FROM docs WHERE col='incomplete' AND json_extract(data,'$.phone')=? AND json_extract(data,'$.st')='New'").run(phone); kset('incRev', (kget('incRev', 0) || 0) + 1); return send(res, 200, { id: t.id, total: orderTotal(t), merged: 1 }); } }
     const o = { id: nextId('orders', 1001), date: bdNow(), name, phone, addr, zone, pay, paid: 0, note: str(b.note, 300), items, ship, disc, coupon: disc ? str(b.coupon, 30).toUpperCase() : '', status: 'Pending', list: 'web', meta: (() => { const m = b.meta && typeof b.meta === 'object' ? b.meta : {}; const ua = String(req.headers['user-agent'] || ''); return { ref: str(m.ref, 300), entry: str(m.entry, 300), us: str(m.us, 60), um: str(m.um, 60), uc: str(m.uc, 100), ut: str(m.ut, 100), uct: str(m.uct, 100), fbp: str(m.fbp, 80), fbc: str(m.fbc, 200), ttclid: str(m.ttclid, 200), ttp: str(m.ttp, 100), ga: str(m.ga, 60), dev: /Mobi|Android|iPhone/i.test(ua) ? 'Mobile' : /iPad|Tablet/i.test(ua) ? 'Tablet' : 'Desktop', ua: str(ua, 200) }; })(), ip: ipOf(req), did: str((b.meta || {}).did, 64), src: 'Website', camp: str(b.utm, 100), staff: 0, cn: '', notes: [], log: [bdNow() + ' Order placed on website'], ip: ipOf(req) };
     put('orders', o); moveStock(items, -1, 'Order #' + o.id, 'Website'); mktFire('o', o.id, '_new');
     if (o.coupon) { const c = all('coupons').find(x => x.code === o.coupon); if (c) { c.used++; put('coupons', c); } }
@@ -1246,7 +1266,16 @@ async function api(req, res, url) {
       if (b.shield) { const s = b.shield; if (s.on !== undefined) G.shield.on = s.on ? 1 : 0; if (['allow', 'otp', 'block'].includes(s.noData)) G.shield.noData = s.noData; if (s.msg !== undefined) G.shield.msg = str(s.msg, 400) || GUARD_DEF.shield.msg;
         if (Array.isArray(s.rules)) G.shield.rules = s.rules.slice(0, 20).map((r, i) => ({ id: i + 1, min: Math.max(1, Math.min(10000, Math.round(num(r.min)))), rate: Math.max(0, Math.min(100, Math.round(num(r.rate)))), act: ['block', 'otp', 'allow'].includes(r.act) ? r.act : 'block' })); }
       if (b.otp) { const o = b.otp; if (o.on !== undefined) G.otp.on = o.on ? 1 : 0; if (o.newCust !== undefined) G.otp.newCust = o.newCust ? 1 : 0; if (o.max !== undefined) G.otp.max = Math.max(1, Math.min(10, Math.round(num(o.max)))); if (o.text !== undefined) { const t = str(o.text, 300); G.otp.text = t.includes('{code}') ? t : GUARD_DEF.otp.text; } }
+      if (b.merge !== undefined) G.merge = b.merge ? 1 : 0;
       kset('guard', G); logAct(who, 'Updated order protection'); return send(res, 200, state()); }
+    if (sub === 'mergenow') { let n = 0; const groups = {}; for (const o of all('orders')) if (MERGE_ST.includes(o.status) && !o.cn && o.pay !== 'ssl' && !o.paid && /^01\d{9}$/.test(o.phone || '')) (groups[o.phone] = groups[o.phone] || []).push(o);
+      for (const L of Object.values(groups)) { if (L.length < 2) continue; L.sort((a, b) => a.id - b.id); const t = get('orders', L[0].id);
+        for (const d of L.slice(1)) { const site = d.woo && wsites().find(x => x.id === d.woo.s); const stk = !d.woo || (site && site.stock);
+          if (stk) moveStock(d.items.filter(i => i.pid), 1, 'Order #' + d.id + ' merged into #' + t.id, who);
+          for (const r of wRefs(d)) { if (t.woo) t.wooX = [...(t.wooX || []), r]; else t.woo = r; }
+          const extra = mergeInto(t, d.items, { ref: 'order #' + d.id + (d.woo ? ' (Woo #' + d.woo.n + ')' : ''), name: d.name, addr: d.addr, note: d.note, zone: d.zone });
+          if (stk && extra.length) moveStock(extra.filter(i => i.pid), -1, 'Order #' + t.id + ' (merged)', who); del('orders', d.id); n++; } }
+      logAct(who, 'Merged ' + n + ' duplicate orders'); return send(res, 200, { ...state(), mergedNow: n }); }
     return send(res, 404, { error: 'Not found' }); }
   if (parts[0] === 'woo') { if (u.role !== 'admin') return send(res, 403, { error: 'Only admins can manage WooCommerce sites.' }); const sub = parts[1];
     const pub = () => wsites().map(s => ({ ...s, cs: s.cs ? '••••' + s.cs.slice(-4) : '', ck: s.ck ? s.ck.slice(0, 7) + '…' + s.ck.slice(-4) : '', hook: originOf(req) + '/api/woo/hook/' + s.id, orders: all('orders').filter(o => o.woo && o.woo.s === s.id).length, products: all('products').filter(p => p.woo && p.woo.s === s.id).length }));
