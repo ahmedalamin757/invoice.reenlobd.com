@@ -25,7 +25,7 @@ const all = col => db.prepare('SELECT data FROM docs WHERE col=? ORDER BY id').a
 const get = (col, id) => { const r = db.prepare('SELECT data FROM docs WHERE col=? AND id=?').get(col, +id); return r ? J(r.data) : null; };
 const put = (col, o) => { db.prepare('INSERT INTO docs(col,id,data) VALUES(?,?,?) ON CONFLICT(col,id) DO UPDATE SET data=excluded.data').run(col, +o.id, JSON.stringify(o)); return o; };
 const del = (col, id) => db.prepare('DELETE FROM docs WHERE col=? AND id=?').run(col, +id);
-const nextId = (col, start = 1) => { const r = db.prepare('SELECT MAX(id) m FROM docs WHERE col=?').get(col); return Math.max(start, (r.m || 0) + 1); };
+const nextId = (col, start = 1) => { const r = db.prepare('SELECT MAX(id) m FROM docs WHERE col=?').get(col); const v = Math.max(start, (r.m || 0) + 1); if (col !== 'orders') return v; const s = db.prepare("SELECT v FROM kv WHERE k='ordSeq'").get(); const n = Math.max(v, (s ? +JSON.parse(s.v) : 0) + 1); db.prepare("INSERT INTO kv(k,v) VALUES('ordSeq',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify(n)); return n; };
 const kget = (k, d) => { const r = db.prepare('SELECT v FROM kv WHERE k=?').get(k); return r ? J(r.v) : d; };
 const kset = (k, v) => db.prepare('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v));
 const str = (v, n = 300) => String(v ?? '').trim().slice(0, n);
@@ -942,8 +942,8 @@ async function api(req, res, url) {
     let ship = zone === 'in' ? sh.in : sh.out; if ((sh.free && sub >= sh.free) || items.some(i => i.free)) ship = 0;
     const cc = couponCheck(b.coupon, sub, ship, phone); if (b.coupon && cc.error) return send(res, 400, { error: cc.error }); const disc = cc.disc || 0; const pay = b.pay === 'ssl' && settingsPublic().pay.ssl ? 'ssl' : 'cod';
     if (b.pay === 'ssl' && pay !== 'ssl') return send(res, 400, { error: 'Online payment is not available right now. Please choose Cash on Delivery.' });
-    { const t = pay === 'cod' && mTarget(phone); if (t) { const extra = mergeInto(t, items, { ref: 'website order', name, addr, note: str(b.note, 300), zone }); if (extra.length) moveStock(extra, -1, 'Order #' + t.id + ' (merged)', 'Website');
-        db.prepare("DELETE FROM docs WHERE col='incomplete' AND json_extract(data,'$.phone')=? AND json_extract(data,'$.st')='New'").run(phone); kset('incRev', (kget('incRev', 0) || 0) + 1); return send(res, 200, { id: t.id, total: orderTotal(t), merged: 1, added: extra.length }); } }
+    { const t = pay === 'cod' && mTarget(phone); if (t) { const nid = nextId('orders', 1001); t.alias = [...(t.alias || []), nid]; const extra = mergeInto(t, items, { ref: 'website order #' + nid, name, addr, note: str(b.note, 300), zone }); if (extra.length) moveStock(extra, -1, 'Order #' + t.id + ' (merged)', 'Website');
+        db.prepare("DELETE FROM docs WHERE col='incomplete' AND json_extract(data,'$.phone')=? AND json_extract(data,'$.st')='New'").run(phone); kset('incRev', (kget('incRev', 0) || 0) + 1); return send(res, 200, { id: nid, total: Math.max(0, sub + ship - disc), merged: 1, added: extra.length }); } }
     const o = { id: nextId('orders', 1001), date: bdNow(), name, phone, addr, zone, pay, paid: 0, note: str(b.note, 300), items, ship, disc, coupon: disc ? str(b.coupon, 30).toUpperCase() : '', status: 'Pending', list: 'web', meta: (() => { const m = b.meta && typeof b.meta === 'object' ? b.meta : {}; const ua = String(req.headers['user-agent'] || ''); return { ref: str(m.ref, 300), entry: str(m.entry, 300), us: str(m.us, 60), um: str(m.um, 60), uc: str(m.uc, 100), ut: str(m.ut, 100), uct: str(m.uct, 100), fbp: str(m.fbp, 80), fbc: str(m.fbc, 200), ttclid: str(m.ttclid, 200), ttp: str(m.ttp, 100), ga: str(m.ga, 60), dev: /Mobi|Android|iPhone/i.test(ua) ? 'Mobile' : /iPad|Tablet/i.test(ua) ? 'Tablet' : 'Desktop', ua: str(ua, 200) }; })(), ip: ipOf(req), did: str((b.meta || {}).did, 64), src: 'Website', camp: str(b.utm, 100), staff: 0, cn: '', notes: [], log: [bdNow() + ' Order placed on website'], ip: ipOf(req) };
     put('orders', o); moveStock(items, -1, 'Order #' + o.id, 'Website'); mktFire('o', o.id, '_new');
     if (o.coupon) { const c = all('coupons').find(x => x.code === o.coupon); if (c) { c.used++; put('coupons', c); } }
@@ -1272,7 +1272,7 @@ async function api(req, res, url) {
       for (const L of Object.values(groups)) { if (L.length < 2) continue; L.sort((a, b) => a.id - b.id); const t = get('orders', L[0].id);
         for (const d of L.slice(1)) { const site = d.woo && wsites().find(x => x.id === d.woo.s); const stk = !d.woo || (site && site.stock);
           if (stk) moveStock(d.items.filter(i => i.pid), 1, 'Order #' + d.id + ' merged into #' + t.id, who);
-          for (const r of wRefs(d)) { if (t.woo) t.wooX = [...(t.wooX || []), r]; else t.woo = r; }
+          t.alias = [...(t.alias || []), d.id, ...(d.alias || [])]; for (const r of wRefs(d)) { if (t.woo) t.wooX = [...(t.wooX || []), r]; else t.woo = r; }
           const extra = mergeInto(t, d.items, { ref: 'order #' + d.id + (d.woo ? ' (Woo #' + d.woo.n + ')' : ''), name: d.name, addr: d.addr, note: d.note, zone: d.zone });
           if (stk && extra.length) moveStock(extra.filter(i => i.pid), -1, 'Order #' + t.id + ' (merged)', who); del('orders', d.id); n++; } }
       logAct(who, 'Merged ' + n + ' duplicate orders'); return send(res, 200, { ...state(), mergedNow: n }); }

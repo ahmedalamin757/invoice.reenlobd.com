@@ -797,7 +797,7 @@ const acts=[T.showTrack&&`<button class="btn p" data-a="trackme" data-ph="${esc(
 return `<div class="thx">${conf}<div class="wrap">
 <div class="thero"><div class="tck ${bad?'warn':''}"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/>${bad?'<path d="M26 14v16M26 37v1"/>':'<path d="M15 27l7 7 15-16"/>'}</svg></div>
 <h1>${bad?esc(T.badTitle):fill(T.heroTitle,o)}</h1><p class="tsub">${bad?fill(T.badText,o):fill(T.heroSub,o)}</p>
-<div class="tid"><span>${esc(T.orderLabel)}</span><b>#${esc(o.id)}</b><button type="button" data-a="cpyord" data-id="${esc(o.id)}" aria-label="Copy order number">Copy</button></div>${o.merged?`<p class="tsub" style="margin-top:12px;font-size:14px;background:#fff7e6;border-radius:12px;padding:10px 14px">You already have an order with this phone number, so we added this to the same order <b>#${esc(o.id)}</b>. You will get one parcel, not two.</p>`:''}</div>
+<div class="tid"><span>${esc(T.orderLabel)}</span><b>#${esc(o.id)}</b><button type="button" data-a="cpyord" data-id="${esc(o.id)}" aria-label="Copy order number">Copy</button></div></div>
 ${T.showSteps||T.callTitle?`<div class="tcard tsteps">${T.showSteps&&steps.length?`<ol style="grid-template-columns:repeat(${steps.length},1fr)">${steps.map((x,i)=>`<li class="${i==0?'done':i==1?'next':''}"><span>${i==0?'✓':i+1}</span><em>${esc(x)}</em></li>`).join('')}</ol>`:''}
 ${T.callTitle?`<div class="tcall"><span class="tci">${I.phone}</span><div><b>${fill(T.callTitle,o)}</b>${T.callText?`<p>${fill(T.callText,o)}</p>`:''}</div></div>`:''}</div>`:''}
 <div class="tgrid"><div class="tcard"><h3>${esc(T.summaryTitle)}</h3>
