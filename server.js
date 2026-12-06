@@ -369,6 +369,11 @@ function platDaily(pk, from, to) { const P = PLAT[pk]; const out = []; for (cons
   return out; }
 const metaDaily = (from, to) => platDaily('meta', from, to).sort((x, y) => y.date.localeCompare(x.date) || x.name.localeCompare(y.name));
 const allAdDaily = (from, to) => Object.keys(PLAT).flatMap(k => platDaily(k, from, to)).sort((x, y) => y.date.localeCompare(x.date) || x.name.localeCompare(y.name));
+function geoSimplify(j) { const F = (j && j.features) || []; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const sc = Math.cos(23.7 * Math.PI / 180); const P = ([lo, la]) => [(lo - 88) * sc * 100, (26.7 - la) * 100];
+  const out = []; for (const f of F) { const g = f.geometry || {}; const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []; let d = '';
+    for (const poly of polys) for (const ring of poly || []) { const pts = []; let lx = null, ly = null; for (const c of ring || []) { if (!Array.isArray(c) || c.length < 2) continue; const [x, y] = P(c); if (lx !== null && Math.hypot(x - lx, y - ly) < 0.6) continue; pts.push([x, y]); lx = x; ly = y; } if (pts.length < 3) continue; for (const [x, y] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } d += 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z'; }
+    if (!d) continue; const pr = f.properties || {}; const n = String(pr.ADM2_EN || pr.NAME_2 || pr.ADM2_NAME || pr.district || pr.District || pr.DISTRICT || pr.shapeName || pr.name || pr.NAME || Object.values(pr).filter(v => typeof v === 'string').join(' | ')).slice(0, 120); out.push({ n, d }); }
+  return { f: out, vb: out.length ? [x0 - 4, y0 - 4, x1 - x0 + 8, y1 - y0 + 8].map(v => v.toFixed(1)).join(' ') : '0 0 10 10' }; }
 function platData(pk, from, to, acc) { const P = PLAT[pk]; const ads = {}, daily = {}; const accs = P.acc().filter(a => !acc || a.id === acc);
   for (const a of accs) { const rate = +a.rate || 130; const cur = (kget(P.mai + a.id, {}) || {}).currency || 'USD'; const k = cur === 'BDT' ? 1 : rate; const cs = kget(P.mc + a.id, {}) || {};
     for (const r of kvRange.all(P.mi + a.id + '|' + from, P.mi + a.id + '|' + to)) { const d = r.k.split('|')[1]; const dd = daily[d] = daily[d] || { date: d, spend: 0, pur: 0, pval: 0, clk: 0, impr: 0 };
@@ -1855,6 +1860,25 @@ async function api(req, res, url) {
         logAct(who, 'Imported ' + r.made + ' orders from ' + s.name); return send(res, 200, { ok: 1, msg: `Checked ${r.seen} orders: ${r.made} imported, ${r.seen - r.made} already here or skipped. Imported history doesn’t change stock or send messages.`, list: pub() }); }
       if (sub === 'syncnow') { const r = await wImportOrders(s, { after: s.last || new Date(Date.now() - 3600e3).toISOString().slice(0, 19), live: 1, maxPages: 10 }); const L = wsites(); const x = L.find(y => y.id === s.id); if (x) { x.last = r.last || x.last; x.lastRun = bdNow(); x.err = ''; x.runAt = Date.now(); wsave(L); } return send(res, 200, { ok: 1, msg: r.made + ' new order' + (r.made == 1 ? '' : 's') + ' imported', list: pub() }); }
     } catch (e) { return send(res, 400, { error: e.message }); }
+    return send(res, 404, { error: 'Not found' }); }
+  if (parts[0] === 'rep') { if (!need('finance')) return; const sub = parts[1]; const okD = x => /^\d{4}-\d{2}-\d{2}$/.test(String(x || ''));
+    if (sub === 'ads') { let from = okD(b.from) ? b.from : bdToday(), to = okD(b.to) ? b.to : bdToday(); if (to > bdToday()) to = bdToday(); if (from < '2020-01-01') from = '2020-01-01'; const camps = [], miss = [];
+      const first = {}; for (const pk of Object.keys(PLAT)) { const P = PLAT[pk]; const d = platData(pk, from, to); const C = {};
+        for (const x of d.ads) { const k = pk + ':' + x.cid; const c = C[k] = C[k] || { plat: pk, cid: x.cid, cn: x.cn, acc: x.accName, spend: 0, pur: 0, pval: 0, clk: 0, impr: 0, msg: 0, ads: [] }; c.spend += x.spend; c.pur += x.pur; c.pval += x.pval; c.clk += x.clk; c.impr += x.impr; c.msg += x.msg || 0; if (x.an && c.ads.length < 40) c.ads.push(x.an); }
+        for (const c of Object.values(C)) { c.spend = Math.round(c.spend * 100) / 100; c.pval = Math.round(c.pval * 100) / 100; camps.push(c); }
+        for (const a of P.acc().filter(x => x.active)) { const ks = kvRange.all(P.mi + a.id + '|', P.mi + a.id + '|~').map(r => r.k.split('|')[1]).filter(okD).sort(); if (!ks.length) continue; const have = new Set(ks); const st = from < ks[0] ? ks[0] : from; const m = mDays(st, to).filter(x => !have.has(x)); if (m.length) miss.push({ plat: P.n, name: a.name, days: m }); } }
+      return send(res, 200, { camps, miss, grp: kget('campgrp', {}) || {}, prod: kget('campprod', {}) || {} }); }
+    if (sub === 'geo') { const c = kget('bdgeo', null); if (c && c.f && c.f.length) return send(res, 200, c); const last = kget('bdgeoTry', 0) || 0; if (Date.now() - last < 6 * 3600e3 && !b.force) return send(res, 200, { f: [] }); kset('bdgeoTry', Date.now());
+      const URLS = (process.env.REP_GEO_URL ? [process.env.REP_GEO_URL] : []).concat(['https://raw.githubusercontent.com/yasserius/bangladesh_geojson_shapefile/master/small/small_bangladesh_geojson_adm2_64_districts_zillas.json', 'https://cdn.jsdelivr.net/gh/yasserius/bangladesh_geojson_shapefile@master/small/small_bangladesh_geojson_adm2_64_districts_zillas.json', 'https://raw.githubusercontent.com/yasserius/bangladesh_geojson_shapefile/master/bangladesh_geojson_adm2_64_districts_zillas.json']);
+      for (const u of URLS) { try { const r = await fetch(u, { signal: AbortSignal.timeout(25000) }); if (!r.ok) continue; const j = await r.json(); const g = geoSimplify(j); if (g.f.length >= 60) { kset('bdgeo', g); return send(res, 200, g); } } catch (e) { } }
+      return send(res, 200, { f: [] }); }
+    if (sub === 'cmap') { const k = str(b.k, 80); if (!k) return send(res, 400, { error: 'Missing campaign.' });
+      if (b.grp !== undefined) { const G = kget('campgrp', {}) || {}; const g = ['Sales Commerce', 'Message Commerce', 'Others / Manual', 'Unknown / Unallocated'].includes(b.grp) ? b.grp : ''; if (g) G[k] = g; else delete G[k]; kset('campgrp', G); }
+      if (b.pids !== undefined) { const M = kget('campprod', {}) || {}; const ids = (Array.isArray(b.pids) ? b.pids : []).map(Number).filter(x => x > 0).slice(0, 50); if (ids.length) M[k] = ids; else delete M[k]; kset('campprod', M); }
+      logAct(who, 'Updated campaign mapping ' + k); return send(res, 200, { grp: kget('campgrp', {}), prod: kget('campprod', {}) }); }
+    if (sub === 'rebuild') { const PR = Object.fromEntries(all('products').map(p => [p.id, p])); let n = 0, o2 = 0;
+      for (const o of all('orders')) { let ch = false; for (const it of o.items || []) { if (it.cost != null && it.cost !== '' && !b.force) continue; const p = PR[it.pid]; if (!p) continue; const v = (p.vars || []).find(x => x.n === it.v); const c = num(v && v.cost != null && v.cost !== '' ? v.cost : p.cost); if (!(c >= 0)) continue; if (it.cost !== c) { it.cost = c; ch = true; n++; } } if (ch) { put('orders', o); o2++; } }
+      logAct(who, 'Rebuilt historical product cost on ' + o2 + ' orders'); return send(res, 200, { items: n, orders: o2 }); }
     return send(res, 404, { error: 'Not found' }); }
   if (parts[0] === 'fin') { if (!need('finance')) return; const sub = parts[1]; const ad = ['admin', 'manager'].includes(u.role); const C = fcfg();
     const accOut = () => { const E = fLedger(), bal = fBalances(E); return faccs().map(a => ({ ...a, bal: Math.round((bal[a.id] || 0) * 100) / 100 })); };
