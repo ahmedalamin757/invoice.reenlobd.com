@@ -1872,6 +1872,7 @@ async function api(req, res, url) {
       const URLS = (process.env.REP_GEO_URL ? [process.env.REP_GEO_URL] : []).concat(['https://raw.githubusercontent.com/yasserius/bangladesh_geojson_shapefile/master/small/small_bangladesh_geojson_adm2_64_districts_zillas.json', 'https://cdn.jsdelivr.net/gh/yasserius/bangladesh_geojson_shapefile@master/small/small_bangladesh_geojson_adm2_64_districts_zillas.json', 'https://raw.githubusercontent.com/yasserius/bangladesh_geojson_shapefile/master/bangladesh_geojson_adm2_64_districts_zillas.json']);
       for (const u of URLS) { try { const r = await fetch(u, { signal: AbortSignal.timeout(25000) }); if (!r.ok) continue; const j = await r.json(); const g = geoSimplify(j); if (g.f.length >= 60) { kset('bdgeo', g); return send(res, 200, g); } } catch (e) { } }
       return send(res, 200, { f: [] }); }
+    if (sub === 'pstock') { const pid = +b.pid; return send(res, 200, { rows: all('stocklog').filter(x => !pid || x.pid === pid).map(x => ({ at: x.at, pid: x.pid, v: x.v, qty: x.qty, why: x.why })) }); }
     if (sub === 'cmap') { const k = str(b.k, 80); if (!k) return send(res, 400, { error: 'Missing campaign.' });
       if (b.grp !== undefined) { const G = kget('campgrp', {}) || {}; const g = ['Sales Commerce', 'Message Commerce', 'Others / Manual', 'Unknown / Unallocated'].includes(b.grp) ? b.grp : ''; if (g) G[k] = g; else delete G[k]; kset('campgrp', G); }
       if (b.pids !== undefined) { const M = kget('campprod', {}) || {}; const ids = (Array.isArray(b.pids) ? b.pids : []).map(Number).filter(x => x > 0).slice(0, 50); if (ids.length) M[k] = ids; else delete M[k]; kset('campprod', M); }
@@ -1996,6 +1997,8 @@ async function api(req, res, url) {
   if (parts[0] === 'products') { if (!need('catalog')) return;
     if (parts[2] === 'delete') { const x = get('products', parts[1]); if (x) { x.active = 0; put('products', x); logAct(who, 'Archived product ' + x.name); } return send(res, 200, { ok: 1 }); }
     if (parts[2] === 'flags') { const x = get('products', parts[1]); if (!x) return send(res, 404, { error: 'Not found' }); if (b.pub !== undefined) x.pub = b.pub ? 1 : 0; if (b.feat !== undefined) x.feat = b.feat ? 1 : 0; put('products', x); logAct(who, 'Updated product ' + x.name); return send(res, 200, x); }
+    if (parts[2] === 'restock') { const x = get('products', parts[1]); if (!x) return send(res, 404, { error: 'Not found' }); const n = v => { const q = num(v); return q > 0 ? Math.round(q * 100) / 100 : 0; };
+      x.rs = { sup: str(b.sup, 80), phone: str(b.phone, 30), lead: n(b.lead), safety: Math.round(n(b.safety)), low: Math.round(n(b.low)), wt: n(b.wt), moq: Math.round(n(b.moq)) }; put('products', x); logAct(who, 'Updated restock setup for ' + x.name); return send(res, 200, x); }
     if (parts[2] === 'stock') { const x = get('products', parts[1]); const v = x && x.vars[+b.vi]; if (!v) return send(res, 404, { error: 'Not found' }); const qn = Math.round(num(b.qty)); v.stock = Math.max(0, (v.stock || 0) + qn); put('products', x);
       put('stocklog', { id: nextId('stocklog'), at: bdNow(), pid: x.id, name: x.name, v: v.n, qty: qn, why: str(b.why, 100) || 'Stock adjustment', who }); logAct(who, `Stock ${qn > 0 ? '+' : ''}${qn}: ${x.name} (${v.n})`); return send(res, 200, x); }
     const id = +parts[1] || nextId('products'); const old = get('products', id) || {};
