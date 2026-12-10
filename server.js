@@ -355,17 +355,29 @@ function dmHook(m, b) { const r = crFind(b); const D = dmAll(); const mm = D.lis
 const SFJAR = new Map();
 function sfCookies(res, jar) { const sc = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : String(res.headers.get('set-cookie') || '').split(/,(?=\s*[\w-]+=)/); for (const c of sc) { const kv = String(c).split(';')[0]; const i = kv.indexOf('='); if (i > 0) jar[kv.slice(0, i).trim()] = kv.slice(i + 1).trim(); } }
 const jarH = jar => Object.entries(jar).map(([k, v]) => k + '=' + v).join('; ');
+const SFU = 'https://steadfast.com.bd';
+const SFUA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
+async function sfGet(url, jar, extra) { let u = url; for (let i = 0; i < 6; i++) { const r = await fetch(u, { redirect: 'manual', headers: { 'User-Agent': SFUA, Accept: 'text/html,application/json;q=0.9,*/*;q=0.8', Cookie: jarH(jar), ...(extra || {}) }, signal: AbortSignal.timeout(20000) }); sfCookies(r, jar);
+    const loc = r.headers.get('location'); if (r.status >= 300 && r.status < 400 && loc) { u = new URL(loc, u).href; continue; } return { r, url: u }; } throw new Error('Steadfast redirected too many times.'); }
+const sfWhy = (r, h, url) => /just a moment|cf-chl|cloudflare/i.test(h) ? 'Steadfast blocked the server with a security check (Cloudflare, HTTP ' + r.status + ')' : 'HTTP ' + r.status + ' at ' + url.replace(SFU, '');
 async function sfLogin(m, force) { const L = m.login || {}; const pw = decS(L.pw); if (!L.email || !pw) throw new Error('Add the Steadfast login email and password to ' + m.name + ' first.');
-  const c = SFJAR.get(m.id); if (c && !force && Date.now() - c.t < 50 * 60e3) return c.jar; const jar = {}; const U = 'https://steadfast.com.bd';
-  let r = await fetch(U + '/login', { redirect: 'manual', signal: AbortSignal.timeout(20000) }); sfCookies(r, jar); const h = await r.text(); const tk = (h.match(/name="_token"\s+value="([^"]+)"/) || h.match(/<meta name="csrf-token" content="([^"]+)"/) || [])[1];
-  if (!tk) throw new Error('Steadfast login page did not load as expected.');
-  r = await fetch(U + '/login', { method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Cookie: jarH(jar), Referer: U + '/login' }, body: new URLSearchParams({ _token: tk, email: L.email, password: pw }).toString(), signal: AbortSignal.timeout(20000) }); sfCookies(r, jar);
-  const loc = String(r.headers.get('location') || ''); if (r.status >= 400 || /\/login/.test(loc)) throw new Error('Steadfast did not accept the login email or password.');
+  const c = SFJAR.get(m.id); if (c && !force && Date.now() - c.t < 50 * 60e3) return c.jar; const jar = {};
+  const { r, url } = await sfGet(SFU + '/login', jar); const h = await r.text();
+  const tk = (h.match(/<input[^>]*name=["']_token["'][^>]*value=["']([^"']+)["']/i) || h.match(/<input[^>]*value=["']([^"']+)["'][^>]*name=["']_token["']/i) || h.match(/<meta[^>]*name=["']csrf-token["'][^>]*content=["']([^"']+)["']/i) || [])[1];
+  const xs = jar['XSRF-TOKEN'] ? decodeURIComponent(jar['XSRF-TOKEN']) : '';
+  if (!tk && !xs) throw new Error('Steadfast login page did not load as expected (' + sfWhy(r, h, url) + ').');
+  const act = (h.match(/<form[^>]*action=["']([^"']*login[^"']*)["']/i) || [])[1]; const post = act ? new URL(act.replace(/&amp;/g, '&'), url).href : url;
+  const pr = await fetch(post, { method: 'POST', redirect: 'manual', headers: { 'User-Agent': SFUA, 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'text/html,application/json', Cookie: jarH(jar), Referer: url, Origin: SFU, ...(xs ? { 'X-XSRF-TOKEN': xs } : {}) }, body: new URLSearchParams({ ...(tk ? { _token: tk } : {}), email: L.email, password: pw, remember: 'on' }).toString(), signal: AbortSignal.timeout(20000) }); sfCookies(pr, jar);
+  const loc = String(pr.headers.get('location') || ''); let bad = pr.status >= 400 || /\/login/.test(loc);
+  if (!bad && pr.status === 200) { const t = await pr.text(); bad = /name=["']password["']/i.test(t) && !/logout/i.test(t); }
+  if (bad) throw new Error(pr.status === 419 ? 'Steadfast refused the login form (session expired, HTTP 419) — try Re-check again.' : pr.status === 429 ? 'Steadfast says too many login tries — wait a few minutes.' : 'Steadfast did not accept the login email or password (HTTP ' + pr.status + ').');
   SFJAR.set(m.id, { t: Date.now(), jar }); return jar; }
-async function sfLoginFraud(phone) { const m = dmAll().list.find(x => x.slug === 'steadfast' && x.on && (x.login || {}).pw && x.pref) || dmAll().list.find(x => x.slug === 'steadfast' && x.on && (x.login || {}).pw); if (!m) throw new Error('No Steadfast account has a login saved.');
-  const get = async jar => fetch('https://steadfast.com.bd/user/frauds/check/' + phone, { headers: { Cookie: jarH(jar), Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, redirect: 'manual', signal: AbortSignal.timeout(20000) });
-  let r = await get(await sfLogin(m)); if (r.status >= 300) r = await get(await sfLogin(m, true)); const j = await r.json().catch(() => null); if (!j) throw new Error('Steadfast did not return rating data.');
-  const d = +(j.total_delivered ?? j.delivered ?? 0), c = +(j.total_cancelled ?? j.cancelled ?? 0), t = d + c; const rep = (Array.isArray(j.frauds) ? j.frauds : []).slice(0, 20).map(x => String(x.details || x.comment || x.name || '').slice(0, 200)).filter(Boolean);
+async function sfLoginFraud(phone) { const m = dmAll().list.find(x => x.slug === 'steadfast' && x.on && (x.login || {}).pw && x.pref) || dmAll().list.find(x => x.slug === 'steadfast' && x.on && (x.login || {}).pw); if (!m) throw new Error('No active Steadfast delivery method has a login saved.');
+  const get = async jar => { const { r, url } = await sfGet(SFU + '/user/frauds/check/' + phone, jar, { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }); const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) { } return { r, url, t, j }; };
+  let x = await get(await sfLogin(m)); if (!x.j || /\/login/.test(x.url)) x = await get(await sfLogin(m, true));
+  const j = x.j; if (!j || typeof j !== 'object') throw new Error('Steadfast did not return rating data (' + (/\/login/.test(x.url) ? 'it asked to log in again' : sfWhy(x.r, x.t, x.url)) + ').');
+  const n = v => { const k = +v; return isFinite(k) ? k : 0; }; const d = n(j.total_delivered ?? j.delivered ?? j.success ?? (j.data || {}).total_delivered), c = n(j.total_cancelled ?? j.cancelled ?? j.cancel ?? (j.data || {}).total_cancelled), t = d + c;
+  const fr = Array.isArray(j.frauds) ? j.frauds : Array.isArray(j.total_fraud_reports) ? j.total_fraud_reports : []; const rep = fr.slice(0, 20).map(x => String((x && (x.details || x.comment || x.name)) || '').slice(0, 200)).filter(Boolean);
   const s = { total: t, success: d, cancel: c, ratio: t ? Math.round(d / t * 100) : null }; return { couriers: [{ key: 'steadfast', name: 'Steadfast', ...s }], summary: s, reports: rep }; }
 /* ---------- External fraud check (BD Courier etc.) ---------- */
 const FX_DEF = { provider: 'bdcourier', key: '', on: 0, auto: 1, hours: 24, url: '', header: 'Authorization', prefix: 'Bearer ', phoneField: 'phone', count: 0, day: '', today: 0, lastErr: '' };
