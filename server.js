@@ -120,7 +120,7 @@ const ROLES = { admin: '*', user: [], manager: ['orders', 'catalog', 'customers'
 const can = (u, area) => !!u && (u.role === 'admin' || (u.P instanceof Set && [...u.P].some(k => PERM_AREA[k] === area)));
 /* ---------- per-user permissions ---------- */
 const PERM_DEF = [
-  ['Orders & Operations', 'orders', [['dash', 'Dashboard', 'Home dashboard with today’s numbers'], ['overview', 'Store overview', ''], ['search', 'Search', 'Search orders by phone, name or invoice'], ['neworder', 'New Order', 'Create orders by hand'], ['orders', 'Order List', ''], ['webo', 'Web Order List', 'Website orders waiting for a call'], ['inc', 'Incomplete Orders', ''], ['inbox', 'Inbox', 'Messenger and WhatsApp conversations'], ['aibot', 'AI Assistant', ''], ['fraud', 'Fraud Check', ''], ['courier', 'Courier page', 'Steadfast parcels and status'], ['guard', 'Order Protection', 'Fraud and spam rules']]],
+  ['Orders & Operations', 'orders', [['dash', 'Dashboard', 'Home dashboard with today’s numbers'], ['overview', 'Store overview', ''], ['search', 'Search', 'Search orders by phone, name or invoice'], ['neworder', 'New Order', 'Create orders by hand'], ['orders', 'Order List', ''], ['webo', 'Web Order List', 'Website orders waiting for a call'], ['inc', 'Incomplete Orders', ''], ['inbox', 'Inbox', 'Messenger and WhatsApp conversations'], ['aibot', 'AI Assistant', ''], ['fraud', 'Fraud Check', ''], ['courier', 'Courier page', 'Steadfast parcels and status'], ['couri', 'Courier Integration settings', 'Delivery methods, API keys, rules and the courier report'], ['guard', 'Order Protection', 'Fraud and spam rules']]],
   ['Order Queues', 'orders', [['q.pending', 'Pending'], ['q.rts', 'RTS'], ['q.shipped', 'Shipped'], ['q.delivered', 'Delivered'], ['q.preturn', 'Pending Return'], ['q.returned', 'Returned'], ['q.partial', 'Partial'], ['q.cancelled', 'Cancelled'], ['q.pcancel', 'Pending Cancel'], ['q.preorder', 'Preorder'], ['q.lost', 'Lost']]],
   ['Order Actions', 'orders', [['a.edit', 'Edit Order', 'Name, phone, address, items, courier'], ['a.price', 'Change prices', 'Item price, discount, advance and delivery charge'], ['a.callst', 'Call statuses', 'No answer, on hold, advance payment'], ['a.confirm', 'Confirm Order', 'Move to Pending (confirmed)'], ['a.rts', 'Pending to RTS'], ['a.unrts', 'RTS to Pending'], ['a.upload', 'Upload to courier'], ['a.scan', 'Scan to Ship'], ['a.ship', 'Ship Order', 'Mark as Shipped by hand'], ['a.deliver', 'Deliver Order', 'Mark as Delivered or Partial by hand'], ['a.return', 'Return Order', 'Pending Return and Returned'], ['a.cancel', 'Cancel Order'], ['a.lost', 'Mark as Lost'], ['a.bulk', 'Bulk Status Update', 'Change many orders at once'], ['a.print', 'Print invoices and stickers'], ['a.parcel', 'Add or remove parcel ID'], ['a.incdel', 'Delete Incomplete Order'], ['a.block', 'Block numbers and IPs'], ['a.super', 'Super Edit', 'Move an order to any status (high risk)']]],
   ['Products & Stock', 'catalog', [['products', 'Products', 'See the product list'], ['a.prodedit', 'Add and edit products'], ['a.prodprice', 'Change product prices'], ['a.proddel', 'Remove products'], ['inv', 'Inventory', ''], ['a.stock', 'Adjust Stock'], ['a.restock', 'Supplier and restock setup'], ['rev', 'Reviews', 'See and approve reviews']]],
@@ -242,15 +242,18 @@ function moveStock(items, sign, why, who) {
 
 /* ---------- Steadfast ---------- */
 const SF = 'https://portal.packzy.com/api/v1';
-async function sfCall(method, p, body) {
-  const k = kget('steadfast'); if (!k.key || !k.secret) throw new Error('Add your Steadfast API key and secret in Courier Integration first.');
+async function sfCall(method, p, body, dm) {
+  const m = dm || dmSf(); const k = (m && m.cred) || {}; if (!k.key || !k.secret) throw new Error('Add the Steadfast API key and secret for ' + (m ? m.name : 'Steadfast') + ' in Courier Integration first.');
   const r = await fetch(SF + p, { method, headers: { 'Api-Key': k.key, 'Secret-Key': k.secret, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(20000) });
-  const j = await r.json().catch(() => ({})); if (!r.ok || (j.status && j.status !== 200)) throw new Error('Steadfast: ' + (j.message || j.errors && JSON.stringify(j.errors) || r.status)); return j;
+  const j = await r.json().catch(() => ({})); if (!r.ok || (typeof j.status === 'number' && j.status !== 200)) throw new Error('Steadfast: ' + (j.message || j.errors && JSON.stringify(j.errors) || r.status)); return j;
 }
 async function sfSend(o, who) {
-  if (o.cn) return o;
-  const j = await sfCall('POST', '/create_order', { invoice: 'RN' + o.id, recipient_name: o.name, recipient_phone: o.phone, recipient_address: o.addr, cod_amount: o.pay === 'cod' || !o.paid ? Math.max(0, orderTotal(o) - (o.adv || 0)) : 0, note: [o.note, o.snote].filter(Boolean).join(' | ') });
-  o.cn = String(j.consignment?.consignment_id || ''); o.track = j.consignment?.tracking_code || ''; o.tlink = /^https:\/\/[^\s"'<>]+$/.test(String(j.consignment?.tracking_link || j.consignment?.tracking_url || '')) ? String(j.consignment.tracking_link || j.consignment.tracking_url) : ''; o.sentAt = bdNow(); if (o.list === 'web') { o.list = 'main'; o.approvedAt = bdNow(); o.approvedBy = who; } o.log.push(bdNow() + ' Sent to Steadfast ' + o.cn + ' (' + who + ')'); if (!['Packed', 'Shipped', 'Delivered', 'Partial', 'Returned', 'Pending Return', 'Lost', 'Cancelled', 'Pending Cancel'].includes(o.status)) setStatus(o, 'Packed', who); put('orders', o); return o;
+  if (o.cn) return o; const m = dmPick(o); if (!m) throw new Error('Add a delivery method in Courier Integration first.');
+  if (m.slug !== 'steadfast') throw new Error(m.name + ' has no booking API here — book it in the ' + crName(m.slug) + ' panel and add the parcel ID.');
+  const names = m.names ? o.items.map(i => i.name + (i.v && !/^(standard|default)$/i.test(i.v) && !String(i.name).toLowerCase().includes(String(i.v).toLowerCase()) ? ' (' + i.v + ')' : '') + ' x' + i.qty).join(', ') : '';
+  const j = await sfCall('POST', '/create_order', { invoice: 'RN' + o.id, recipient_name: o.name, recipient_phone: o.phone, recipient_address: o.addr, cod_amount: o.pay === 'cod' || !o.paid ? Math.max(0, orderTotal(o) - (o.adv || 0)) : 0, note: [m.note, o.note, o.snote, names].filter(Boolean).join(' | ').slice(0, 500), ...(names ? { item_description: names.slice(0, 250) } : {}) }, m);
+  o.dm = m.id; o.cour = m.name;
+  o.cn = String(j.consignment?.consignment_id || ''); o.track = j.consignment?.tracking_code || ''; o.tlink = /^https:\/\/[^\s"'<>]+$/.test(String(j.consignment?.tracking_link || j.consignment?.tracking_url || '')) ? String(j.consignment.tracking_link || j.consignment.tracking_url) : ''; o.sentAt = bdNow(); if (o.list === 'web') { o.list = 'main'; o.approvedAt = bdNow(); o.approvedBy = who; } o.log.push(bdNow() + ' Sent to ' + m.name + ' ' + o.cn + ' (' + who + ')'); if (!['Packed', 'Shipped', 'Delivered', 'Partial', 'Returned', 'Pending Return', 'Lost', 'Cancelled', 'Pending Cancel'].includes(o.status)) setStatus(o, 'Packed', who); put('orders', o); return o;
 }
 const SF_MAP = { delivered: 'Delivered', delivered_approval_pending: 'Delivered', partial_delivered: 'Partial', partial_delivered_approval_pending: 'Partial', cancelled: 'Pending Return', cancelled_approval_pending: 'Pending Return', hold: 'On Hold' };
 // Courier returns always land in Pending Return; staff confirm receipt → Returned (stock comes back then).
@@ -300,6 +303,70 @@ function crFind(b) { const pick = (...k) => { for (const x of k) { const v = x.s
   return { o: (cn && L.find(x => x.cn && String(x.cn) === cn)) || (n && L.find(x => x.id === n)) || null, cn, inv,
     st: pick('status', 'delivery_status', 'order_status', 'event', 'current_status', 'parcel_status', 'data.status', 'data.order_status') }; }
 
+/* ---------- Delivery methods: several accounts per courier, rules, live check, Steadfast login ---------- */
+const SECKEY = (() => { const f = path.join(DATA_DIR, 'secret.key'); try { const k = fs.readFileSync(f); if (k.length === 32) return k; } catch (e) { } const k = crypto.randomBytes(32); try { fs.writeFileSync(f, k, { mode: 0o600 }); } catch (e) { } return k; })();
+const encS = t => { if (!t) return ''; const iv = crypto.randomBytes(12); const c = crypto.createCipheriv('aes-256-gcm', SECKEY, iv); const e = Buffer.concat([c.update(String(t), 'utf8'), c.final()]); return 'v1:' + Buffer.concat([iv, c.getAuthTag(), e]).toString('base64'); };
+const decS = t => { try { if (!t || !String(t).startsWith('v1:')) return ''; const b = Buffer.from(String(t).slice(3), 'base64'); const d = crypto.createDecipheriv('aes-256-gcm', SECKEY, b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28)); return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8'); } catch (e) { return ''; } };
+const DM_ADV = { limit: 0, chIn: 0, chOut: 0, codPct: 0, alertH: 12 };
+function dmAll() { let D = kget('dmethods', null);
+  if (!D || !Array.isArray(D.list)) { const c = crAll(), sf = kget('steadfast') || {}; D = { list: [], rules: [], rr: 0, seq: 0 };
+    for (const k of Object.keys(CR)) { const x = c[k]; const cred = k === 'steadfast' ? { key: sf.key || '', secret: sf.secret || '' } : (x.cred || {}); const has = Object.values(cred).some(Boolean);
+      if (!(x.on || has || k === 'steadfast')) continue;
+      D.list.push({ id: ++D.seq, name: crName(k), slug: k, on: x.on ? 1 : 0, pref: x.def ? 1 : 0, mode: x.mode || 'live', cred, webhook: x.webhook || crypto.randomBytes(14).toString('hex'), sfTok: '', login: { email: '', pw: '' }, note: '', names: 0, ...DM_ADV, log: x.log || [], lastAt: x.lastAt || '', check: null, legacy: 1 }); }
+    if (!D.list.some(m => m.pref)) { const s = D.list.find(m => m.slug === 'steadfast' && m.on) || D.list[0]; if (s) s.pref = 1; }
+    kset('dmethods', D); }
+  return D; }
+const dmSave = D => kset('dmethods', D);
+const dmGet = id => dmAll().list.find(m => m.id === +id);
+const dmSf = () => { const L = dmAll().list.filter(m => m.slug === 'steadfast' && m.on); return L.find(m => m.pref) || L[0] || null; };
+const dmByName = n => dmAll().list.find(m => m.on && m.name === n);
+const dmToday = id => { const d = bdToday(); return all('orders').filter(o => o.dm === id && String(o.sentAt || '').startsWith(d)).length; };
+const dmFree = m => m && m.on && (!(+m.limit > 0) || dmToday(m.id) < +m.limit);
+function dmRule(o) { const D = dmAll(); const cod = Math.max(0, orderTotal(o) - (o.adv || 0)); const addr = String(o.addr || '').toLowerCase();
+  for (const r of D.rules || []) { if (r.zone && r.zone !== (o.zone || 'out')) continue; if (+r.codMin > 0 && cod < +r.codMin) continue; if (+r.codMax > 0 && cod > +r.codMax) continue;
+    if (r.kw && !String(r.kw).toLowerCase().split(',').map(s => s.trim()).filter(Boolean).some(k => addr.includes(k))) continue;
+    if (r.dm === 'rotate') { const L = D.list.filter(m => m.slug === 'steadfast' && dmFree(m)); if (!L.length) continue; D.rr = ((D.rr || 0) + 1) % L.length; dmSave(D); return L[D.rr]; }
+    const m = D.list.find(x => x.id === +r.dm); if (m && m.on) return m; }
+  return null; }
+function dmPick(o) { let m = (o.dm && dmGet(o.dm)) || null; if (m && !m.on) m = null;
+  if (!m) m = dmRule(o); if (!m && o.cour) m = dmByName(o.cour); if (!m) m = dmAll().list.find(x => x.on && x.pref) || dmSf();
+  if (m && m.slug === 'steadfast' && !dmFree(m)) { const alt = dmAll().list.filter(x => x.slug === 'steadfast' && x.id !== m.id && dmFree(x)).sort((a, b) => b.pref - a.pref)[0]; if (!alt) throw new Error(m.name + ' reached its daily limit (' + m.limit + ') and no other Steadfast account is free.'); m = alt; }
+  return m; }
+function dmPublic() { const D = dmAll(); const now = Date.now();
+  const list = D.list.map(m => { const d = CR[m.slug] || { name: m.slug, fields: [] }; const cred = m.cred || {};
+    return { id: m.id, name: m.name, slug: m.slug, type: d.name, on: m.on ? 1 : 0, pref: m.pref ? 1 : 0, mode: m.mode || 'live', sandbox: d.sandbox ? 1 : 0, webhook: m.webhook, sfTok: m.sfTok ? '••••' + String(m.sfTok).slice(-3) : '',
+      fields: d.fields.map(([f, l, sec]) => ({ f, l, sec: sec ? 1 : 0, v: cred[f] ? (sec ? '••••' + String(cred[f]).slice(-3) : cred[f]) : '' })), connected: d.fields.length && d.fields.every(([f]) => cred[f]) ? 1 : 0,
+      login: { email: (m.login || {}).email || '', pw: (m.login || {}).pw ? 1 : 0 }, note: m.note || '', names: m.names ? 1 : 0, limit: +m.limit || 0, chIn: +m.chIn || 0, chOut: +m.chOut || 0, codPct: +m.codPct || 0, alertH: +m.alertH || 12,
+      log: (m.log || []).slice(-15).reverse(), lastAt: m.lastAt || '', check: m.check || null, today: dmToday(m.id), legacy: m.legacy ? 1 : 0 }; });
+  return { list, rules: D.rules || [], types: Object.entries(CR).map(([k, d]) => ({ slug: k, name: d.name, api: k === 'steadfast' ? 1 : 0, sandbox: d.sandbox ? 1 : 0 })), alerts: dmAlerts() }; }
+function dmAlerts() { const D = dmAll(); const out = []; const O = all('orders').filter(o => o.cn && o.status === 'Shipped' && gAgeMin(o.sentAt || o.date) < 5 * 1440);
+  for (const m of D.list.filter(x => x.on)) { const n = O.filter(o => o.dm ? o.dm === m.id : (m.pref && m.slug === 'steadfast') || o.cour === m.name).length; if (!n) continue;
+    const h = m.lastAt ? gAgeMin(m.lastAt) / 60 : Infinity; if (h > (+m.alertH || 12)) out.push({ id: m.id, name: m.name, parcels: n, hours: isFinite(h) ? Math.round(h) : null }); }
+  return out; }
+function dmLog(m, ok, msg) { m.log = [...(m.log || []), { at: bdNow(), ok: ok ? 1 : 0, msg: String(msg).slice(0, 160) }].slice(-30); m.lastAt = bdNow(); }
+function dmHook(m, b) { const r = crFind(b); const D = dmAll(); const mm = D.list.find(x => x.id === m.id) || m;
+  if (/integration|webhook_integration|test/i.test(String(b.event || b.type || b.notification_type || '')) && !r.o) { dmLog(mm, 1, 'Webhook verified'); dmSave(D); return; }
+  let msg; if (r.o) { const o = r.o; if (!o.cour || o.cour === 'Self delivery') o.cour = mm.name; if (!o.dm) o.dm = mm.id; if (r.cn && !o.cn) o.cn = r.cn;
+    const ch = +(b.delivery_charge ?? b.deliveryCharge ?? (b.data || {}).delivery_charge); if (isFinite(ch) && ch > 0) o.cchg = Math.round(ch);
+    const st = mm.slug === 'steadfast' ? String(b.status || b.delivery_status || r.st || '').toLowerCase() : r.st; const n = crApply(o, mm.slug, st, 'webhook'); if (!n) put('orders', o); msg = 'R' + o.id + ': ' + (st || '—') + (n ? ' → ' + o.status : ' (no change)'); }
+  else msg = 'No matching order for ' + (r.cn || r.inv || 'payload') + (r.st ? ' · ' + r.st : '');
+  dmLog(mm, !!r.o, msg); dmSave(D); }
+/* Steadfast merchant-panel login (not an official API — used only for the customer rating) */
+const SFJAR = new Map();
+function sfCookies(res, jar) { const sc = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : String(res.headers.get('set-cookie') || '').split(/,(?=\s*[\w-]+=)/); for (const c of sc) { const kv = String(c).split(';')[0]; const i = kv.indexOf('='); if (i > 0) jar[kv.slice(0, i).trim()] = kv.slice(i + 1).trim(); } }
+const jarH = jar => Object.entries(jar).map(([k, v]) => k + '=' + v).join('; ');
+async function sfLogin(m, force) { const L = m.login || {}; const pw = decS(L.pw); if (!L.email || !pw) throw new Error('Add the Steadfast login email and password to ' + m.name + ' first.');
+  const c = SFJAR.get(m.id); if (c && !force && Date.now() - c.t < 50 * 60e3) return c.jar; const jar = {}; const U = 'https://steadfast.com.bd';
+  let r = await fetch(U + '/login', { redirect: 'manual', signal: AbortSignal.timeout(20000) }); sfCookies(r, jar); const h = await r.text(); const tk = (h.match(/name="_token"\s+value="([^"]+)"/) || h.match(/<meta name="csrf-token" content="([^"]+)"/) || [])[1];
+  if (!tk) throw new Error('Steadfast login page did not load as expected.');
+  r = await fetch(U + '/login', { method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Cookie: jarH(jar), Referer: U + '/login' }, body: new URLSearchParams({ _token: tk, email: L.email, password: pw }).toString(), signal: AbortSignal.timeout(20000) }); sfCookies(r, jar);
+  const loc = String(r.headers.get('location') || ''); if (r.status >= 400 || /\/login/.test(loc)) throw new Error('Steadfast did not accept the login email or password.');
+  SFJAR.set(m.id, { t: Date.now(), jar }); return jar; }
+async function sfLoginFraud(phone) { const m = dmAll().list.find(x => x.slug === 'steadfast' && x.on && (x.login || {}).pw && x.pref) || dmAll().list.find(x => x.slug === 'steadfast' && x.on && (x.login || {}).pw); if (!m) throw new Error('No Steadfast account has a login saved.');
+  const get = async jar => fetch('https://steadfast.com.bd/user/frauds/check/' + phone, { headers: { Cookie: jarH(jar), Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, redirect: 'manual', signal: AbortSignal.timeout(20000) });
+  let r = await get(await sfLogin(m)); if (r.status >= 300) r = await get(await sfLogin(m, true)); const j = await r.json().catch(() => null); if (!j) throw new Error('Steadfast did not return rating data.');
+  const d = +(j.total_delivered ?? j.delivered ?? 0), c = +(j.total_cancelled ?? j.cancelled ?? 0), t = d + c; const rep = (Array.isArray(j.frauds) ? j.frauds : []).slice(0, 20).map(x => String(x.details || x.comment || x.name || '').slice(0, 200)).filter(Boolean);
+  const s = { total: t, success: d, cancel: c, ratio: t ? Math.round(d / t * 100) : null }; return { couriers: [{ key: 'steadfast', name: 'Steadfast', ...s }], summary: s, reports: rep }; }
 /* ---------- External fraud check (BD Courier etc.) ---------- */
 const FX_DEF = { provider: 'bdcourier', key: '', on: 0, auto: 1, hours: 24, url: '', header: 'Authorization', prefix: 'Bearer ', phoneField: 'phone', count: 0, day: '', today: 0, lastErr: '' };
 const fxCfg = () => ({ ...FX_DEF, ...(kget('fraudapi', {}) || {}) });
@@ -323,8 +390,10 @@ function fxHoorin(j) { const C = j.couriers || {}; const couriers = Object.entri
   const o = j.overall || {}; const summary = { total: +o.verified_total_parcels || 0, success: +o.verified_delivered_parcels || 0, cancel: +o.verified_cancelled_parcels || 0, ratio: o.overall_score == null ? null : Math.round(+o.overall_score), label: o.summary_text || '' };
   const order = c => c.status === 'success' ? 0 : c.status === 'no_data' ? 1 : 2;
   return { couriers: couriers.sort((a, b) => order(a) - order(b) || (b.total || 0) - (a.total || 0)), summary, reports: [] }; }
-async function fxCheck(phone, fresh) { const c = fxCfg(); if (!c.on || !c.key) throw new Error('Fraud check API is not set up. Add the API key in Courier Integration.');
+const fxReady = c => !!(c.on && (c.key || c.provider === 'sflogin'));
+async function fxCheck(phone, fresh) { const c = fxCfg(); if (!fxReady(c)) throw new Error('Fraud check API is not set up. Add the API key in Courier Integration.');
   const cache = kget('fraudcache', {}) || {}; const hit = cache[phone]; if (!fresh && hit && Date.now() - hit.t < (c.hours || 24) * 3600e3) return { ...hit.d, at: hit.at, cached: 1 };
+  if (c.provider === 'sflogin') { const cfg = fxCfg(); const day = bdToday(); if (cfg.day !== day) { cfg.day = day; cfg.today = 0; } cfg.today++; cfg.count++; try { const d = await sfLoginFraud(phone); cfg.lastErr = ''; kset('fraudapi', cfg); return fxStore(phone, d); } catch (e) { cfg.lastErr = 'Steadfast login: ' + e.message; kset('fraudapi', cfg); throw new Error(cfg.lastErr); } }
   if (c.provider === 'hoorin') { let r; try { r = await fetch('https://plugin.hoorin.com/courier/api/v1/search?apiKey=' + encodeURIComponent(c.key) + '&searchTerm=' + phone + (fresh ? '&cache=off' : ''), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(25000) }); } catch (e) { throw new Error('Could not reach Hoorin (' + (e.name === 'TimeoutError' ? 'timed out' : 'network error') + '). Try again.'); }
     const j = await r.json().catch(() => ({})); const cfg = fxCfg(); const day = bdToday(); if (cfg.day !== day) { cfg.day = day; cfg.today = 0; } cfg.today++; cfg.count++;
     if (!r.ok || j.success === false) { cfg.lastErr = 'Hoorin: ' + String(j.error || j.message || ('HTTP ' + r.status)).slice(0, 200); kset('fraudapi', cfg); throw new Error(cfg.lastErr === 'Hoorin: Invalid Key' ? 'Hoorin: Invalid API key' : cfg.lastErr); }
@@ -1091,7 +1160,7 @@ async function guardCheck(req, b, phone, items) { const G = gguard(); const ip =
     if (+D.dev.min > 0 && did && rec.some(o => o.did === did && gAgeMin(o.date) < +D.dev.min)) return stop('Same device ordered within ' + gFmt(+D.dev.min), D.dev.msg, 'dev'); }
   let need = '', why = '';
   if (G.shield.on) { const fc = fxCfg(); let s = null, err = '';
-    if (fc.on && fc.key) { try { s = (await Promise.race([fxCheck(phone), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 9000))])).summary; } catch (e) { err = e.message; } } else err = 'Fraud check API not set up';
+    if (fxReady(fc)) { try { s = (await Promise.race([fxCheck(phone), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 9000))])).summary; } catch (e) { err = e.message; } } else err = 'Fraud check API not set up';
     if (!s) { if (G.shield.noData === 'block') return stop('Courier data unavailable (' + err + ')', G.shield.msg, 'fraud'); if (G.shield.noData === 'otp') { need = 'otp'; why = 'Courier data unavailable'; } }
     else if (s.total > 0) { const ratio = s.ratio != null ? s.ratio : Math.round(s.success / s.total * 100);
       for (const r of (G.shield.rules || [])) { if (s.total >= +r.min && ratio <= +r.rate) { const t = 'Courier history ' + ratio + '% success of ' + s.total; if (r.act === 'block') return stop(t, G.shield.msg, 'fraud'); if (r.act === 'otp') { need = 'otp'; why = t; } break; } } } }
@@ -1175,7 +1244,7 @@ function wImportOrder(site, w, live) { if (!w || !w.id) return 0; if (all('order
     src: site.name || 'WooCommerce', woo: { s: site.id, id: w.id, n: String(w.number || w.id), st: w.status }, log: [bdNow() + ' Imported from ' + (site.name || 'WooCommerce') + ' — Woo order #' + (w.number || w.id) + ' (' + w.status + ')' + (live ? '' : ' · history import')] };
   put('orders', o);
   if (live && /^01\d{9}$/.test(o.phone)) db.prepare("DELETE FROM docs WHERE col='incomplete' AND json_extract(data,'$.phone')=? AND json_extract(data,'$.st')='New'").run(o.phone);
-  if (live) { if (site.stock) moveStock(o.items.filter(i => i.pid), -1, 'Woo order #' + o.woo.n, site.name || 'WooCommerce'); if (o.status === 'Pending') { mktFire('o', o.id, '_new'); } { const fc = fxCfg(); if (fc.on && fc.key && fc.auto && /^01\d{9}$/.test(o.phone)) fxCheck(o.phone).catch(() => { }); }
+  if (live) { if (site.stock) moveStock(o.items.filter(i => i.pid), -1, 'Woo order #' + o.woo.n, site.name || 'WooCommerce'); if (o.status === 'Pending') { mktFire('o', o.id, '_new'); } { const fc = fxCfg(); if (fxReady(fc) && fc.auto && /^01\d{9}$/.test(o.phone)) fxCheck(o.phone).catch(() => { }); }
     if (site.newStatus && site.newStatus !== w.status) wReq(site, 'orders/' + w.id, {}, 'PUT', { status: site.newStatus }).catch(() => { }); }
   return 1; }
 async function wImportOrders(site, opt) { let page = 1, pages = 1, made = 0, seen = 0; const P = { per_page: 50, orderby: 'date', order: 'asc' }; if (opt.after) { P.after = opt.after; P.dates_are_gmt = 'true'; } if (opt.before) { P.before = opt.before; P.dates_are_gmt = 'true'; } if (opt.status) P.status = opt.status;
@@ -1515,7 +1584,7 @@ async function api(req, res, url) {
     if (o.coupon) { const c = all('coupons').find(x => x.code === o.coupon); if (c) { c.used++; put('coupons', c); } }
     db.prepare("DELETE FROM docs WHERE col='incomplete' AND json_extract(data,'$.phone')=? AND json_extract(data,'$.st')='New'").run(phone);
     if (pay === 'ssl') { try { return send(res, 200, { id: o.id, total: orderTotal(o), gateway: await sslInit(o, originOf(req)) }); } catch (e) { o.pay = 'cod'; o.log.push(bdNow() + ' Online payment failed to start — switched to COD'); put('orders', o); return send(res, 200, { id: o.id, total: orderTotal(o), warn: e.message }); } }
-    { const fc = fxCfg(); if (fc.on && fc.key && fc.auto) fxCheck(o.phone).catch(() => {}); }
+    { const fc = fxCfg(); if (fxReady(fc) && fc.auto) fxCheck(o.phone).catch(() => {}); }
     return send(res, 200, { id: o.id, total: orderTotal(o) });
   }
   if (p === '/api/incomplete' && m === 'POST') {
@@ -1552,22 +1621,16 @@ async function api(req, res, url) {
     if (kind === 'ipn') return send(res, 200, { ok: 1 });
     res.writeHead(303, { location: '/?order=' + (o ? o.id : '') + '&pay=' + (o && o.paid ? 'paid' : kind === 'success' ? 'fail' : kind) }); return res.end();
   }
-  const cwh = p.match(/^\/api\/courier\/([a-z]+)\/webhook\/?$/);
-  if (cwh && CR[cwh[1]] && (m === 'POST' || m === 'GET')) { const slug = cwh[1]; const c = crAll(); const x = c[slug];
-    const tok = (req.headers.authorization || '').replace(/^Bearer\s+/i, '') || req.headers['x-pathao-signature'] || req.headers['x-api-key'] || req.headers['x-webhook-token'] || q.get('token') || '';
-    const extra = slug === 'pathao' ? { 'X-Pathao-Merchant-Webhook-Integration-Secret': 'f3992ecc-59da-4cbe-a049-a13da2018d51' } : {};
-    if (!tok || tok !== x.webhook) return send(res, 401, { error: 'unauthorized' });
-    if (m === 'GET') return send(res, 200, { ok: 1, courier: CR[slug].name }, extra);
-    const b = await body(req); const r = crFind(b);
-    if (/integration|webhook_integration|test/i.test(String(b.event || b.type || '')) && !r.o) { x.log = [...(x.log || []), { at: bdNow(), ok: 1, msg: 'Webhook verified' }].slice(-30); x.lastAt = bdNow(); kset('couriers', c); return send(res, 202, { status: 'success' }, extra); }
-    let msg; if (r.o) { if (!r.o.cour || r.o.cour === 'Self delivery') r.o.cour = CR[slug].name; if (r.cn && !r.o.cn) r.o.cn = r.cn; const n = crApply(r.o, slug, r.st, 'webhook'); if (!n) put('orders', r.o); msg = 'R' + r.o.id + ': ' + (r.st || '—') + (n ? ' → ' + r.o.status : ' (no change)'); } else msg = 'No matching order for ' + (r.cn || r.inv || 'payload') + (r.st ? ' · ' + r.st : '');
-    x.log = [...(x.log || []), { at: bdNow(), ok: r.o ? 1 : 0, msg: msg.slice(0, 160) }].slice(-30); x.lastAt = bdNow(); kset('couriers', c);
-    return send(res, slug === 'pathao' ? 202 : 200, { status: 'success' }, extra); }
-  if (p === '/api/steadfast/webhook' && m === 'POST') {
-    const tok = (req.headers.authorization || '').replace(/^Bearer\s+/i, ''); if (!tok || tok !== kget('steadfast').webhook) return send(res, 401, { error: 'unauthorized' });
-    const b = await body(req); const o = all('orders').find(x => x.cn && (x.cn === String(b.consignment_id) || x.id === +String(b.invoice || '').replace(/^RN/, '')));
-    if (o) sfApply(o, String(b.status || b.delivery_status || '').toLowerCase(), 'webhook'); return send(res, 200, { status: 'success' });
-  }
+  const cwh = p.match(/^\/api\/courier\/(?:m\/(\d+)|([a-z]+))\/webhook\/?$/) || (p === '/api/steadfast/webhook' ? [p, null, 'steadfast'] : null);
+  if (cwh && (m === 'POST' || m === 'GET') && (cwh[1] || CR[cwh[2]])) {
+    const tok = String((req.headers.authorization || '').replace(/^Bearer\s+/i, '') || req.headers['x-pathao-signature'] || req.headers['x-api-key'] || req.headers['x-webhook-token'] || q.get('token') || '');
+    const slug = cwh[2] || ''; const L = dmAll().list; const ok = x => !!tok && (x.sfTok ? tok === x.sfTok : tok === x.webhook);
+    const mt = cwh[1] ? L.find(x => x.id === +cwh[1]) : (L.find(x => x.slug === slug && ok(x)) || null);
+    const extra = (mt ? mt.slug : slug) === 'pathao' ? { 'X-Pathao-Merchant-Webhook-Integration-Secret': 'f3992ecc-59da-4cbe-a049-a13da2018d51' } : {};
+    if (!mt || !ok(mt)) return send(res, 401, { error: 'unauthorized' });
+    if (m === 'GET') return send(res, 200, { ok: 1, courier: mt.name }, extra);
+    const b = await body(req); dmHook(mt, b);
+    return send(res, mt.slug === 'pathao' ? 202 : 200, { status: 'success' }, extra); }
   /* ----- auth ----- */
   if (p === '/api/setup' && m === 'GET') return send(res, 200, { needed: !!SETUP_CODE });
   if (p === '/api/setup' && m === 'POST') {
@@ -1600,12 +1663,12 @@ async function api(req, res, url) {
     const lm = kget('lastMerge', null); const cu = db.prepare("SELECT COUNT(*) n FROM docs WHERE col='chats' AND json_extract(data,'$.unread')>0").get().n; const hal = u.role === 'admin' ? ((kget('hralerts', []) || []).slice(-1)[0] || null) : null; const hm = hrMe(u); return send(res, 200, { hal, hg: hm ? (hm.gate ? 1 : 0) : 0, c: (kget('chatRev', 0) || 0), cu, o: o.n + ':' + o.mx + ':' + (kget('ordRev', 0) || 0), lm, i: i.n + ':' + i.d + ':' + (kget('incRev', 0) || 0) }); }
   if (parts[0] === 'data') {
     const showCost = has(u, 'd.cost') || has(u, 'a.prodedit'), fullPh = has(u, 'd.phone'); const strip = o => { let x = showCost ? o : { ...o, items: o.items.map(({ cost, ...i }) => i) }; if (!fullPh) x = { ...x, phone: maskPhone(x.phone) }; return x; };
-    const sf = kget('steadfast'), ssl = kget('ssl');
+    const sf = (() => { const m = dmSf(); return m ? { key: m.cred.key || '', secret: m.cred.secret || '', webhook: m.webhook } : {}; })(), ssl = kget('ssl');
     const areas = u.role === 'admin' ? '*' : [...new Set([...u.P].map(k => PERM_AREA[k]))]; const fid = founderId(); return send(res, 200, { hr: hrMe(u), me: { id: u.id, email: u.email, name: u.name, role: u.role, dept: u.dept || '', founder: u.id === fid ? 1 : 0 }, perms: areas, pk: u.role === 'admin' ? '*' : [...u.P], permDef: PERM_DEF, permPresets: PERM_PRESETS, orders: can(u, 'orders') ? all('orders').map(strip) : [], incomplete: can(u, 'orders') ? all('incomplete').map(i => fullPh ? i : { ...i, phone: maskPhone(i.phone) }) : [],
       products: all('products').map(x => showCost ? x : productPublic(x)), reviews: all('reviews'), coupons: all('coupons'), expenses: can(u, 'finance') ? all('expenses') : [], finStart: fcfg().start, adDaily: can(u, 'finance') || can(u, 'marketing') ? allAdDaily('2000-01-01', '2999-12-31') : [], metaAccs: can(u, 'marketing') ? macc().map(a => ({ id: a.id, name: a.name, active: a.active, rate: a.rate })) : [], ttAccs: can(u, 'marketing') ? tacc().map(a => ({ id: a.id, name: a.name, active: a.active, rate: a.rate })) : [], gAccs: can(u, 'marketing') ? gacc().map(a => ({ id: a.id, name: a.name, active: a.active, rate: a.rate })) : [],
       stocklog: all('stocklog').slice(-200), activity: u.role === 'admin' ? all('activity').slice(-150).reverse() : [], users: u.role === 'admin' ? db.prepare('SELECT id,email,name,role,active,perms,dept,gone FROM users').all().filter(x => !x.gone).map(x => ({ ...x, founder: x.id === fid ? 1 : 0, pk: x.role === 'admin' ? '*' : [...permsOf(x)], perms: undefined })) : [],
       settings: { ...settingsPublic(), landingsAll: landings(), thanksRaw: { ...THX_DEF, ...(kget('thanks', {}) || {}) }, payRaw: kget('pay'), rate: kget('rate'), rules: kget('rules'), blocked: kget('blocked', []), blockedIp: kget('blockedIp', []) || [],
-        favs: kget('favs', []) || [], fraudApi: (() => { const c = fxCfg(); return c.on && c.key ? 1 : 0; })(), couriersOn: Object.entries(crAll()).filter(([k, x]) => x.on).map(([k, x]) => ({ slug: k, name: crName(k), def: x.def ? 1 : 0 })), steadfast: u.role === 'admin' ? { key: sf.key ? '••••' + sf.key.slice(-4) : '', secret: sf.secret ? '••••' : '', webhook: sf.webhook } : {},
+        favs: kget('favs', []) || [], fraudApi: (() => { const c = fxCfg(); return fxReady(c) ? 1 : 0; })(), couriersOn: dmAll().list.filter(x => x.on).map(x => ({ id: x.id, slug: x.slug, name: x.name, def: x.pref ? 1 : 0, api: x.slug === 'steadfast' ? 1 : 0 })), crAlerts: can(u, 'orders') ? dmAlerts() : [], steadfast: u.role === 'admin' ? { key: sf.key ? '••••' + sf.key.slice(-4) : '', secret: sf.secret ? '••••' : '', webhook: sf.webhook } : {},
         ssl: u.role === 'admin' ? { store_id: ssl.store_id, store_pass: ssl.store_pass ? '••••' : '', live: ssl.live } : {} } });
   }
   if (parts[0] === 'orders') {
@@ -1617,6 +1680,7 @@ async function api(req, res, url) {
       const ship = b.ship !== undefined && b.ship !== '' ? Math.max(0, Math.round(num(b.ship))) : items.some(i => i.free) ? 0 : zone === 'in' ? sh.in : sh.out;
       const o = { id: nextId('orders', 1001), date: bdNow(), name: str(b.name, 80), phone: str(b.phone, 11), addr: str(b.addr, 300), zone, pay: 'cod', paid: 0, note: str(b.note, 300), snote: str(b.snote, 350), items, ship, disc: Math.max(0, num(b.disc)), adv: Math.max(0, num(b.adv)), cour: str(b.cour, 30) || 'Steadfast', pre: b.otype === 'pre' || b.pre ? 1 : 0, cross: b.cross ? 1 : 0, email: str(b.email, 120), ref: str(b.ref, 300), tran: str(b.tran, 60), pm: str(b.pm, 30), tags: Array.isArray(b.tags) ? b.tags.map(t => str(t, 24)).filter(Boolean).slice(0, 8) : [],
         status: b.otype === 'manual' ? 'Pending' : 'Confirmed', list: b.otype === 'manual' ? 'web' : 'main', src: inc ? 'Incomplete' : (str(b.src, 30) || 'Phone'), camp: '', staff: u.id, cn: '', notes: str(b.inote, 300) ? [bdNow() + ' ' + who + ': ' + str(b.inote, 300)] : [], log: [bdNow() + (inc ? ' Created from incomplete checkout by ' : ' Manual order by ') + who] };
+      { const dm = dmByName(o.cour); if (dm && !dm.pref) o.dm = dm.id; }
       put('orders', o); moveStock(items, -1, 'Order #' + o.id, who); if (inc) { inc.st = 'Converted'; inc.order = o.id; put('incomplete', inc); } logAct(who, (inc ? 'Recovered incomplete → #' : 'Created manual order #') + o.id); return send(res, 200, o); }
     if (parts[1] === 'bulk') { const ids = (b.ids || []).map(Number); if (ids.length > 1 && deny('a.bulk')) return; if (b.status) for (const id of ids) { const o = get('orders', id); if (o && o.status !== b.status && stDeny(o.status, b.status)) return; } let n = 0; for (const id of ids) { const o = get('orders', id); if (!o) continue;
         if (b.status && o.status !== b.status) { setStatus(o, b.status, who); n++; } if (b.pre !== undefined && !!o.pre !== !!b.pre) { o.pre = b.pre ? 1 : 0; o.log.push(bdNow() + (o.pre ? ' Marked as preorder' : ' Removed from preorder') + ' (' + who + ')'); n++; } if (b.staff !== undefined) { o.staff = +b.staff; o.log.push(bdNow() + ' Assigned by ' + who); } if (b.tag) { o.tags = [...new Set([...(o.tags || []), str(b.tag, 24)])].slice(0, 8); } if (b.printed) { o.printed = 1; o.log.push(bdNow() + ' Invoice printed by ' + who); } put('orders', o); }
@@ -1629,14 +1693,17 @@ async function api(req, res, url) {
       setStatus(o, 'Shipped', who); o.log.push(bdNow() + ' Scanned to ship (' + who + ')'); o.shipScanAt = bdNow(); put('orders', o); return send(res, 200, { ok: 1, ...info, status: 'Shipped' }); }
     if (parts[1] === 'parcel' && deny('a.parcel')) return;
     if (parts[1] === 'parcel') { const o = get('orders', +b.id); if (!o) return send(res, 404, { error: 'Order not found.' }); const cn = str(b.cn, 40).replace(/[^\w-]/g, ''); if (b.cn && !cn) return send(res, 400, { error: 'Please enter a valid parcel ID.' });
-      const prev = o.cn; o.cn = cn; o.track = cn ? str(b.track, 60).replace(/[^\w-]/g, '') : ''; o.tlink = ''; if (cn && b.cour) o.cour = str(b.cour, 30); if (cn && !o.sentAt) o.sentAt = bdNow();
+      const prev = o.cn; o.cn = cn; o.track = cn ? str(b.track, 60).replace(/[^\w-]/g, '') : ''; o.tlink = ''; if (cn && b.cour) { o.cour = str(b.cour, 40); const dm = dmByName(o.cour); if (dm) o.dm = dm.id; } if (cn && !o.sentAt) o.sentAt = bdNow();
       o.log.push(bdNow() + (cn ? ' Parcel ID set to ' + cn + (o.cour ? ' (' + o.cour + ')' : '') : ' Parcel ID ' + prev + ' removed') + ' (' + who + ')'); put('orders', o); logAct(who, 'Order #' + o.id + (cn ? ' parcel ID ' + cn : ' parcel ID removed')); return send(res, 200, o); }
+    if (parts[1] === 'sfreturn') { if (deny('a.return')) return; const o = get('orders', +b.id); if (!o || !o.cn) return send(res, 400, { error: 'This order has no Steadfast parcel.' }); const dm = (o.dm && dmGet(o.dm)) || dmByName(o.cour) || dmSf(); if (!dm || dm.slug !== 'steadfast') return send(res, 400, { error: 'Return requests can be sent only for Steadfast parcels.' });
+      try { const j = await sfCall('POST', '/create_return_request', { consignment_id: o.cn, reason: str(b.reason, 200) || 'Customer return' }, dm); o.rreq = { id: String((j.data || j).id || ''), at: bdNow(), st: String((j.data || j).status || 'pending') }; o.log.push(bdNow() + ' Return request sent to ' + dm.name + (o.rreq.id ? ' #' + o.rreq.id : '') + ' (' + who + ')'); put('orders', o); logAct(who, 'Order #' + o.id + ' return request sent to ' + dm.name); return send(res, 200, o); }
+      catch (e) { return send(res, 400, { error: e.message }); } }
     if (parts[1] === 'steadfast' && deny('a.upload')) return;
     if (parts[1] === 'steadfast') { const ids = (b.ids || []).map(Number); const done = [], fail = [];
       for (const id of ids) { const o = get('orders', id); if (!o) continue; try { await sfSend(o, who); done.push(id); } catch (e) { fail.push('#' + id + ': ' + e.message); if (/Settings/.test(e.message)) break; } }
       if (done.length) logAct(who, 'Sent ' + done.length + ' orders to Steadfast'); return send(res, 200, { done, fail }); }
     if (parts[1] === 'sync') { let n = 0; const errs = []; for (const o of all('orders').filter(x => x.cn && ['Shipped', 'On Hold'].includes(x.status)).slice(0, 60)) {
-        try { const j = await sfCall('GET', '/status_by_cid/' + o.cn); n += sfApply(o, String(j.delivery_status || ''), 'sync'); } catch (e) { errs.push(e.message); break; } }
+        const dm = (o.dm && dmGet(o.dm)) || dmByName(o.cour) || dmSf(); if (!dm || dm.slug !== 'steadfast') continue; try { const j = await sfCall('GET', '/status_by_cid/' + o.cn, null, dm); n += sfApply(o, String(j.delivery_status || ''), 'sync'); } catch (e) { errs.push(dm.name + ': ' + e.message); } }
       return send(res, 200, { updated: n, error: errs[0] }); }
     const o = get('orders', parts[1]); if (!o) return send(res, 404, { error: 'Order not found' });
     if (b.status && b.status !== o.status && stDeny(o.status, b.status)) return;
@@ -1659,7 +1726,8 @@ async function api(req, res, url) {
     if (b.disc !== undefined) o.disc = Math.max(0, num(b.disc));
     if (b.adv !== undefined) o.adv = Math.max(0, num(b.adv));
     if (b.ship !== undefined && b.ship !== '') o.ship = Math.max(0, Math.round(num(b.ship)));
-    for (const k of ['cour', 'src']) if (b[k] !== undefined) o[k] = str(b[k], 30) || o[k];
+    for (const k of ['cour', 'src']) if (b[k] !== undefined) o[k] = str(b[k], 40) || o[k];
+    if (b.cour !== undefined && !o.cn) { const dm = dmByName(o.cour); o.dm = dm ? dm.id : undefined; }
     if (b.creason) { o.creason = str(b.creason, 60); o.cnote = str(b.cnote, 300); o.log.push(bdNow() + ' Cancel reason: ' + o.creason + (o.cnote ? ' — ' + o.cnote : '') + ' (' + who + ')'); }
     if (b.snote !== undefined) o.snote = str(b.snote, 350);
     for (const [k, n] of [['email', 120], ['ref', 300], ['tran', 60], ['pm', 30]]) if (b[k] !== undefined) o[k] = str(b[k], n);
@@ -1677,13 +1745,13 @@ async function api(req, res, url) {
     if (b.note) { i.notes = i.notes || []; i.notes.push(bdNow() + ' ' + who + ': ' + str(b.note, 300)); }
     if (b.del) { del('incomplete', i.id); logAct(who, 'Deleted incomplete #' + i.id); return send(res, 200, { ok: 1 }); }
     i.upd = bdNow(); put('incomplete', i); return send(res, 200, i); }
-  if (parts[0] === 'fraudapi') { if (u.role !== 'admin') return send(res, 403, { error: 'Only admins can change this' }); const c = fxCfg();
+  if (parts[0] === 'fraudapi') { if (!has(u, 'couri')) return send(res, 403, { error: 'You do not have permission: Courier Integration settings. Ask the admin.' }); const c = fxCfg();
     const pub = () => { const x = fxCfg(); return { ...x, key: x.key ? '••••' + x.key.slice(-4) : '', cached: Object.keys(kget('fraudcache', {}) || {}).length }; };
     if (parts[1] === 'clear') { kset('fraudcache', {}); return send(res, 200, pub()); }
     if (m === 'POST' && Object.keys(b).length) { if (b.key !== undefined && !String(b.key).startsWith('••')) c.key = str(b.key, 400).trim();
       for (const k of ['provider', 'url', 'header', 'prefix', 'phoneField']) if (b[k] !== undefined) c[k] = str(b[k], 300);
       if (b.on !== undefined) c.on = b.on ? 1 : 0; if (b.auto !== undefined) c.auto = b.auto ? 1 : 0; if (b.hours !== undefined) c.hours = Math.min(720, Math.max(1, num(b.hours) || 24));
-      if (!['bdcourier', 'hoorin', 'custom'].includes(c.provider)) c.provider = 'bdcourier'; kset('fraudapi', c); logAct(who, 'Updated fraud check API'); }
+      if (!['bdcourier', 'hoorin', 'custom', 'sflogin'].includes(c.provider)) c.provider = 'bdcourier'; kset('fraudapi', c); logAct(who, 'Updated fraud check API'); }
     return send(res, 200, pub()); }
   if (parts[0] === 'meta') { if (!need('marketing')) return; const sub = parts[1];
     const okDate = x => /^\d{4}-\d{2}-\d{2}$/.test(String(x || ''));
@@ -2140,27 +2208,45 @@ async function api(req, res, url) {
   if (parts[0] === 'fraudlist') { if (!need('orders')) return; const c = fxCfg(); const ph = [...new Set((b.phones || []).map(x => String(x)).filter(x => /^01[3-9]\d{8}$/.test(x)))].slice(0, 60);
     const cache = kget('fraudcache', {}) || {}; const out = {}; const miss = [];
     for (const x of ph) { const h = cache[x]; if (h) out[x] = h.d.summary; else miss.push(x); }
-    if (b.fetch && c.on && c.key) { const todo = miss.slice(0, 20); let i = 0; const run = async () => { while (i < todo.length) { const x = todo[i++]; try { out[x] = (await fxCheck(x)).summary; } catch (e) { out[x] = { error: e.message }; } } };
+    if (b.fetch && fxReady(c)) { const todo = miss.slice(0, 20); let i = 0; const run = async () => { while (i < todo.length) { const x = todo[i++]; try { out[x] = (await fxCheck(x)).summary; } catch (e) { out[x] = { error: e.message }; } } };
       await Promise.all([run(), run(), run()]); }
     return send(res, 200, out); }
   if (parts[0] === 'fraudcheck') { if (!need('orders')) return; const ph = String(b.phone || '').replace(/\D/g, '').slice(-11);
     if (!/^01[3-9]\d{8}$/.test(ph)) return send(res, 400, { error: 'Enter a valid 11-digit number' });
     if (b.cacheOnly) return send(res, 200, fxCached(ph) || { none: 1 });
     try { return send(res, 200, await fxCheck(ph, !!b.fresh)); } catch (e) { const h = fxCached(ph); return send(res, 200, h ? { ...h, stale: 1, error: e.message } : { error: e.message }); } }
-  if (parts[0] === 'couriers') { if (u.role !== 'admin') return send(res, 403, { error: 'Only admins can change courier settings' });
-    const slug = parts[1]; if (slug && !CR[slug]) return send(res, 404, { error: 'Unknown courier' }); const c = crAll();
-    if (!slug) return send(res, 200, crPublic());
-    const x = c[slug];
-    if (parts[2] === 'regen') { x.webhook = crypto.randomBytes(14).toString('hex'); if (slug === 'steadfast') { const sf = kget('steadfast'); sf.webhook = x.webhook; kset('steadfast', sf); } kset('couriers', c); logAct(who, 'New webhook token for ' + crName(slug)); return send(res, 200, crPublic()); }
-    if (parts[2] === 'clearlog') { x.log = []; kset('couriers', c); return send(res, 200, crPublic()); }
-    if (parts[2] === 'test') { if (slug !== 'steadfast') return send(res, 200, { ok: 0, msg: 'Credentials are saved. Live test is available for Steadfast; for ' + crName(slug) + ' use the webhook test from their panel.' });
-      try { const j = await sfCall('GET', '/get_balance'); return send(res, 200, { ok: 1, msg: 'Connected · balance ৳' + (j.current_balance ?? '—') }); } catch (e) { return send(res, 200, { ok: 0, msg: e.message }); } }
-    if (b.on !== undefined) x.on = b.on ? 1 : 0; if (b.mode) x.mode = b.mode === 'sandbox' ? 'sandbox' : 'live';
-    if (b.def) { for (const k of Object.keys(c)) c[k].def = 0; x.def = 1; x.on = 1; }
-    if (b.cred) { const tgt = slug === 'steadfast' ? kget('steadfast') : (x.cred = x.cred || {});
-      for (const [f] of CR[slug].fields) { const v = b.cred[f]; if (v === undefined) continue; const sv = str(v, 300).trim(); if (sv.startsWith('••')) continue; tgt[f] = sv; }
-      if (slug === 'steadfast') kset('steadfast', tgt); }
-    kset('couriers', c); logAct(who, 'Updated courier ' + crName(slug)); return send(res, 200, crPublic()); }
+  if (parts[0] === 'couriers') { if (!has(u, 'couri')) return send(res, 403, { error: 'You do not have permission: Courier Integration settings. Ask the admin.' });
+    const D = dmAll(); const sub = parts[1];
+    if (!sub) return send(res, 200, dmPublic());
+    if (sub === 'rules') { const ids = new Set(D.list.map(m => String(m.id))); D.rules = (Array.isArray(b.rules) ? b.rules : []).slice(0, 30).map((r, i) => ({ id: i + 1, zone: ['in', 'out'].includes(r.zone) ? r.zone : '', codMin: Math.max(0, Math.round(num(r.codMin))), codMax: Math.max(0, Math.round(num(r.codMax))), kw: str(r.kw, 200), dm: r.dm === 'rotate' ? 'rotate' : ids.has(String(r.dm)) ? +r.dm : '' })).filter(r => r.dm !== '');
+      dmSave(D); logAct(who, 'Updated courier rules (' + D.rules.length + ')'); return send(res, 200, dmPublic()); }
+    if (sub === 'new') { const slug = CR[b.slug] ? b.slug : ''; if (!slug) return send(res, 400, { error: 'Choose a courier type.' }); const name = str(b.name, 40) || crName(slug) + (D.list.some(x => x.slug === slug) ? ' ' + (D.list.filter(x => x.slug === slug).length + 1) : '');
+      if (D.list.some(x => x.name.toLowerCase() === name.toLowerCase())) return send(res, 400, { error: 'A delivery method with this name already exists.' });
+      const m = { id: ++D.seq, name, slug, on: 1, pref: D.list.some(x => x.pref) ? 0 : 1, mode: 'live', cred: {}, webhook: crypto.randomBytes(14).toString('hex'), sfTok: '', login: { email: '', pw: '' }, note: '', names: 0, ...DM_ADV, log: [], lastAt: '', check: null };
+      D.list.push(m); dmSave(D); logAct(who, 'Added delivery method ' + name + ' (' + crName(slug) + ')'); return send(res, 200, { ...dmPublic(), newId: m.id }); }
+    const m = D.list.find(x => x.id === +sub); if (!m) return send(res, 404, { error: 'Delivery method not found.' }); const act = parts[2];
+    if (act === 'delete') { if (all('orders').some(o => o.dm === m.id && o.cn && ['Packed', 'Shipped', 'On Hold'].includes(o.status))) return send(res, 400, { error: m.name + ' still has parcels on the way. Turn it off instead.' });
+      D.list = D.list.filter(x => x.id !== m.id); D.rules = (D.rules || []).filter(r => r.dm !== m.id); if (m.pref && D.list[0]) (D.list.find(x => x.on) || D.list[0]).pref = 1; SFJAR.delete(m.id); dmSave(D); logAct(who, 'Deleted delivery method ' + m.name); return send(res, 200, dmPublic()); }
+    if (act === 'regen') { m.webhook = crypto.randomBytes(14).toString('hex'); dmSave(D); logAct(who, 'New webhook secret for ' + m.name); return send(res, 200, dmPublic()); }
+    if (act === 'clearlog') { m.log = []; dmSave(D); return send(res, 200, dmPublic()); }
+    if (act === 'check') { const out = { at: bdNow() };
+      if (m.slug === 'steadfast') { try { const j = await sfCall('GET', '/get_balance', null, m); out.ok = 1; out.bal = j.current_balance ?? null; out.msg = m.name + ' is connected. Parcels can be booked.'; } catch (e) { out.ok = 0; out.msg = e.message; }
+        if ((m.login || {}).pw) { try { await sfLogin(m, true); out.login = 1; out.msg += ' Steadfast login works — customer rating can use it.'; } catch (e) { out.login = 0; out.msg += ' Login: ' + e.message; } } }
+      else { const d = CR[m.slug]; const miss = d.fields.filter(([f]) => !(m.cred || {})[f]).map(x => x[1]); out.ok = miss.length ? 0 : 1; out.msg = miss.length ? 'Missing: ' + miss.join(', ') : 'Details are saved. ' + d.name + ' has no live test here — status updates arrive through the webhook.'; }
+      m.check = out; dmSave(D); return send(res, 200, dmPublic()); }
+    const ch = []; const set = (k, v) => { if (JSON.stringify(m[k]) !== JSON.stringify(v)) { m[k] = v; ch.push(k); } };
+    if (b.name !== undefined) { const n = str(b.name, 40); if (!n) return send(res, 400, { error: 'Give the delivery method a name.' }); if (D.list.some(x => x.id !== m.id && x.name.toLowerCase() === n.toLowerCase())) return send(res, 400, { error: 'A delivery method with this name already exists.' });
+      if (n !== m.name) { const old = m.name; for (const o of all('orders').filter(o => o.cour === old && (o.dm === m.id || !o.dm))) { o.cour = n; o.dm = m.id; put('orders', o); } set('name', n); } }
+    if (b.on !== undefined) set('on', b.on ? 1 : 0); if (b.mode) set('mode', b.mode === 'sandbox' ? 'sandbox' : 'live');
+    if (b.pref) { for (const x of D.list) x.pref = 0; m.pref = 1; m.on = 1; ch.push('preferred'); }
+    if (b.cred && typeof b.cred === 'object') { const c = { ...(m.cred || {}) }; for (const [f] of CR[m.slug].fields) { const v = b.cred[f]; if (v === undefined) continue; const sv = str(v, 300).trim(); if (sv.startsWith('••')) continue; c[f] = sv; } set('cred', c); }
+    if (b.sfTok !== undefined && !String(b.sfTok).startsWith('••')) set('sfTok', str(b.sfTok, 200).trim());
+    if (b.login && typeof b.login === 'object') { const L = { ...(m.login || {}) }; if (b.login.email !== undefined) L.email = str(b.login.email, 120).trim(); if (b.login.pw && !String(b.login.pw).startsWith('••')) L.pw = encS(String(b.login.pw).slice(0, 200)); if (b.login.clear) { L.email = ''; L.pw = ''; } SFJAR.delete(m.id); set('login', L); }
+    if (b.note !== undefined) set('note', str(b.note, 300)); if (b.names !== undefined) set('names', b.names ? 1 : 0);
+    for (const k of ['limit', 'chIn', 'chOut', 'alertH']) if (b[k] !== undefined) set(k, Math.max(0, Math.round(num(b[k])))); if (b.codPct !== undefined) set('codPct', Math.max(0, Math.min(10, Math.round(num(b.codPct) * 100) / 100)));
+    if (!m.on && m.pref) m.pref = 0;
+    if (!D.list.some(x => x.pref && x.on)) { const f = D.list.find(x => x.on); if (f) f.pref = 1; }
+    dmSave(D); if (ch.length) logAct(who, 'Delivery method ' + m.name + ': changed ' + ch.join(', ')); return send(res, 200, dmPublic()); }
   if (parts[0] === 'products') { if (!need('catalog')) return;
     if (parts[2] === 'delete' && deny('a.proddel')) return; if (parts[2] === 'flags' && deny('a.prodedit')) return; if (parts[2] === 'restock' && deny('a.restock')) return; if (parts[2] === 'stock' && deny('a.stock')) return; if (!parts[2] && deny('a.prodedit')) return;
     if (parts[2] === 'delete') { const x = get('products', parts[1]); if (x) { x.active = 0; put('products', x); logAct(who, 'Archived product ' + x.name); } return send(res, 200, { ok: 1 }); }
@@ -2247,7 +2333,7 @@ async function api(req, res, url) {
     if (b.ship) kset('ship', { in: num(b.ship.in), out: num(b.ship.out), free: num(b.ship.free) });
     if (b.pay) kset('pay', { cod: b.pay.cod ? 1 : 0, ssl: b.pay.ssl ? 1 : 0 });
     if (b.rate) kset('rate', num(b.rate)); if (b.rules) kset('rules', { maxPerDay: Math.max(1, num(b.rules.maxPerDay) || 3) });
-    if (b.steadfast) { const s = kget('steadfast'); if (b.steadfast.key && !b.steadfast.key.startsWith('••')) s.key = str(b.steadfast.key, 200); if (b.steadfast.secret && !b.steadfast.secret.startsWith('••')) s.secret = str(b.steadfast.secret, 200); kset('steadfast', s); }
+    if (b.steadfast) { const D = dmAll(); const m = D.list.find(x => x.slug === 'steadfast' && x.pref) || D.list.find(x => x.slug === 'steadfast'); if (m) { if (b.steadfast.key && !b.steadfast.key.startsWith('••')) m.cred.key = str(b.steadfast.key, 200); if (b.steadfast.secret && !b.steadfast.secret.startsWith('••')) m.cred.secret = str(b.steadfast.secret, 200); dmSave(D); } }
     if (b.ssl) { const s = kget('ssl'); s.store_id = str(b.ssl.store_id, 100); if (b.ssl.store_pass && !b.ssl.store_pass.startsWith('••')) s.store_pass = str(b.ssl.store_pass, 200); s.live = b.ssl.live ? 1 : 0; kset('ssl', s); }
     logAct(who, 'Updated settings'); return send(res, 200, { ok: 1 }); }
   if (parts[0] === 'users') { if (u.role !== 'admin') return send(res, 403, { error: 'Only the admin can manage staff.' }); const fid = founderId();
