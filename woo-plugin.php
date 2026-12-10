@@ -2,13 +2,13 @@
 /**
  * Plugin Name: REENLO Connect
  * Description: Connects this WooCommerce store to the REENLO admin: instant order sync, REENLO order statuses, order protection (duplicate / block / fake-order shield / OTP) and incomplete-checkout capture.
- * Version: 1.0.2
+ * Version: 1.0.3
  * Author: REENLO
  * Requires Plugins: woocommerce
  * WC requires at least: 6.0
  */
 if (!defined('ABSPATH')) exit;
-define('RNC_VER', '1.0.2');
+define('RNC_VER', '1.0.3');
 define('RNC_SERVER', '{{SERVER}}');
 define('RNC_SITE', '{{SITE}}');
 define('RNC_SECRET', '{{SECRET}}');
@@ -79,13 +79,40 @@ add_filter('woocommerce_order_is_paid_statuses', function ($s) { return array_me
 add_filter('woocommerce_reports_order_statuses', function ($s) { return is_array($s) ? array_merge($s, array('confirmed', 'ready-to-ship', 'shipped')) : $s; });
 
 /* ---------- order protection at checkout ---------- */
+/* popup messages — one per reason, editable in WooCommerce → REENLO Connect */
+function rnc_reasons() {
+	return array(
+		'phone'  => array('Same number ordered again', 'আপনার অর্ডার আমরা পেয়েছি', 'আপনি কিছুক্ষণ আগে এই নম্বর থেকে অর্ডার করেছেন। নতুন করে অর্ডার করতে চাইলে {hotline} নম্বরে কল করুন।'),
+		'sku'    => array('Same product ordered again', 'এই পণ্যের অর্ডার আমরা পেয়েছি', 'এই পণ্যটি আপনি কিছুক্ষণ আগেই অর্ডার করেছেন। একই পণ্য আবার নিতে চাইলে {hotline} নম্বরে কল করুন।'),
+		'dev'    => array('Same device ordered again', 'আপনার অর্ডার আমরা পেয়েছি', 'এই ডিভাইস থেকে কিছুক্ষণ আগে একটি অর্ডার এসেছে। নতুন অর্ডার করতে চাইলে {hotline} নম্বরে কল করুন।'),
+		'ip'     => array('Same internet connection (IP) ordered again', 'আপনার অর্ডার আমরা পেয়েছি', 'আপনার ইন্টারনেট সংযোগ থেকে কিছুক্ষণ আগে একটি অর্ডার এসেছে। নতুন অর্ডার করতে চাইলে {hotline} নম্বরে কল করুন।'),
+		'bphone' => array('Number is blocked', 'অর্ডার নেওয়া যাচ্ছে না', 'এই নম্বর থেকে অনলাইনে অর্ডার নেওয়া বন্ধ রাখা হয়েছে। অর্ডার করতে {hotline} নম্বরে কল করুন।'),
+		'bdev'   => array('Device is blocked', 'অর্ডার নেওয়া যাচ্ছে না', 'এই ডিভাইস থেকে অনলাইনে অর্ডার নেওয়া বন্ধ রাখা হয়েছে। অর্ডার করতে {hotline} নম্বরে কল করুন।'),
+		'bip'    => array('Internet connection (IP) is blocked', 'অর্ডার নেওয়া যাচ্ছে না', 'আপনার ইন্টারনেট সংযোগ থেকে অনলাইনে অর্ডার নেওয়া বন্ধ রাখা হয়েছে। অর্ডার করতে {hotline} নম্বরে কল করুন।'),
+		'fraud'  => array('Fraud check: too many returned parcels', 'অর্ডার নেওয়া যাচ্ছে না', 'আপনার নম্বরে আগের কিছু পার্সেল গ্রহণ করা হয়নি, তাই অনলাইনে অর্ডার নেওয়া যাচ্ছে না। অর্ডার করতে {hotline} নম্বরে কল করুন।'),
+		'other'  => array('Any other reason', 'অর্ডার নেওয়া যাচ্ছে না', ''),
+	);
+}
+function rnc_popset() {
+	$s = get_option('rnc_popup', array()); if (!is_array($s)) $s = array();
+	$o = array('hotline' => isset($s['hotline']) ? $s['hotline'] : '', 'wa' => isset($s['wa']) ? $s['wa'] : '', 'msg' => array());
+	foreach (rnc_reasons() as $k => $r) $o['msg'][$k] = array('t' => isset($s['msg'][$k]['t']) ? $s['msg'][$k]['t'] : $r[1], 'm' => isset($s['msg'][$k]['m']) ? $s['msg'][$k]['m'] : $r[2]);
+	return $o;
+}
+function rnc_hotline() { $s = rnc_popset(); return $s['hotline'] !== '' ? $s['hotline'] : get_option('rnc_hotline', ''); }
 function rnc_guard($phone, $name) {
 	$ph = rnc_phone($phone);
 	if (!preg_match('/^01[3-9]\d{8}$/', $ph)) return '';
 	$r = rnc_post('guard', array('phone' => $ph, 'name' => $name, 'ip' => rnc_ip(), 'did' => rnc_cookie('reenlo_did'), 'otp' => rnc_cookie('reenlo_otp'), 'items' => rnc_cart_items()), 12);
 	if (!is_array($r) || !empty($r['ok'])) return ''; // REENLO unreachable → never lose an order
 	if (!empty($r['otp'])) return '[REENLO_OTP] ' . (isset($r['msg']) ? $r['msg'] : '');
-	return isset($r['msg']) ? $r['msg'] : '';
+	if (empty($r['block'])) return isset($r['msg']) ? $r['msg'] : '';
+	if (!empty($r['hotline']) && get_option('rnc_hotline') !== $r['hotline']) update_option('rnc_hotline', sanitize_text_field($r['hotline']), false);
+	$code = isset($r['code']) && array_key_exists($r['code'], rnc_reasons()) ? $r['code'] : 'other';
+	$set = rnc_popset(); $m = trim($set['msg'][$code]['m']);
+	if ($m === '') $m = isset($r['msg']) ? $r['msg'] : '';
+	if ($m === '') $m = $set['msg']['bphone']['m'];
+	return '[REENLO_GUARD:' . $code . '] ' . str_replace('{hotline}', rnc_hotline(), $m);
 }
 add_action('woocommerce_after_checkout_validation', function ($data, $errors) {
 	if ($errors->has_errors()) return;
@@ -153,6 +180,7 @@ add_action('wp_ajax_nopriv_rnc_inc', 'rnc_inc');
 add_action('wp_footer', function () {
 	if (is_admin() || (function_exists('is_order_received_page') && is_order_received_page())) return;
 	$checkout = true; // works on WooCommerce, CartFlows and landing-page checkouts — capture starts only when a phone field is on the page
+	rnc_popup_js();
 	?>
 <script id="reenlo-connect">(function(){var ck=function(n){var m=document.cookie.match('(?:^|; )'+n+'=([^;]*)');return m?decodeURIComponent(m[1]):''};var sc=function(n,v,s){document.cookie=n+'='+encodeURIComponent(v)+';path=/;max-age='+s+';SameSite=Lax'};
 if(!ck('reenlo_did')){sc('reenlo_did',(Date.now().toString(36)+Math.random().toString(36).slice(2,12)),31536000)}
@@ -164,14 +192,53 @@ function grab(){var ph=val(['billing_phone','billing-phone','shipping-phone','sh
 var name=(val(['billing_first_name','billing-first_name','shipping-first_name'])+' '+val(['billing_last_name','billing-last_name','shipping-last_name'])).trim();var addr=[val(['billing_address_1','billing-address_1','shipping-address_1']),val(['billing_address_2','billing-address_2']),val(['billing_city','billing-city','shipping-city'])].filter(Boolean).join(', ');
 var key=ph+'|'+name+'|'+addr;if(key===last)return;last=key;var m={};try{m=JSON.parse(sessionStorage.getItem('reenlo_m')||'{}')}catch(e){}var f=new FormData();f.append('action','rnc_inc');f.append('phone',ph);f.append('name',name);f.append('addr',addr);for(var k in m)f.append(k,m[k]);fetch(AJ,{method:'POST',body:f,credentials:'same-origin'}).catch(function(){})}
 document.addEventListener('input',function(e){if(!e.target||!e.target.name&&!e.target.id)return;clearTimeout(t);t=setTimeout(grab,900)},true);document.addEventListener('change',function(){clearTimeout(t);t=setTimeout(grab,400)},true);document.addEventListener('blur',function(e){if(e.target&&/phone/i.test((e.target.name||'')+(e.target.id||''))){clearTimeout(t);grab()}},true);
+var RNCP=<?php $ps = rnc_popset(); $tt = array(); foreach ($ps['msg'] as $k => $v) $tt[$k] = $v['t']; echo wp_json_encode(array('t' => $tt, 'hot' => rnc_hotline(), 'wa' => $ps['wa'])); ?>;
 var busy=0;function otpBox(msg){if(busy)return;busy=1;var w=document.createElement('div');w.id='rnc-otp';w.innerHTML='<div style="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:999999;display:flex;align-items:center;justify-content:center;padding:16px"><div style="background:#fff;border-radius:16px;padding:22px;max-width:360px;width:100%;text-align:center;font-family:inherit"><h3 style="margin:0 0 6px;color:#A60002">নম্বর যাচাই</h3><p style="font-size:14px;color:#444;margin:0 0 14px;line-height:1.5"></p><input id="rnc-code" inputmode="numeric" maxlength="4" autocomplete="one-time-code" style="font-size:28px;letter-spacing:14px;text-align:center;width:100%;padding:10px;border:2px solid #ddd;border-radius:12px;font-weight:800"><div style="display:flex;gap:6px;margin-top:14px"><button type="button" data-x style="flex:1;padding:10px;border-radius:10px;border:1px solid #ccc;background:#fff">বাতিল</button><button type="button" data-ok style="flex:1;padding:10px;border-radius:10px;border:0;background:#A60002;color:#fff;font-weight:700">নিশ্চিত করুন</button></div></div></div>';
 w.querySelector('p').textContent=msg;document.body.appendChild(w);var inp=w.querySelector('#rnc-code');setTimeout(function(){inp.focus()},50);var done=function(code){w.remove();busy=0;if(!code)return;sc('reenlo_otp',code,600);var b=document.getElementById('place_order')||document.querySelector('.wc-block-components-checkout-place-order-button');if(b)b.click()};
 w.querySelector('[data-x]').onclick=function(){done('')};w.querySelector('[data-ok]').onclick=function(){var v=inp.value.replace(/\D/g,'');if(v.length===4)done(v);else inp.style.borderColor='#dc2626'};inp.oninput=function(){inp.value=inp.value.replace(/\D/g,'').slice(0,4);if(inp.value.length===4)done(inp.value)}}
-new MutationObserver(function(){var els=document.querySelectorAll('.woocommerce-error li,.woocommerce-error,.wc-block-components-notice-banner__content,.woocommerce-NoticeGroup li');for(var i=0;i<els.length;i++){var tx=els[i].textContent||'';if(tx.indexOf('[REENLO_OTP]')>-1){var msg=tx.replace('[REENLO_OTP]','').trim();els[i].textContent=msg;sc('reenlo_otp','',0);otpBox(msg);break}}}).observe(document.body,{childList:true,subtree:true,characterData:true});
+new MutationObserver(function(){var els=document.querySelectorAll('.woocommerce-error li,.woocommerce-error,.wc-block-components-notice-banner__content,.woocommerce-NoticeGroup li');for(var i=0;i<els.length;i++){var tx=els[i].textContent||'';if(tx.indexOf('[REENLO_OTP]')>-1){var msg=tx.replace('[REENLO_OTP]','').trim();els[i].textContent=msg;sc('reenlo_otp','',0);otpBox(msg);break}var gm=tx.match(/\[REENLO_GUARD:([a-z]*)\]\s*([\s\S]*)/);if(gm){if(els[i].querySelector('li'))continue;var box=els[i].closest('.wc-block-components-notice-banner,.woocommerce-NoticeGroup,.woocommerce-error')||els[i];var gmsg=gm[2].trim();els[i].textContent=gmsg;if(box!==els[i]&&box.querySelectorAll('li').length>1){els[i].remove()}else{box.style.display='none'}if(window.rncPop)window.rncPop(RNCP.t[gm[1]]||RNCP.t.other,gmsg,RNCP.hot,RNCP.wa);break}}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 <?php endif; ?>
 })();</script>
 	<?php
 }, 99);
+
+/* ---------- settings page: popup messages ---------- */
+add_action('admin_menu', function () { add_submenu_page('woocommerce', 'REENLO Connect', 'REENLO Connect', 'manage_woocommerce', 'reenlo-connect', 'rnc_settings_page'); }, 99);
+function rnc_settings_page() {
+	if (!current_user_can('manage_woocommerce')) return;
+	$saved = false;
+	if (isset($_POST['rnc_save']) && check_admin_referer('rnc_popup')) {
+		$in = isset($_POST['rnc']) && is_array($_POST['rnc']) ? wp_unslash($_POST['rnc']) : array(); $o = array('hotline' => sanitize_text_field(isset($in['hotline']) ? $in['hotline'] : ''), 'wa' => preg_replace('/[^\d+]/', '', isset($in['wa']) ? $in['wa'] : ''), 'msg' => array());
+		foreach (rnc_reasons() as $k => $r) $o['msg'][$k] = array('t' => sanitize_text_field(isset($in['msg'][$k]['t']) ? $in['msg'][$k]['t'] : ''), 'm' => sanitize_textarea_field(isset($in['msg'][$k]['m']) ? $in['msg'][$k]['m'] : ''));
+		update_option('rnc_popup', $o, false); $saved = true;
+	}
+	if (isset($_POST['rnc_reset']) && check_admin_referer('rnc_popup')) { delete_option('rnc_popup'); $saved = true; }
+	$set = rnc_popset(); $hot = get_option('rnc_hotline', '');
+	echo '<div class="wrap"><h1>REENLO Connect — order protection popup</h1>';
+	if ($saved) echo '<div class="notice notice-success"><p>Saved. Customers see the new messages straight away.</p></div>';
+	echo '<p style="max-width:820px">When REENLO stops a checkout (repeat order or something blocked), the customer sees a popup with the message for that reason, a call button and — if you add a number — a WhatsApp button. Write <code>{hotline}</code> anywhere in a message to show your hotline. A message left empty uses the message from the REENLO admin (Order Protection page).</p>';
+	echo '<form method="post">'; wp_nonce_field('rnc_popup');
+	echo '<table class="form-table"><tr><th>Hotline</th><td><input name="rnc[hotline]" class="regular-text" value="' . esc_attr($set['hotline']) . '" placeholder="' . esc_attr($hot ? $hot . ' (from REENLO admin)' : '01XXXXXXXXX') . '"><p class="description">Used for {hotline} and the call button. Leave empty to use the REENLO admin hotline' . ($hot ? ' (' . esc_html($hot) . ')' : '') . '.</p></td></tr>';
+	echo '<tr><th>WhatsApp number</th><td><input name="rnc[wa]" class="regular-text" value="' . esc_attr($set['wa']) . '" placeholder="8801XXXXXXXXX"><p class="description">Leave empty to hide the WhatsApp button.</p></td></tr></table>';
+	echo '<h2>Messages by reason</h2><table class="widefat striped" style="max-width:1100px"><thead><tr><th style="width:210px">Reason</th><th>Popup title</th><th>Message</th><th style="width:90px"></th></tr></thead><tbody>';
+	foreach (rnc_reasons() as $k => $r) {
+		echo '<tr><td><b>' . esc_html($r[0]) . '</b></td><td><input name="rnc[msg][' . esc_attr($k) . '][t]" style="width:100%" value="' . esc_attr($set['msg'][$k]['t']) . '"></td><td><textarea name="rnc[msg][' . esc_attr($k) . '][m]" rows="3" style="width:100%" placeholder="' . esc_attr('other' === $k ? 'Empty = the message from the REENLO admin' : '') . '">' . esc_textarea($set['msg'][$k]['m']) . '</textarea></td><td><button type="button" class="button rnc-prev" data-k="' . esc_attr($k) . '">Preview</button></td></tr>';
+	}
+	echo '</tbody></table><p><button class="button button-primary" name="rnc_save" value="1">Save messages</button> <button class="button" name="rnc_reset" value="1" onclick="return confirm(\'Put all messages back to the default text?\')">Reset to default</button></p></form></div>';
+	rnc_popup_js(true);
+	echo '<script>document.addEventListener("click",function(e){var b=e.target.closest(".rnc-prev");if(!b)return;var tr=b.closest("tr");var h=document.querySelector("[name=\'rnc[hotline]\']").value||' . wp_json_encode($hot) . ';var w=document.querySelector("[name=\'rnc[wa]\']").value;rncPop(tr.querySelector("input").value,(tr.querySelector("textarea").value||"(REENLO admin message)").split("{hotline}").join(h),h,w)});</script>';
+}
+add_filter('plugin_action_links_' . plugin_basename(__FILE__), function ($l) { array_unshift($l, '<a href="' . esc_url(admin_url('admin.php?page=reenlo-connect')) . '">Popup messages</a>'); return $l; });
+
+/* popup used on the checkout (and for previews in the settings page) */
+function rnc_popup_js($admin = false) {
+	?>
+<script id="reenlo-popup">window.rncPop=function(title,msg,hot,wa){var o=document.getElementById('rnc-pop');if(o)o.remove();var w=document.createElement('div');w.id='rnc-pop';var tel=String(hot||'').replace(/[^\d+]/g,'');var wn=String(wa||'').replace(/\D/g,'');
+w.innerHTML='<div style="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:999999;display:flex;align-items:center;justify-content:center;padding:16px" data-bg><div role="dialog" aria-modal="true" style="background:#fff;border-radius:18px;padding:24px 20px 18px;max-width:380px;width:100%;text-align:center;font-family:inherit;box-shadow:0 20px 50px rgba(0,0,0,.25)"><div style="width:56px;height:56px;border-radius:50%;background:#fdf2f2;color:#A60002;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-size:28px;font-weight:800">!</div><h3 style="margin:0 0 8px;color:#A60002;font-size:19px;line-height:1.35"></h3><p style="font-size:15px;color:#333;margin:0 0 16px;line-height:1.6;white-space:pre-line"></p><div style="display:flex;flex-direction:column;gap:8px">'+(tel?'<a data-call style="display:block;padding:12px;border-radius:12px;background:#A60002;color:#fff;font-weight:700;text-decoration:none;font-size:15px">📞 কল করুন — '+tel.replace(/</g,'')+'</a>':'')+(wn?'<a data-wa target="_blank" rel="noopener" style="display:block;padding:12px;border-radius:12px;background:#16a34a;color:#fff;font-weight:700;text-decoration:none;font-size:15px">WhatsApp-এ মেসেজ দিন</a>':'')+'<button type="button" data-x style="padding:11px;border-radius:12px;border:1px solid #ddd;background:#fff;font-size:15px;cursor:pointer;color:#333">ঠিক আছে</button></div><div style="margin-top:10px;font-size:11px;color:#999;letter-spacing:.5px">REENLO · Carry Your Confidence</div></div></div>';
+w.querySelector('h3').textContent=title||'অর্ডার নেওয়া যাচ্ছে না';w.querySelector('p').textContent=msg||'';var c=w.querySelector('[data-call]');if(c)c.href='tel:'+tel;var a=w.querySelector('[data-wa]');if(a)a.href='https://wa.me/'+wn;
+var close=function(){w.remove();document.removeEventListener('keydown',k)};var k=function(e){if(e.key==='Escape')close()};document.addEventListener('keydown',k);w.querySelector('[data-x]').onclick=close;w.querySelector('[data-bg]').onclick=function(e){if(e.target===this)close()};document.body.appendChild(w);w.querySelector('[data-x]').focus()};</script>
+	<?php
+}
 
 /* ---------- hello on activation + daily ---------- */
 function rnc_ping_now() { delete_option('rnc_last_error'); $r = rnc_post('ping', array('ver' => RNC_VER, 'url' => home_url(), 'wc' => defined('WC_VERSION') ? WC_VERSION : ''), 15); update_option('rnc_ping_ok', is_array($r) && !empty($r['ok']) ? current_time('mysql') : '', false); return $r; }

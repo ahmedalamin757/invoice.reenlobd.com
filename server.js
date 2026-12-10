@@ -1079,22 +1079,22 @@ async function otpSend(phone, G) { const k = 'otp:' + phone; const cur = kget(k,
   kset(k, { h: crypto.createHash('sha256').update(code + phone).digest('hex'), exp: Date.now() + 10 * 60e3, tries: 0, sends: [...hour, Date.now()] });
   return { otp: (sent === 'sms' ? 'আপনার নম্বর ' : 'আপনার WhatsApp ') + phone + '-এ একটি ৪ সংখ্যার কোড পাঠানো হয়েছে। কোডটি লিখে অর্ডার নিশ্চিত করুন।' }; }
 async function guardCheck(req, b, phone, items) { const G = gguard(); const ip = b.__ip !== undefined ? str(b.__ip, 60) : ipOf(req); const did = str(((b.meta || {}).did) || b.did, 64); const base = { phone, name: str(b.name, 80), ip, did, items: items.map(i => i.name + (i.v && i.v !== 'Standard' ? ' (' + i.v + ')' : '')).join(', ').slice(0, 200) };
-  const stop = (reason, msg) => { gLog({ ...base, reason, act: 'blocked' }); return { block: gHot(msg) }; };
-  if ((kget('blocked', []) || []).includes(phone)) return stop('Number is on the block list', G.blockMsg);
-  if (ip && (kget('blockedIp', []) || []).includes(ip)) return stop('IP is on the block list', G.blockMsg);
-  if (did && (kget('blockedDev', []) || []).includes(did)) return stop('Device is on the block list', G.blockMsg);
+  const stop = (reason, msg, code) => { gLog({ ...base, reason, act: 'blocked' }); return { block: gHot(msg), code: code || '' }; };
+  if ((kget('blocked', []) || []).includes(phone)) return stop('Number is on the block list', G.blockMsg, 'bphone');
+  if (ip && (kget('blockedIp', []) || []).includes(ip)) return stop('IP is on the block list', G.blockMsg, 'bip');
+  if (did && (kget('blockedDev', []) || []).includes(did)) return stop('Device is on the block list', G.blockMsg, 'bdev');
   const D = G.dup; const mx = Math.max(+D.phone.min || 0, +D.sku.min || 0, +D.ip.min || 0, +D.dev.min || 0);
   if (mx > 0) { const rec = all('orders').filter(o => gAgeMin(o.date) < mx); const keys = new Set(items.map(i => i.pid + '|' + i.v));
-    if (+D.phone.min > 0 && rec.some(o => o.phone === phone && gAgeMin(o.date) < +D.phone.min)) return stop('Same number ordered within ' + gFmt(+D.phone.min), D.phone.msg);
-    if (+D.sku.min > 0 && rec.some(o => o.phone === phone && gAgeMin(o.date) < +D.sku.min && (o.items || []).some(i => keys.has(i.pid + '|' + i.v)))) return stop('Same product from same number within ' + gFmt(+D.sku.min), D.sku.msg);
-    if (+D.ip.min > 0 && ip && rec.some(o => o.ip === ip && gAgeMin(o.date) < +D.ip.min)) return stop('Same IP ordered within ' + gFmt(+D.ip.min), D.ip.msg);
-    if (+D.dev.min > 0 && did && rec.some(o => o.did === did && gAgeMin(o.date) < +D.dev.min)) return stop('Same device ordered within ' + gFmt(+D.dev.min), D.dev.msg); }
+    if (+D.phone.min > 0 && rec.some(o => o.phone === phone && gAgeMin(o.date) < +D.phone.min)) return stop('Same number ordered within ' + gFmt(+D.phone.min), D.phone.msg, 'phone');
+    if (+D.sku.min > 0 && rec.some(o => o.phone === phone && gAgeMin(o.date) < +D.sku.min && (o.items || []).some(i => keys.has(i.pid + '|' + i.v)))) return stop('Same product from same number within ' + gFmt(+D.sku.min), D.sku.msg, 'sku');
+    if (+D.ip.min > 0 && ip && rec.some(o => o.ip === ip && gAgeMin(o.date) < +D.ip.min)) return stop('Same IP ordered within ' + gFmt(+D.ip.min), D.ip.msg, 'ip');
+    if (+D.dev.min > 0 && did && rec.some(o => o.did === did && gAgeMin(o.date) < +D.dev.min)) return stop('Same device ordered within ' + gFmt(+D.dev.min), D.dev.msg, 'dev'); }
   let need = '', why = '';
   if (G.shield.on) { const fc = fxCfg(); let s = null, err = '';
     if (fc.on && fc.key) { try { s = (await Promise.race([fxCheck(phone), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 9000))])).summary; } catch (e) { err = e.message; } } else err = 'Fraud check API not set up';
-    if (!s) { if (G.shield.noData === 'block') return stop('Courier data unavailable (' + err + ')', G.shield.msg); if (G.shield.noData === 'otp') { need = 'otp'; why = 'Courier data unavailable'; } }
+    if (!s) { if (G.shield.noData === 'block') return stop('Courier data unavailable (' + err + ')', G.shield.msg, 'fraud'); if (G.shield.noData === 'otp') { need = 'otp'; why = 'Courier data unavailable'; } }
     else if (s.total > 0) { const ratio = s.ratio != null ? s.ratio : Math.round(s.success / s.total * 100);
-      for (const r of (G.shield.rules || [])) { if (s.total >= +r.min && ratio <= +r.rate) { const t = 'Courier history ' + ratio + '% success of ' + s.total; if (r.act === 'block') return stop(t, G.shield.msg); if (r.act === 'otp') { need = 'otp'; why = t; } break; } } } }
+      for (const r of (G.shield.rules || [])) { if (s.total >= +r.min && ratio <= +r.rate) { const t = 'Courier history ' + ratio + '% success of ' + s.total; if (r.act === 'block') return stop(t, G.shield.msg, 'fraud'); if (r.act === 'otp') { need = 'otp'; why = t; } break; } } } }
   if (!need && G.otp.on && G.otp.newCust && !all('orders').some(o => o.phone === phone && ['Delivered', 'Partial'].includes(o.status))) { need = 'otp'; why = 'New customer'; }
   if (need === 'otp' && G.otp.on) { const ok = kget('otpok:' + phone, null); if (ok && ok > Date.now()) return { ok: 1 };
     const code = String(b.otp || '').replace(/\D/g, '');
@@ -1481,7 +1481,7 @@ async function api(req, res, url) {
     if (act === 'ping') return send(res, 200, { ok: 1, name: st.name });
     if (act === 'push') { try { const n = wImportOrder(st, j, true); return send(res, 200, { ok: 1, imported: n }); } catch (e) { console.error('woo push', e.message); return send(res, 200, { ok: 0 }); } }
     const phone = wPhone(j.phone); if (!/^01[3-9]\d{8}$/.test(phone)) return send(res, 200, { ok: 1 });
-    if (act === 'guard') { if (st.guard === 0) return send(res, 200, { ok: 1 }); try { const items = wItems(st, j.items).map(i => ({ ...i, name: i.name })); const g = await guardCheck(req, { name: j.name, did: j.did, otp: j.otp, __ip: j.ip || '', meta: {} }, phone, items); if (g.block) return send(res, 200, { block: 1, msg: g.block }); if (g.otp) return send(res, 200, { otp: 1, msg: g.otp }); return send(res, 200, { ok: 1 }); } catch (e) { return send(res, 200, { ok: 1 }); } }
+    if (act === 'guard') { if (st.guard === 0) return send(res, 200, { ok: 1 }); try { const items = wItems(st, j.items).map(i => ({ ...i, name: i.name })); const g = await guardCheck(req, { name: j.name, did: j.did, otp: j.otp, __ip: j.ip || '', meta: {} }, phone, items); if (g.block) return send(res, 200, { block: 1, msg: g.block, code: g.code || '', hotline: (kget('mkt', {}) || {}).hotline || '09643221188' }); if (g.otp) return send(res, 200, { otp: 1, msg: g.otp }); return send(res, 200, { ok: 1 }); } catch (e) { return send(res, 200, { ok: 1 }); } }
     if (act === 'inc') { if (st.inc === 0) return send(res, 200, { ok: 1 }); const G = gguard(); if ((kget('blocked', []) || []).includes(phone)) return send(res, 200, { ok: 1 }); if (G.incDays > 0 && all('orders').some(o => o.phone === phone && gAgeMin(o.date) < G.incDays * 1440)) return send(res, 200, { ok: 1 });
       const ex = all('incomplete').find(i => i.phone === phone && i.st === 'New'); const its = wItems(st, j.items); const items = its.filter(i => i.pid).map(i => ({ pid: i.pid, v: i.v, qty: i.qty })); const other = its.filter(i => !i.pid).map(i => i.name + ' ×' + i.qty).join(', ');
       kset('incRev', (kget('incRev', 0) || 0) + 1); put('incomplete', { ...(ex || { id: nextId('incomplete'), st: 'New', first: bdNow() }), date: bdNow(), phone, name: str(j.name, 80), addr: str(j.addr, 300), items: items.length ? items : (ex ? ex.items : []), note: other ? 'Also in cart: ' + other.slice(0, 200) : (ex && ex.note) || '', src: st.name, ip: str(j.ip, 60), did: str(j.did, 64), meta: { ref: str(j.ref, 300), entry: str(j.entry, 300), us: str(j.us, 60), um: str(j.um, 60), uc: str(j.uc, 100), ut: str(j.ut, 100), uct: str(j.uct, 100), fbp: str(j.fbp, 80), dev: /Mobi|Android|iPhone/i.test(j.ua || '') ? 'Mobile' : 'Desktop' } });
