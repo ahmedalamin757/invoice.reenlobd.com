@@ -116,13 +116,42 @@ if (!db.prepare('SELECT COUNT(*) c FROM users').get().c) {
 /* ---------- auth ---------- */
 const hashPw = pw => { const s = crypto.randomBytes(16).toString('hex'); return s + ':' + crypto.scryptSync(pw, s, 64).toString('hex'); };
 const checkPw = (pw, h) => { const [s, k] = String(h).split(':'); if (!s || !k) return false; const a = crypto.scryptSync(pw, s, 64), b = Buffer.from(k, 'hex'); return a.length === b.length && crypto.timingSafeEqual(a, b); };
-const ROLES = { admin: '*', manager: ['orders', 'catalog', 'customers', 'marketing', 'finance', 'content'], call: ['orders', 'customers'], inventory: ['catalog'], accountant: ['finance', 'orders'] };
-const can = (u, area) => u && (ROLES[u.role] === '*' || (ROLES[u.role] || []).includes(area));
+const ROLES = { admin: '*', user: [], manager: ['orders', 'catalog', 'customers', 'marketing', 'finance', 'content'], call: ['orders', 'customers'], inventory: ['catalog'], accountant: ['finance', 'orders'] };
+const can = (u, area) => !!u && (u.role === 'admin' || (u.P instanceof Set && [...u.P].some(k => PERM_AREA[k] === area)));
+/* ---------- per-user permissions ---------- */
+const PERM_DEF = [
+  ['Orders & Operations', 'orders', [['dash', 'Dashboard', 'Home dashboard with today’s numbers'], ['overview', 'Store overview', ''], ['search', 'Search', 'Search orders by phone, name or invoice'], ['neworder', 'New Order', 'Create orders by hand'], ['orders', 'Order List', ''], ['webo', 'Web Order List', 'Website orders waiting for a call'], ['inc', 'Incomplete Orders', ''], ['inbox', 'Inbox', 'Messenger and WhatsApp conversations'], ['aibot', 'AI Assistant', ''], ['fraud', 'Fraud Check', ''], ['courier', 'Courier page', 'Steadfast parcels and status'], ['guard', 'Order Protection', 'Fraud and spam rules']]],
+  ['Order Queues', 'orders', [['q.pending', 'Pending'], ['q.rts', 'RTS'], ['q.shipped', 'Shipped'], ['q.delivered', 'Delivered'], ['q.preturn', 'Pending Return'], ['q.returned', 'Returned'], ['q.partial', 'Partial'], ['q.cancelled', 'Cancelled'], ['q.pcancel', 'Pending Cancel'], ['q.preorder', 'Preorder'], ['q.lost', 'Lost']]],
+  ['Order Actions', 'orders', [['a.edit', 'Edit Order', 'Name, phone, address, items, courier'], ['a.price', 'Change prices', 'Item price, discount, advance and delivery charge'], ['a.callst', 'Call statuses', 'No answer, on hold, advance payment'], ['a.confirm', 'Confirm Order', 'Move to Pending (confirmed)'], ['a.rts', 'Pending to RTS'], ['a.unrts', 'RTS to Pending'], ['a.upload', 'Upload to courier'], ['a.scan', 'Scan to Ship'], ['a.ship', 'Ship Order', 'Mark as Shipped by hand'], ['a.deliver', 'Deliver Order', 'Mark as Delivered or Partial by hand'], ['a.return', 'Return Order', 'Pending Return and Returned'], ['a.cancel', 'Cancel Order'], ['a.lost', 'Mark as Lost'], ['a.bulk', 'Bulk Status Update', 'Change many orders at once'], ['a.print', 'Print invoices and stickers'], ['a.parcel', 'Add or remove parcel ID'], ['a.incdel', 'Delete Incomplete Order'], ['a.block', 'Block numbers and IPs'], ['a.super', 'Super Edit', 'Move an order to any status (high risk)']]],
+  ['Products & Stock', 'catalog', [['products', 'Products', 'See the product list'], ['a.prodedit', 'Add and edit products'], ['a.prodprice', 'Change product prices'], ['a.proddel', 'Remove products'], ['inv', 'Inventory', ''], ['a.stock', 'Adjust Stock'], ['a.restock', 'Supplier and restock setup'], ['rev', 'Reviews', 'See and approve reviews']]],
+  ['Customers', 'customers', [['cust', 'Customers', ''], ['d.phone', 'See full phone numbers', 'When off, numbers show as 017*****678'], ['d.export', 'Download Excel / CSV', 'Order, customer and report downloads']]],
+  ['Reports & Analytics', 'finance', [['rpl', 'Profit & Loss', ''], ['rord', 'Order Report', ''], ['rprod', 'Product Report', ''], ['rvis', 'Visitors', 'Visitor and traffic source report'], ['reports', 'Quick breakdown', ''], ['d.cost', 'See cost and profit', 'Product cost, profit and margins everywhere']]],
+  ['Marketing & Ads', 'marketing', [['adsdash', 'Ads Dashboard'], ['meta', 'Meta Ads'], ['tiktok', 'TikTok Ads'], ['google', 'Google Ads'], ['adrec', 'Record Ad Spend'], ['adprofit', 'Ad Profit Analysis'], ['convt', 'Conversion Tracking'], ['catfeed', 'Product Catalog feed'], ['mkt', 'Coupons'], ['mkqr', 'WhatsApp QR'], ['mkwa', 'WhatsApp API'], ['mksms', 'SMS Gateway'], ['mkset', 'Message Settings'], ['mktpl', 'Message Templates'], ['mkauto', 'Follow-ups'], ['mkcamp', 'Campaigns'], ['mkaud', 'Audience'], ['mkrep', 'Marketing Reports']]],
+  ['Finance', 'finance', [['acc', 'Finance Dashboard'], ['fbank', 'Accounts & Bank'], ['fexp', 'Income & Expense'], ['a.expdel', 'Delete income / expense entries'], ['fset', 'Courier Settlement'], ['fcash', 'Cash Flow'], ['fasset', 'Assets']]],
+  ['Website', 'content', [['web', 'Website Content', 'Banners, pages, menus and landing pages']]],
+  ['Human Resources', 'hr', [['hr', 'HR Manager', 'Attendance, employees, shifts, payroll and HR settings']]]];
+const PERM_AREA = {}; const PERM_KEYS = []; PERM_DEF.forEach(([g, area, items]) => items.forEach(([k]) => { PERM_AREA[k] = area; PERM_KEYS.push(k); }));
+const PQ_ALL = PERM_DEF[1][2].map(x => x[0]);
+const PERM_PRESETS = {
+  manager: { name: 'Manager', keys: PERM_KEYS.filter(k => !['a.super', 'a.expdel', 'hr'].includes(k)) },
+  call: { name: 'Call Center', keys: ['dash', 'search', 'neworder', 'orders', 'webo', 'inc', 'inbox', 'aibot', 'fraud', 'q.pending', 'q.cancelled', 'q.pcancel', 'q.preorder', 'a.edit', 'a.callst', 'a.confirm', 'a.cancel', 'cust', 'd.phone'] },
+  pack: { name: 'Packing & Shipping', keys: ['dash', 'search', 'orders', 'courier', 'q.pending', 'q.rts', 'q.shipped', 'a.rts', 'a.unrts', 'a.upload', 'a.scan', 'a.ship', 'a.print', 'a.parcel', 'a.bulk', 'd.phone'] },
+  ret: { name: 'Returns', keys: ['dash', 'search', 'orders', 'courier', 'q.shipped', 'q.preturn', 'q.returned', 'q.partial', 'q.lost', 'a.return', 'a.print', 'd.phone'] },
+  inventory: { name: 'Inventory', keys: ['dash', 'products', 'a.prodedit', 'inv', 'a.stock', 'a.restock', 'rev', 'rprod', 'd.cost'] },
+  marketing: { name: 'Marketing & Ads', keys: ['dash', 'overview', 'rvis', 'adsdash', 'meta', 'tiktok', 'google', 'adrec', 'adprofit', 'convt', 'catfeed', 'mkt', 'mkqr', 'mkwa', 'mksms', 'mkset', 'mktpl', 'mkauto', 'mkcamp', 'mkaud', 'mkrep', 'web', 'products'] },
+  accountant: { name: 'Accountant', keys: ['dash', 'overview', 'search', 'orders', ...PQ_ALL, 'rpl', 'rord', 'rprod', 'reports', 'd.cost', 'd.export', 'acc', 'fbank', 'fexp', 'fset', 'fcash', 'fasset', 'adrec'] } };
+try { db.exec("ALTER TABLE users ADD COLUMN perms TEXT DEFAULT ''"); } catch (e) { } try { db.exec("ALTER TABLE users ADD COLUMN dept TEXT DEFAULT ''"); } catch (e) { } try { db.exec('ALTER TABLE users ADD COLUMN gone INTEGER DEFAULT 0'); } catch (e) { }
+const founderId = () => { const r = db.prepare("SELECT MIN(id) id FROM users WHERE role='admin'").get(); return r && r.id; };
+function permsOf(u) { if (!u) return new Set(); if (u.role === 'admin') return '*'; let a = null; try { a = u.perms ? JSON.parse(u.perms) : null; } catch (e) { } if (!Array.isArray(a)) a = (PERM_PRESETS[u.role] || { keys: ['dash'] }).keys; return new Set(a.filter(k => PERM_KEYS.includes(k))); }
+const has = (u, k) => !!u && (u.role === 'admin' || (u.P instanceof Set && u.P.has(k)));
+const ST_PERM = s => ({ Confirmed: 'a.confirm', Processing: 'a.confirm', Pending: 'a.callst', 'No Answer': 'a.callst', 'Good No Response': 'a.callst', 'Advance Payment': 'a.callst', 'On Hold': 'a.callst', Packed: 'a.rts', Shipped: 'a.ship', Delivered: 'a.deliver', Partial: 'a.deliver', 'Pending Return': 'a.return', Returned: 'a.return', Cancelled: 'a.cancel', 'Pending Cancel': 'a.cancel', Lost: 'a.lost' })[s] || 'a.super';
+function stAllowed(u, from, to) { if (has(u, 'a.super')) return true; if (from === 'Packed' && ['Confirmed', 'Processing'].includes(to)) return has(u, 'a.unrts'); return has(u, ST_PERM(to)); }
+const maskPhone = p => { p = String(p || ''); return p.length > 6 ? p.slice(0, 3) + '*****' + p.slice(-3) : p; };
 const cookies = req => Object.fromEntries((req.headers.cookie || '').split(';').map(c => c.trim().split('=')).filter(x => x[0]).map(([k, ...v]) => [k, decodeURIComponent(v.join('='))]));
 function userOf(req) {
   const t = cookies(req).rs; if (!t) return null;
   const s = db.prepare('SELECT uid,expires FROM sessions WHERE token=?').get(t); if (!s || s.expires < Date.now()) return null;
-  const u = db.prepare('SELECT id,email,name,role,active FROM users WHERE id=?').get(s.uid); return u && u.active ? u : null;
+  const u = db.prepare('SELECT id,email,name,role,active,perms,dept,gone FROM users WHERE id=?').get(s.uid); if (!u || !u.active || u.gone) return null; u.P = permsOf(u); return u;
 }
 function newSession(res, req, uid) {
   const t = crypto.randomBytes(32).toString('hex'); db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(t, uid, Date.now() + 30 * 864e5);
@@ -876,7 +905,7 @@ setInterval(async () => { try { const C = hcfg(); const now = Date.now(); const 
     if (C.alerts.absent && s.st === 'absent' && d === bdToday()) hrAlert('absent', e.id, e.name + ' has not checked in');
   }
   if (C.sum.on && C.sum.phone && hmOf(now) >= C.sum.time && kget('hrSumDay', '') !== d) { kset('hrSumDay', d); try { await hrNotify(C.sum.phone, hrSummary(d)); } catch (er) { console.error('hr summary', er.message); } }
-  if (C.assign.on) { const roles = C.assign.roles && C.assign.roles.length ? C.assign.roles : ['call']; const W = E.filter(e => e.uid && roles.includes(e.role)).filter(e => { const a = attGet(e.id, d); return a && a.in && !a.out && !onBreak(a); });
+  if (C.assign.on) { const roles = C.assign.roles && C.assign.roles.length ? C.assign.roles : ['call']; const W = E.filter(e => e.uid && (roles.includes(e.role) || (e.role === 'user' && roles.includes('call') && (() => { const x = db.prepare('SELECT role,perms FROM users WHERE id=?').get(e.uid); const P = permsOf(x); return P instanceof Set && P.has('a.confirm'); })()))).filter(e => { const a = attGet(e.id, d); return a && a.in && !a.out && !onBreak(a); });
     if (W.length) for (const o of all('orders').filter(o => o.list === 'web' && o.status === 'Pending' && !o.staff && o.date >= dOf(now - 864e5))) { const w = W[HRRR++ % W.length]; o.staff = w.uid; o.log.push(bdNow() + ' Auto-assigned to ' + w.name); put('orders', o); } }
 } catch (e) { console.error('hr job', e.message); } }, 60e3);
 function hrSummary(d) { const C = hcfg(); const E = hrEmps(); const S = E.map(e => ({ e, s: dayStatus(e, d, C) })); const P = hrPerf(d, d);
@@ -1560,6 +1589,9 @@ async function api(req, res, url) {
   if (!p.startsWith('/api/admin/')) return send(res, 404, { error: 'Not found' });
   const u = userOf(req); if (!u) return send(res, 401, { error: 'Please log in.' });
   const need = area => { if (!can(u, area)) { send(res, 403, { error: 'Your role cannot do this.' }); return false; } return true; };
+  const PLBL = {}; PERM_DEF.forEach(g => g[2].forEach(([k, l]) => { PLBL[k] = l; }));
+  const deny = k => { if (has(u, k)) return false; send(res, 403, { error: 'You do not have permission: ' + (PLBL[k] || k) + '. Ask the admin.' }); return true; };
+  const stDeny = (from, to) => { if (stAllowed(u, from, to)) return false; send(res, 403, { error: 'You do not have permission to move an order to ' + to + '. Ask the admin.' }); return true; };
   const who = u.name || u.email; const parts = p.slice(11).split('/'); const b = m === 'POST' ? await body(req, parts[0] === 'upload' || (parts[0] === 'hr' && parts[1] === 'in') ? 12e6 : 1e6) : {};
   try { if (parts[0] !== 'pulse' || b.a) hrTouch(u); } catch (e) { }
   if (m === 'POST' && hrGateBlocks(u, parts[0])) return send(res, 423, { error: 'Please check in first (HR → My Attendance).', hr: 'checkin' });
@@ -1567,35 +1599,39 @@ async function api(req, res, url) {
   if (parts[0] === 'pulse') { const o = db.prepare("SELECT COUNT(*) n, COALESCE(MAX(id),0) mx FROM docs WHERE col='orders'").get(); const i = db.prepare("SELECT COUNT(*) n, COALESCE(MAX(json_extract(data,'$.date')),'') d FROM docs WHERE col='incomplete' AND json_extract(data,'$.st')='New'").get();
     const lm = kget('lastMerge', null); const cu = db.prepare("SELECT COUNT(*) n FROM docs WHERE col='chats' AND json_extract(data,'$.unread')>0").get().n; const hal = u.role === 'admin' ? ((kget('hralerts', []) || []).slice(-1)[0] || null) : null; const hm = hrMe(u); return send(res, 200, { hal, hg: hm ? (hm.gate ? 1 : 0) : 0, c: (kget('chatRev', 0) || 0), cu, o: o.n + ':' + o.mx + ':' + (kget('ordRev', 0) || 0), lm, i: i.n + ':' + i.d + ':' + (kget('incRev', 0) || 0) }); }
   if (parts[0] === 'data') {
-    const showCost = can(u, 'catalog') || can(u, 'finance'); const strip = o => showCost ? o : { ...o, items: o.items.map(({ cost, ...i }) => i) };
+    const showCost = has(u, 'd.cost') || has(u, 'a.prodedit'), fullPh = has(u, 'd.phone'); const strip = o => { let x = showCost ? o : { ...o, items: o.items.map(({ cost, ...i }) => i) }; if (!fullPh) x = { ...x, phone: maskPhone(x.phone) }; return x; };
     const sf = kget('steadfast'), ssl = kget('ssl');
-    return send(res, 200, { hr: hrMe(u), me: u, perms: ROLES[u.role], orders: can(u, 'orders') ? all('orders').map(strip) : [], incomplete: can(u, 'orders') ? all('incomplete') : [],
+    const areas = u.role === 'admin' ? '*' : [...new Set([...u.P].map(k => PERM_AREA[k]))]; const fid = founderId(); return send(res, 200, { hr: hrMe(u), me: { id: u.id, email: u.email, name: u.name, role: u.role, dept: u.dept || '', founder: u.id === fid ? 1 : 0 }, perms: areas, pk: u.role === 'admin' ? '*' : [...u.P], permDef: PERM_DEF, permPresets: PERM_PRESETS, orders: can(u, 'orders') ? all('orders').map(strip) : [], incomplete: can(u, 'orders') ? all('incomplete').map(i => fullPh ? i : { ...i, phone: maskPhone(i.phone) }) : [],
       products: all('products').map(x => showCost ? x : productPublic(x)), reviews: all('reviews'), coupons: all('coupons'), expenses: can(u, 'finance') ? all('expenses') : [], finStart: fcfg().start, adDaily: can(u, 'finance') || can(u, 'marketing') ? allAdDaily('2000-01-01', '2999-12-31') : [], metaAccs: can(u, 'marketing') ? macc().map(a => ({ id: a.id, name: a.name, active: a.active, rate: a.rate })) : [], ttAccs: can(u, 'marketing') ? tacc().map(a => ({ id: a.id, name: a.name, active: a.active, rate: a.rate })) : [], gAccs: can(u, 'marketing') ? gacc().map(a => ({ id: a.id, name: a.name, active: a.active, rate: a.rate })) : [],
-      stocklog: all('stocklog').slice(-200), activity: u.role === 'admin' ? all('activity').slice(-150).reverse() : [], users: u.role === 'admin' ? db.prepare('SELECT id,email,name,role,active FROM users').all() : [],
+      stocklog: all('stocklog').slice(-200), activity: u.role === 'admin' ? all('activity').slice(-150).reverse() : [], users: u.role === 'admin' ? db.prepare('SELECT id,email,name,role,active,perms,dept,gone FROM users').all().filter(x => !x.gone).map(x => ({ ...x, founder: x.id === fid ? 1 : 0, pk: x.role === 'admin' ? '*' : [...permsOf(x)], perms: undefined })) : [],
       settings: { ...settingsPublic(), landingsAll: landings(), thanksRaw: { ...THX_DEF, ...(kget('thanks', {}) || {}) }, payRaw: kget('pay'), rate: kget('rate'), rules: kget('rules'), blocked: kget('blocked', []), blockedIp: kget('blockedIp', []) || [],
         favs: kget('favs', []) || [], fraudApi: (() => { const c = fxCfg(); return c.on && c.key ? 1 : 0; })(), couriersOn: Object.entries(crAll()).filter(([k, x]) => x.on).map(([k, x]) => ({ slug: k, name: crName(k), def: x.def ? 1 : 0 })), steadfast: u.role === 'admin' ? { key: sf.key ? '••••' + sf.key.slice(-4) : '', secret: sf.secret ? '••••' : '', webhook: sf.webhook } : {},
         ssl: u.role === 'admin' ? { store_id: ssl.store_id, store_pass: ssl.store_pass ? '••••' : '', live: ssl.live } : {} } });
   }
   if (parts[0] === 'orders') {
     if (!need('orders')) return;
-    if (parts[1] === 'new') { let items; try { items = priceItems(b.items, true); } catch (e) { return send(res, 400, { error: e.message }); } if (!phoneOk(str(b.phone, 11))) return send(res, 400, { error: 'Invalid phone number.' });
+    if (parts[1] === 'new' && deny('neworder')) return;
+    if (parts[1] === 'new') { if (!has(u, 'a.price') && Array.isArray(b.items)) { b.items = b.items.filter(i => !i.custom).map(i => ({ ...i, price: null })); b.disc = 0; delete b.ship; } let items; try { items = priceItems(b.items, true); } catch (e) { return send(res, 400, { error: e.message }); } if (!phoneOk(str(b.phone, 11))) return send(res, 400, { error: 'Invalid phone number.' });
       if (!str(b.name, 80)) return send(res, 400, { error: 'Please enter the customer name.' }); if (str(b.addr, 300).length < 4) return send(res, 400, { error: 'Please enter the address.' });
       const sh = kget('ship'), zone = b.zone === 'out' ? 'out' : 'in'; const inc = b.incId ? get('incomplete', b.incId) : null;
       const ship = b.ship !== undefined && b.ship !== '' ? Math.max(0, Math.round(num(b.ship))) : items.some(i => i.free) ? 0 : zone === 'in' ? sh.in : sh.out;
       const o = { id: nextId('orders', 1001), date: bdNow(), name: str(b.name, 80), phone: str(b.phone, 11), addr: str(b.addr, 300), zone, pay: 'cod', paid: 0, note: str(b.note, 300), snote: str(b.snote, 350), items, ship, disc: Math.max(0, num(b.disc)), adv: Math.max(0, num(b.adv)), cour: str(b.cour, 30) || 'Steadfast', pre: b.otype === 'pre' || b.pre ? 1 : 0, cross: b.cross ? 1 : 0, email: str(b.email, 120), ref: str(b.ref, 300), tran: str(b.tran, 60), pm: str(b.pm, 30), tags: Array.isArray(b.tags) ? b.tags.map(t => str(t, 24)).filter(Boolean).slice(0, 8) : [],
         status: b.otype === 'manual' ? 'Pending' : 'Confirmed', list: b.otype === 'manual' ? 'web' : 'main', src: inc ? 'Incomplete' : (str(b.src, 30) || 'Phone'), camp: '', staff: u.id, cn: '', notes: str(b.inote, 300) ? [bdNow() + ' ' + who + ': ' + str(b.inote, 300)] : [], log: [bdNow() + (inc ? ' Created from incomplete checkout by ' : ' Manual order by ') + who] };
       put('orders', o); moveStock(items, -1, 'Order #' + o.id, who); if (inc) { inc.st = 'Converted'; inc.order = o.id; put('incomplete', inc); } logAct(who, (inc ? 'Recovered incomplete → #' : 'Created manual order #') + o.id); return send(res, 200, o); }
-    if (parts[1] === 'bulk') { const ids = (b.ids || []).map(Number); let n = 0; for (const id of ids) { const o = get('orders', id); if (!o) continue;
+    if (parts[1] === 'bulk') { const ids = (b.ids || []).map(Number); if (ids.length > 1 && deny('a.bulk')) return; if (b.status) for (const id of ids) { const o = get('orders', id); if (o && o.status !== b.status && stDeny(o.status, b.status)) return; } let n = 0; for (const id of ids) { const o = get('orders', id); if (!o) continue;
         if (b.status && o.status !== b.status) { setStatus(o, b.status, who); n++; } if (b.pre !== undefined && !!o.pre !== !!b.pre) { o.pre = b.pre ? 1 : 0; o.log.push(bdNow() + (o.pre ? ' Marked as preorder' : ' Removed from preorder') + ' (' + who + ')'); n++; } if (b.staff !== undefined) { o.staff = +b.staff; o.log.push(bdNow() + ' Assigned by ' + who); } if (b.tag) { o.tags = [...new Set([...(o.tags || []), str(b.tag, 24)])].slice(0, 8); } if (b.printed) { o.printed = 1; o.log.push(bdNow() + ' Invoice printed by ' + who); } put('orders', o); }
       logAct(who, 'Bulk update of ' + ids.length + ' orders'); return send(res, 200, { ok: n }); }
+    if (parts[1] === 'scanship' && deny('a.scan')) return;
     if (parts[1] === 'scanship') { const code = str(b.code, 80).trim(); if (!code) return send(res, 400, { error: 'Empty code.' }); const lc = code.toLowerCase(); const num = lc.replace(/^(rn|r|#)/, '');
       const o = all('orders').find(x => (x.cn && String(x.cn).toLowerCase() === lc) || (x.track && String(x.track).toLowerCase() === lc)) || (/^\d{1,9}$/.test(num) ? get('orders', +num) : null);
       if (!o) return send(res, 200, { ok: 0, code, err: 'No order found for this code' }); const info = { id: o.id, name: o.name, phone: o.phone, cn: o.cn || '', status: o.status };
       if (o.status === 'Shipped') return send(res, 200, { ok: 0, ...info, err: 'Already shipped' }); if (o.status !== 'Packed') return send(res, 200, { ok: 0, ...info, err: 'Not in RTS (status: ' + o.status + ')' }); if (!o.cn) return send(res, 200, { ok: 0, ...info, err: 'Not uploaded to a courier yet' });
       setStatus(o, 'Shipped', who); o.log.push(bdNow() + ' Scanned to ship (' + who + ')'); o.shipScanAt = bdNow(); put('orders', o); return send(res, 200, { ok: 1, ...info, status: 'Shipped' }); }
+    if (parts[1] === 'parcel' && deny('a.parcel')) return;
     if (parts[1] === 'parcel') { const o = get('orders', +b.id); if (!o) return send(res, 404, { error: 'Order not found.' }); const cn = str(b.cn, 40).replace(/[^\w-]/g, ''); if (b.cn && !cn) return send(res, 400, { error: 'Please enter a valid parcel ID.' });
       const prev = o.cn; o.cn = cn; o.track = cn ? str(b.track, 60).replace(/[^\w-]/g, '') : ''; o.tlink = ''; if (cn && b.cour) o.cour = str(b.cour, 30); if (cn && !o.sentAt) o.sentAt = bdNow();
       o.log.push(bdNow() + (cn ? ' Parcel ID set to ' + cn + (o.cour ? ' (' + o.cour + ')' : '') : ' Parcel ID ' + prev + ' removed') + ' (' + who + ')'); put('orders', o); logAct(who, 'Order #' + o.id + (cn ? ' parcel ID ' + cn : ' parcel ID removed')); return send(res, 200, o); }
+    if (parts[1] === 'steadfast' && deny('a.upload')) return;
     if (parts[1] === 'steadfast') { const ids = (b.ids || []).map(Number); const done = [], fail = [];
       for (const id of ids) { const o = get('orders', id); if (!o) continue; try { await sfSend(o, who); done.push(id); } catch (e) { fail.push('#' + id + ': ' + e.message); if (/Settings/.test(e.message)) break; } }
       if (done.length) logAct(who, 'Sent ' + done.length + ' orders to Steadfast'); return send(res, 200, { done, fail }); }
@@ -1603,6 +1639,11 @@ async function api(req, res, url) {
         try { const j = await sfCall('GET', '/status_by_cid/' + o.cn); n += sfApply(o, String(j.delivery_status || ''), 'sync'); } catch (e) { errs.push(e.message); break; } }
       return send(res, 200, { updated: n, error: errs[0] }); }
     const o = get('orders', parts[1]); if (!o) return send(res, 404, { error: 'Order not found' });
+    if (b.status && b.status !== o.status && stDeny(o.status, b.status)) return;
+    const edits = ['name', 'addr', 'phone', 'zone', 'items', 'cour', 'src', 'email', 'ref', 'tran', 'pm', 'cross'].some(k => b[k] !== undefined); if (edits && deny('a.edit')) return;
+    if (['disc', 'adv'].some(k => b[k] !== undefined) || (b.ship !== undefined && b.ship !== '')) { if (deny('a.price')) return; }
+    if (Array.isArray(b.items) && !has(u, 'a.price')) b.items = b.items.map(i => { const old = o.items.find(x => x.pid === i.pid && x.v === i.v && (!i.custom || x.custom)); return i.custom ? (old ? { ...i, price: old.price } : null) : { ...i, price: old ? old.price : null }; }).filter(Boolean);
+    if (b.phone !== undefined && String(b.phone).includes('*')) delete b.phone;
     if (b.status && b.status !== o.status) setStatus(o, b.status, who);
     if (b.staff !== undefined) { o.staff = +b.staff; o.log.push(bdNow() + ' Assigned by ' + who); }
     if (['talked', 'noans', 'busy', 'off'].includes(b.call)) { o.calls = o.calls || []; o.calls.push({ at: bdNow(), by: who, r: b.call }); o.log.push(bdNow() + ' Call: ' + ({ talked: 'talked', noans: 'no answer', busy: 'busy', off: 'phone off' })[b.call] + ' (' + who + ')'); }
@@ -1626,7 +1667,7 @@ async function api(req, res, url) {
     if (b.save) o.log.push(bdNow() + ' Order details saved by ' + who);
     put('orders', o); return send(res, 200, o);
   }
-  if (parts[0] === 'incomplete') { if (!need('orders')) return; const i = get('incomplete', parts[1]); if (!i) return send(res, 404, { error: 'Not found' });
+  if (parts[0] === 'incomplete') { if (!need('orders')) return; if (deny('inc')) return; const i = get('incomplete', parts[1]); if (!i) return send(res, 404, { error: 'Not found' }); if (b.del && deny('a.incdel')) return;
     if (parts[2] === 'convert') { let items; try { items = priceItems(i.items); } catch (e) { return send(res, 400, { error: e.message }); }
       const sh = kget('ship'); const o = { id: nextId('orders', 1001), date: bdNow(), name: i.name || 'Customer', phone: i.phone, addr: i.addr || '(collect on call)', zone: 'in', pay: 'cod', paid: 0, note: '', items, ship: items.some(i => i.free) ? 0 : sh.in, disc: 0, status: 'Confirmed', list: 'main', src: 'Incomplete', camp: '', staff: u.id, cn: '', notes: [], log: [bdNow() + ' Recovered from incomplete checkout by ' + who] };
       put('orders', o); moveStock(items, -1, 'Order #' + o.id, who); i.st = 'Converted'; put('incomplete', i); logAct(who, 'Recovered incomplete checkout → #' + o.id); return send(res, 200, o); }
@@ -1795,7 +1836,7 @@ async function api(req, res, url) {
       for (const x of chain) { try { const r = x === 'wa' ? await waSend(it) : x === 'qr' ? await qrSend(it) : await smsSend(it); mLog({ phone: ph, name: 'Test', ch: x, tpl: t.key, text: x === 'sms' ? it.sms : it.wa, st: 'sent', wid: r.wid, cost: r.cost || 0 }); return send(res, 200, { ok: 1, msg: 'Sent via ' + CH_N[x] + (errs.length ? ' (' + errs.join(' · ') + ')' : '') }); } catch (e) { errs.push(CH_N[x] + ': ' + e.message); } }
       return send(res, 200, { ok: 0, msg: errs.join(' · ') }); }
     return send(res, 404, { error: 'Not found' }); }
-  if (parts[0] === 'hr') { const sub = parts[1]; const C = hcfg(); const today = bdToday(); const ad = u.role === 'admin';
+  if (parts[0] === 'hr') { const sub = parts[1]; const C = hcfg(); const today = bdToday(); const ad = u.role === 'admin' || has(u, 'hr');
     const myE = () => empOfU(u.id) || (hrEmps(), empOfU(u.id));
     const cal = (e, mo) => { const att = attRange(mo + '-01', mo + '-31').filter(a => a.emp === e.id); return monthDays(mo).map(d => { const a = att.find(x => x.d === d) || null; const s = dayStatus(e, d, C, a); return { d, st: s.st, late: s.late || 0, br: s.br || 0, over: s.over || 0, work: s.work || 0, type: s.type || '', name: s.name || '', id: a ? a.id : 0, in: a && a.in ? hmOf(a.in) : '', out: a && a.out ? hmOf(a.out) : '', auto: a && a.autoOut ? 1 : 0, appr: a ? (a.appr === 0 ? 0 : 1) : 1, selfie: a && a.selfie || '', note: a && a.note || '' }; }); };
     if (sub === 'me') { const e = myE(); if (!e) return send(res, 404, { error: 'No employee profile' }); const mo = /^\d{4}-\d{2}$/.test(b.mo) ? b.mo : today.slice(0, 7); const P = hrPerf(mo + '-01', today); const rank = P.findIndex(x => x.emp === e.id);
@@ -2121,6 +2162,7 @@ async function api(req, res, url) {
       if (slug === 'steadfast') kset('steadfast', tgt); }
     kset('couriers', c); logAct(who, 'Updated courier ' + crName(slug)); return send(res, 200, crPublic()); }
   if (parts[0] === 'products') { if (!need('catalog')) return;
+    if (parts[2] === 'delete' && deny('a.proddel')) return; if (parts[2] === 'flags' && deny('a.prodedit')) return; if (parts[2] === 'restock' && deny('a.restock')) return; if (parts[2] === 'stock' && deny('a.stock')) return; if (!parts[2] && deny('a.prodedit')) return;
     if (parts[2] === 'delete') { const x = get('products', parts[1]); if (x) { x.active = 0; put('products', x); logAct(who, 'Archived product ' + x.name); } return send(res, 200, { ok: 1 }); }
     if (parts[2] === 'flags') { const x = get('products', parts[1]); if (!x) return send(res, 404, { error: 'Not found' }); if (b.pub !== undefined) x.pub = b.pub ? 1 : 0; if (b.feat !== undefined) x.feat = b.feat ? 1 : 0; put('products', x); logAct(who, 'Updated product ' + x.name); return send(res, 200, x); }
     if (parts[2] === 'restock') { const x = get('products', parts[1]); if (!x) return send(res, 404, { error: 'Not found' }); const n = v => { const q = num(v); return q > 0 ? Math.round(q * 100) / 100 : 0; };
@@ -2159,15 +2201,17 @@ async function api(req, res, url) {
     const x = { ...old, id, name, url, cat, cats: cats.length ? cats : [cat], t: { backpack: 'backpack', travel: 'travel', cross: 'cross', gym: 'gym' }[tcat] || old.t || 'backpack', desc: descHtml ? htmlText(descHtml) : str(b.desc, 8000), descHtml, pub: b.pub ? 1 : 0, active: 1, sample: 0,
       regular, sale: saleIn && saleIn < regular ? saleIn : 0, price: cheapest.price, cmp: cheapest.cmp, cost: cheapest.cost, costBase: Math.max(0, num(b.cost)), feat: b.feat ? 1 : 0, freeShip: b.freeShip ? 1 : 0, protect: b.protect ? 1 : 0,
       img, gallery, sku, manage, status, backorder, colors, sizes, combos: Object.fromEntries(Object.entries(combos).slice(0, 300).map(([k, c]) => [str(k, 70), { on: c.on === 0 || c.on === false ? 0 : 1 }])), vars, spec };
+    if (!has(u, 'a.prodprice')) { const vp = v => v.n + ':' + v.price + ':' + (v.cmp || 0); const ov = (old.vars || []).map(vp).sort().join('|'), nv = (x.vars || []).map(vp).sort().join('|');
+      if (!old.id || old.regular !== x.regular || (old.sale || 0) !== (x.sale || 0) || (ov && ov !== nv && (old.vars || []).length === (x.vars || []).length)) return send(res, 403, { error: old.id ? 'You do not have permission to change product prices. Ask the admin.' : 'You do not have permission to set prices, so you cannot add new products. Ask the admin.' }); }
     put('products', x); logAct(who, (old.id ? 'Edited' : 'Added') + ' product ' + x.name); return send(res, 200, x); }
   if (parts[0] === 'reviews') { if (!need('catalog')) return; if (parts[2] === 'delete') { del('reviews', parts[1]); return send(res, 200, { ok: 1 }); } const r = get('reviews', parts[1]); if (!r) return send(res, 404, { error: 'Not found' }); r.ok = b.ok ? 1 : 0; put('reviews', r); return send(res, 200, r); }
   if (parts[0] === 'coupons') { if (!need('marketing')) return; const ex = all('coupons').find(c => c.code === str(b.code, 30).toUpperCase());
     const c = { ...(ex || { id: nextId('coupons'), used: 0 }), code: str(b.code, 30).toUpperCase(), type: ['%', '৳', 'ship'].includes(b.type) ? b.type : '%', val: Math.max(0, num(b.val)), min: Math.max(0, num(b.min)), lim: Math.max(0, num(b.lim)), ret: b.ret ? 1 : 0, once: b.once ? 1 : 0, on: b.on ? 1 : 0 };
     if (!c.code) return send(res, 400, { error: 'Code needed' }); put('coupons', c); return send(res, 200, c); }
-  if (parts[0] === 'expenses') { if (!need('finance')) return; if (parts[2] === 'delete') { del('expenses', parts[1]); return send(res, 200, { ok: 1 }); }
+  if (parts[0] === 'expenses') { if (!need('finance')) return; if (parts[2] === 'delete' && deny('a.expdel')) return; if (parts[2] === 'delete') { del('expenses', parts[1]); return send(res, 200, { ok: 1 }); }
     const e = { id: nextId('expenses'), date: /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? b.date : bdToday(), cat: str(b.cat, 40), sub: str(b.sub, 40), src: str(b.src, 120), usd: num(b.usd) || 0, bdt: num(b.bdt) || 0, acc: +b.acc || fcfg().defAcc, by: who }; put('expenses', e); logAct(who, 'Added expense ' + e.cat); return send(res, 200, e); }
-  if (parts[0] === 'blockip') { if (!need('orders')) return; const ip = str(b.ip, 60); let l = kget('blockedIp', []) || []; l = l.includes(ip) ? l.filter(x => x !== ip) : [...l, ip]; kset('blockedIp', l); logAct(who, (l.includes(ip) ? 'Blocked IP ' : 'Unblocked IP ') + ip); return send(res, 200, l); }
-  if (parts[0] === 'blocked') { if (!need('orders')) return; const ph = str(b.phone, 11); let l = kget('blocked', []); l = l.includes(ph) ? l.filter(x => x !== ph) : [...l, ph]; kset('blocked', l); logAct(who, (l.includes(ph) ? 'Blocked ' : 'Unblocked ') + ph); return send(res, 200, l); }
+  if (parts[0] === 'blockip') { if (!need('orders') || deny('a.block')) return; const ip = str(b.ip, 60); let l = kget('blockedIp', []) || []; l = l.includes(ip) ? l.filter(x => x !== ip) : [...l, ip]; kset('blockedIp', l); logAct(who, (l.includes(ip) ? 'Blocked IP ' : 'Unblocked IP ') + ip); return send(res, 200, l); }
+  if (parts[0] === 'blocked') { if (!need('orders') || deny('a.block')) return; const ph = str(b.phone, 11); let l = kget('blocked', []); l = l.includes(ph) ? l.filter(x => x !== ph) : [...l, ph]; kset('blocked', l); logAct(who, (l.includes(ph) ? 'Blocked ' : 'Unblocked ') + ph); return send(res, 200, l); }
   if (parts[0] === 'upload') { if (!(can(u, 'content') || can(u, 'catalog'))) return send(res, 403, { error: 'Your role cannot upload.' });
     const m2 = String(b.data || '').match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/); if (!m2) return send(res, 400, { error: 'Please choose a JPG, PNG or WEBP image.' });
     const buf = Buffer.from(m2[2], 'base64'); if (buf.length > 8e6) return send(res, 400, { error: 'Image is too large (max 8 MB).' });
@@ -2206,16 +2250,32 @@ async function api(req, res, url) {
     if (b.steadfast) { const s = kget('steadfast'); if (b.steadfast.key && !b.steadfast.key.startsWith('••')) s.key = str(b.steadfast.key, 200); if (b.steadfast.secret && !b.steadfast.secret.startsWith('••')) s.secret = str(b.steadfast.secret, 200); kset('steadfast', s); }
     if (b.ssl) { const s = kget('ssl'); s.store_id = str(b.ssl.store_id, 100); if (b.ssl.store_pass && !b.ssl.store_pass.startsWith('••')) s.store_pass = str(b.ssl.store_pass, 200); s.live = b.ssl.live ? 1 : 0; kset('ssl', s); }
     logAct(who, 'Updated settings'); return send(res, 200, { ok: 1 }); }
-  if (parts[0] === 'users') { if (u.role !== 'admin') return send(res, 403, { error: 'Only the admin can manage staff.' });
-    if (parts[1] === 'new') { const email = str(b.email, 120).toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || String(b.password || '').length < 8 || !ROLES[b.role]) return send(res, 400, { error: 'Email, role and a password of at least 8 characters are needed.' });
-      try { db.prepare('INSERT INTO users(email,name,role,hash) VALUES(?,?,?,?)').run(email, str(b.name, 60), b.role, hashPw(String(b.password))); } catch (e) { return send(res, 400, { error: 'That email already has an account.' }); }
-      logAct(who, 'Added staff ' + email + ' (' + b.role + ')'); return send(res, 200, { ok: 1 }); }
-    const t = db.prepare('SELECT * FROM users WHERE id=?').get(+parts[1]); if (!t) return send(res, 404, { error: 'Not found' });
-    if (t.id === u.id && (b.active === 0 || (b.role && b.role !== 'admin'))) return send(res, 400, { error: 'You cannot remove your own admin access.' });
-    if (b.role && ROLES[b.role]) db.prepare('UPDATE users SET role=? WHERE id=?').run(b.role, t.id);
+  if (parts[0] === 'users') { if (u.role !== 'admin') return send(res, 403, { error: 'Only the admin can manage staff.' }); const fid = founderId();
+    const cleanP = a => Array.isArray(a) ? [...new Set(a.filter(k => PERM_KEYS.includes(k)))] : null; const DEPTS = ['Management', 'Call Center', 'Packing & Shipping', 'Returns', 'Inventory', 'Marketing', 'Accounts', 'Showroom'];
+    const deptOk = v => String(v || '').split(',').map(x => x.trim()).filter(x => DEPTS.includes(x)).join(', ');
+    const roleOk = r => r === 'admin' || r === 'user' || !!PERM_PRESETS[r];
+    if (parts[1] === 'new') { const email = str(b.email, 120).toLowerCase(); const role = b.role === 'admin' ? 'admin' : 'user'; if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || String(b.password || '').length < 8) return send(res, 400, { error: 'Email and a password of at least 8 characters are needed.' });
+      const pk = cleanP(b.perms) || (PERM_PRESETS[b.preset] ? PERM_PRESETS[b.preset].keys : ['dash']);
+      const g = db.prepare('SELECT id,gone FROM users WHERE email=?').get(email); if (g && !g.gone) return send(res, 400, { error: 'That email already has an account.' });
+      if (g) db.prepare("UPDATE users SET name=?,role=?,hash=?,perms=?,dept=?,active=1,gone=0 WHERE id=?").run(str(b.name, 60), role, hashPw(String(b.password)), JSON.stringify(pk), deptOk(b.dept), g.id);
+      else db.prepare('INSERT INTO users(email,name,role,hash,perms,dept) VALUES(?,?,?,?,?,?)').run(email, str(b.name, 60), role, hashPw(String(b.password)), JSON.stringify(pk), deptOk(b.dept));
+      const nid = db.prepare('SELECT id FROM users WHERE email=?').get(email).id; logAct(who, 'Added user ' + email + ' (' + (role === 'admin' ? 'Admin' : 'User') + ')'); return send(res, 200, { ok: 1, id: nid }); }
+    const t = db.prepare('SELECT * FROM users WHERE id=?').get(+parts[1]); if (!t || t.gone) return send(res, 404, { error: 'Not found' });
+    if (t.id === fid && u.id !== fid) return send(res, 403, { error: 'Only the founder can change the founder account.' });
+    if (t.id === fid && (b.active === 0 || b.remove || (b.role && b.role !== 'admin'))) return send(res, 400, { error: 'The founder account cannot be deactivated, removed or changed to a user.' });
+    if (t.id === u.id && (b.active === 0 || b.remove || (b.role && b.role !== 'admin'))) return send(res, 400, { error: 'You cannot remove your own admin access.' });
+    if (b.remove) { db.prepare('UPDATE users SET gone=1,active=0 WHERE id=?').run(t.id); db.prepare('DELETE FROM sessions WHERE uid=?').run(t.id); logAct(who, 'Removed user ' + t.email); return send(res, 200, { ok: 1 }); }
+    if (b.role && roleOk(b.role) && b.role !== t.role) { let pk = null; if (t.role !== 'admin' && b.role === 'user' && !t.perms) pk = [...permsOf(t)]; if (t.role === 'admin' && b.role === 'user' && !t.perms) pk = PERM_PRESETS.manager.keys;
+      db.prepare('UPDATE users SET role=? WHERE id=?').run(b.role === 'admin' ? 'admin' : 'user', t.id); if (pk) db.prepare('UPDATE users SET perms=? WHERE id=?').run(JSON.stringify(pk), t.id); }
+    if (b.perms !== undefined) { const pk = cleanP(b.perms); if (!pk) return send(res, 400, { error: 'Bad permission list.' }); if (t.role !== 'admin' && !t.perms) db.prepare("UPDATE users SET role='user' WHERE id=?").run(t.id);
+      const before = permsOf(t), add = pk.filter(k => !(before instanceof Set) || !before.has(k)), rem = before instanceof Set ? [...before].filter(k => !pk.includes(k)) : [];
+      db.prepare('UPDATE users SET perms=? WHERE id=?').run(JSON.stringify(pk), t.id); if (add.length || rem.length) logAct(who, 'Permissions for ' + (t.name || t.email) + ': ' + [add.length ? '+' + add.join(', +') : '', rem.length ? '−' + rem.join(', −') : ''].filter(Boolean).join(' ').slice(0, 280)); return send(res, 200, { ok: 1 }); }
+    if (b.name !== undefined) db.prepare('UPDATE users SET name=? WHERE id=?').run(str(b.name, 60), t.id);
+    if (b.dept !== undefined) db.prepare('UPDATE users SET dept=? WHERE id=?').run(deptOk(b.dept), t.id);
+    if (b.email !== undefined) { const e = str(b.email, 120).toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return send(res, 400, { error: 'Please enter a valid email.' }); try { db.prepare('UPDATE users SET email=? WHERE id=?').run(e, t.id); } catch (er) { return send(res, 400, { error: 'That email already has an account.' }); } }
     if (b.active !== undefined) { db.prepare('UPDATE users SET active=? WHERE id=?').run(b.active ? 1 : 0, t.id); if (!b.active) db.prepare('DELETE FROM sessions WHERE uid=?').run(t.id); }
     if (b.password) { if (String(b.password).length < 8) return send(res, 400, { error: 'Password must be at least 8 characters.' }); db.prepare('UPDATE users SET hash=? WHERE id=?').run(hashPw(String(b.password)), t.id); db.prepare('DELETE FROM sessions WHERE uid=? AND token<>?').run(t.id, cookies(req).rs || ''); }
-    logAct(who, 'Updated staff ' + t.email); return send(res, 200, { ok: 1 }); }
+    logAct(who, 'Updated user ' + t.email); return send(res, 200, { ok: 1 }); }
   return send(res, 404, { error: 'Not found' });
 }
 function setStatus(o, s, who) {
