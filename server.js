@@ -247,6 +247,7 @@ const thanksPublic = () => { const t = { ...THX_DEF, ...(kget('thanks', {}) || {
 const settingsPublic = () => ({ fchat: (() => { const c = kget('fchat', {}) || {}; return c.on ? c : { on: 0 }; })(), landings: landings().filter(x => x.on), thanks: thanksPublic(), promise: kget('promise', []), catSpin: kget('catSpin', 1), catSpeed: kget('catSpeed', 18), footer: kget('footer', {}), pages: kget('pages', {}), ann: kget('ann'), ship: kget('ship'), trust: kget('trust'), hero: kget('hero'), cats: kget('cats'), pay: { cod: kget('pay').cod, ssl: kget('pay').ssl && !!kget('ssl').store_id }, track: (() => { const c = cvcfg(); const g = c.mode === 'gtm' && /^GTM-[A-Z0-9]{4,12}$/.test(c.gtm); return { mode: g ? 'gtm' : 'builtin', gtm: g ? c.gtm : '', fb: !g && c.meta.on && c.meta.browser && /^\d{8,20}$/.test(c.meta.pixel) ? c.meta.pixel : '', tt: !g && c.tiktok.on && c.tiktok.browser && c.tiktok.pixel ? c.tiktok.pixel : '', ga: !g && c.ga4.on && c.ga4.browser && c.ga4.mid ? c.ga4.mid : '', aw: !g && c.gads.on && /^AW-\d+$/.test(c.gads.aw) ? c.gads.aw : '', awl: !g && c.gads.on ? c.gads.label : '', ev: c.ev, pur: c.trigger === 'Placed' && c.ev.purchase ? 1 : 0, srv: ['meta', 'tiktok'].some(k => cvReady(k, c[k])) ? 1 : 0 }; })() });
 const productPublic = p => { const { cost, costBase, ...rest } = p; rest.vars = (p.vars || []).map(({ cost, ...v }) => v); if (rest.combos && typeof rest.combos === 'object') rest.combos = Object.fromEntries(Object.entries(rest.combos).map(([k, c]) => { const { cost, ...x } = c || {}; return [k, x]; })); return rest; };
 /* What website visitors may see: never cost price, supplier/restock details or other internal fields. */
+const storeData = () => ({ settings: settingsPublic(), products: all('products').filter(x => x.active && x.pub !== 0).map(productStore), reviews: all('reviews').filter(r => r.ok).map(({ phone, ...r }) => r), dims: kget('imgdim', {}) || {} });
 const productStore = p => { const { rs, notes, log, ...rest } = productPublic(p); return rest; };
 const orderTotal = o => o.items.reduce((a, c) => a + c.price * c.qty, 0) + o.ship - (o.disc || 0);
 function priceItems(items, admin) {
@@ -1447,7 +1448,12 @@ async function sslFinish(b) {
 }
 
 /* ---------- http ---------- */
-function send(res, code, obj, headers = {}) { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers }); res.end(JSON.stringify(obj)); }
+const zlib = require('node:zlib');
+/* Send text compressed (Brotli or gzip) when the browser accepts it — pages and data become 70–85% smaller. */
+function sendText(res, code, headers, body) { const buf = Buffer.isBuffer(body) ? body : Buffer.from(String(body)); const ae = String(res.__ae || ''); let out = buf, enc = '';
+  if (buf.length > 1400 && code !== 204) { if (/\bbr\b/.test(ae)) { out = zlib.brotliCompressSync(buf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: buf.length } }); enc = 'br'; } else if (/\bgzip\b/.test(ae)) { out = zlib.gzipSync(buf, { level: 6 }); enc = 'gzip'; } }
+  res.writeHead(code, { ...headers, ...(enc ? { 'content-encoding': enc } : {}), vary: 'Accept-Encoding', 'content-length': out.length }); res.end(out); }
+function send(res, code, obj, headers = {}) { sendText(res, code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers }, JSON.stringify(obj)); }
 function body(req, max = 1e6) { return new Promise((ok, no) => { let b = ''; req.on('data', c => { b += c; if (b.length > max) { no(new Error('Too large')); req.destroy(); } }); req.on('end', () => { try { const t = req.headers['content-type'] || ''; ok(!b ? {} : t.includes('json') ? JSON.parse(b) : Object.fromEntries(new URLSearchParams(b))); } catch (e) { no(new Error('Bad request')); } }); }); }
 /* Visitor IP. Behind Cloudflare the proxy sees Cloudflare's address, so then (and only then) the CF-Connecting-IP header is trusted. */
 const CF_NETS = (() => { const b = new net.BlockList(); ['173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22', '141.101.64.0/18', '108.162.192.0/18', '190.93.240.0/20', '188.114.96.0/20', '197.234.240.0/22', '198.41.128.0/17', '162.158.0.0/15', '104.16.0.0/13', '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22'].forEach(c => { const [a, n] = c.split('/'); b.addSubnet(a, +n, 'ipv4'); });
@@ -1625,7 +1631,7 @@ async function api(req, res, url) {
   if (CAT_FEEDS[p] && m === 'GET') { const c = catcfg(); if (!c.on) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Catalog feed is off'); } res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=600', 'X-Robots-Tag': 'noindex' }); return res.end(catXml(c)); }
   if (p === '/api/v' && m === 'POST') { if (limited('v:' + ipOf(req), 900)) { res.writeHead(204); return res.end(); } const b = await body(req, 32000).catch(() => null); visCollect(req, b); res.writeHead(204, { 'Cache-Control': 'no-store' }); return res.end(); }
   if (p === '/api/ev' && m === 'POST') { if (limited('ev:' + ipOf(req), 300)) return send(res, 200, { ok: 0 }); const b = await body(req).catch(() => ({})); send(res, 200, { ok: 1 }); cvBrowserEv(req, b || {}).catch(() => { }); return; }
-  if (p === '/api/store' && m === 'GET') { return send(res, 200, { settings: settingsPublic(), products: all('products').filter(x => x.active && x.pub !== 0).map(productStore), reviews: all('reviews').filter(r => r.ok).map(({ phone, ...r }) => r) }); }
+  if (p === '/api/store' && m === 'GET') { return send(res, 200, storeData()); }
   if (p === '/api/orders' && m === 'POST') {
     if (limited('order:' + ipOf(req), 60)) return send(res, 429, { error: 'Too many orders from this connection. Please call 09643221188.' });
     const b = await body(req); const name = str(b.name, 80), phone = str(b.phone, 11), addr = str(b.addr, 300);
@@ -2387,7 +2393,7 @@ async function api(req, res, url) {
     const buf = Buffer.from(m2[2], 'base64'); if (buf.length > 8e6) return send(res, 400, { error: 'Image is too large (max 8 MB).' });
     { const sg = buf.subarray(0, 12).toString('hex'); if (!(sg.startsWith('ffd8ff') || sg.startsWith('89504e47') || (sg.startsWith('52494646') && buf.subarray(8, 12).toString() === 'WEBP'))) return send(res, 400, { error: 'This file is not a real JPG, PNG or WEBP picture.' }); }
     const ext = m2[1] === 'jpeg' ? 'jpg' : m2[1]; const name = Date.now().toString(36) + crypto.randomBytes(4).toString('hex') + '.' + ext;
-    fs.mkdirSync(path.join(DATA_DIR, 'uploads'), { recursive: true }); fs.writeFileSync(path.join(DATA_DIR, 'uploads', name), buf); logAct(who, 'Uploaded image ' + name);
+    fs.mkdirSync(path.join(DATA_DIR, 'uploads'), { recursive: true }); fs.writeFileSync(path.join(DATA_DIR, 'uploads', name), buf); logAct(who, 'Uploaded image ' + name); for (const w of IMG_W) imgVariant('uploads', name, w).catch(() => { }); setTimeout(() => imgWarm().catch(() => { }), 90e3);
     return send(res, 200, { url: '/uploads/' + name }); }
   if (parts[0] === 'content') { const catsOnly = Object.keys(b).length && Object.keys(b).every(k => k === 'cats'); if (catsOnly ? deny('cats') : !need('content')) return;
     if (b.ann) kset('ann', { show: b.ann.show ? 1 : 0, items: (b.ann.items || []).map(x => str(x, 80)).filter(Boolean).slice(0, 12), speed: Math.max(5, Math.min(90, num(b.ann.speed) || 25)), bg: str(b.ann.bg, 9), fg: str(b.ann.fg, 9), pause: b.ann.pause ? 1 : 0 });
@@ -2502,7 +2508,7 @@ function pageMeta(p, req) {
 /* readable page content in the first HTML, so search engines see it before JavaScript runs (the app replaces it) */
 function ssrBody(p, req) { try { const { prod, cat, C, home } = seoCtx(p); const pl = x => `<li><a href="${escH(purlS(x))}">${escH(x.name)}</a> — ৳${escH(x.price)}</li>`;
   if (prod) { const sp = prod.seo || {}; const pc = C.find(x => x.id === prod.cat); const spec = Object.entries(prod.spec || {});
-    return `<article class="ssr"><nav><a href="/">Home</a>${pc ? ` › <a href="${escH(catPathS(pc, C))}">${escH(pc.name)}</a>` : ''}</nav><h1>${escH(prod.name)}</h1>${prodImg(prod) ? `<img src="${escH(prodImg(prod))}" alt="${escH(sp.alt || prod.name)}" width="480" height="480">` : ''}<p><b>৳${escH(prod.price)}</b>${prod.cmp > prod.price ? ` <s>৳${escH(prod.cmp)}</s>` : ''} · Cash on delivery all over Bangladesh</p><div>${prod.descHtml ? cleanHtml(prod.descHtml) : escH(prod.desc || '').replace(/\n/g, '<br>')}</div>${spec.length ? `<ul>${spec.map(([k, v]) => `<li>${escH(k)}: ${escH(v)}</li>`).join('')}</ul>` : ''}</article>`; }
+    return `<article class="ssr"><nav><a href="/">Home</a>${pc ? ` › <a href="${escH(catPathS(pc, C))}">${escH(pc.name)}</a>` : ''}</nav><h1>${escH(prod.name)}</h1>${prodImg(prod) ? `<img src="${escH(imgSmall(prodImg(prod), 400))}" alt="${escH(sp.alt || prod.name)}" width="400" height="400" loading="lazy">` : ''}<p><b>৳${escH(prod.price)}</b>${prod.cmp > prod.price ? ` <s>৳${escH(prod.cmp)}</s>` : ''} · Cash on delivery all over Bangladesh</p><div>${prod.descHtml ? cleanHtml(prod.descHtml) : escH(prod.desc || '').replace(/\n/g, '<br>')}</div>${spec.length ? `<ul>${spec.map(([k, v]) => `<li>${escH(k)}: ${escH(v)}</li>`).join('')}</ul>` : ''}</article>`; }
   if (cat) { const ps = catProducts(cat, C); const subs = C.filter(x => x.parent === cat.id);
     return `<section class="ssr"><nav><a href="/">Home</a> › ${escH(cat.name)}</nav><h1>${escH(cat.name)}</h1>${subs.length ? `<p>${subs.map(x => `<a href="${escH(catPathS(x, C))}">${escH(x.name)}</a>`).join(' · ')}</p>` : ''}<ul>${ps.slice(0, 60).map(pl).join('')}</ul>${cat.desc ? `<div>${escH(cat.desc).replace(/\n/g, '<br>')}</div>` : ''}</section>`; }
   if (home) { const S = seoCfg(); const ps = all('products').filter(x => x.active && x.pub !== 0 && !x.sample).slice(-24).reverse();
@@ -2514,6 +2520,58 @@ const HOSTS = ['reenlobd.com', 'www.reenlobd.com', 'reenlo.com', 'www.reenlo.com
 const mainDomain = () => { const d = kget('mainDomain', ''); return HOSTS.includes(d) ? d : ''; };
 const catPathS = (c, C) => { const p = c.parent && C.find(y => y.id === c.parent); return '/product-category/' + (p ? (p.slug || p.id) + '/' : '') + (c.slug || c.id) + '/'; };
 const slugify = t => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+/* ---------- Fast pictures: small WebP copies (200–1400 px wide) made once with ImageMagick and kept in DATA_DIR/imgcache.
+   The website asks for /i/<width>/uploads/<file>; the original file is never changed. ---------- */
+const cproc = require('node:child_process');
+const IMG_W = [200, 400, 640, 960, 1400];
+const IMG_CACHE = path.join(DATA_DIR, 'imgcache');
+const IMG_TOOL = (() => { const has = (b, a) => { try { return String(cproc.execFileSync(b, a, { timeout: 8000, stdio: ['ignore', 'pipe', 'ignore'] })); } catch (e) { return null; } };
+  const bin = has('convert', ['-version']) !== null ? 'convert' : has('magick', ['-version']) !== null ? 'magick' : '';
+  if (!bin) return { bin: '', fmt: '' }; const lf = has(bin, ['-list', 'format']) || ''; const webp = /^\s*WEBP\*?\s+WEBP\s+[r-]w/m.test(lf);
+  const cw = !webp && has('cwebp', ['-version']) !== null; const nice = fs.existsSync('/usr/bin/nice') || fs.existsSync('/bin/nice');
+  return { bin, fmt: webp ? 'webp' : cw ? 'cwebp' : 'jpg', nice }; })();
+console.log('Pictures:', IMG_TOOL.bin ? 'resizing with ' + IMG_TOOL.bin + ' → ' + IMG_TOOL.fmt : 'ImageMagick not found — original pictures are sent');
+const imgSrcPath = (kind, name) => kind === 'banners' ? path.join(PUB, 'banners', name) : path.join(DATA_DIR, 'uploads', name);
+const imgRun = (bin, args) => new Promise((ok, no) => { const nb = IMG_TOOL.nice ? 'nice' : bin, na = IMG_TOOL.nice ? ['-n', '12', bin, ...args] : args; cproc.execFile(nb, na, { timeout: 90000, maxBuffer: 1e6 }, e => e ? no(e) : ok()); });
+const imgBusy = new Map(); let imgRunning = 0; const imgWait = [];
+const imgSlot = () => new Promise(ok => { if (imgRunning < 1) { imgRunning++; ok(); } else imgWait.push(ok); });
+const imgFree = () => { const n = imgWait.shift(); if (n) n(); else imgRunning--; };
+function imgVariant(kind, name, w) { // resolves to { file, type } or null (use the original)
+  if (!IMG_TOOL.bin) return Promise.resolve(null); const src = imgSrcPath(kind, name); const ext = IMG_TOOL.fmt === 'jpg' ? '.jpg' : '.webp';
+  const out = path.join(IMG_CACHE, String(w), (kind === 'banners' ? 'b-' : '') + name + ext); const type = ext === '.jpg' ? 'image/jpeg' : 'image/webp';
+  let st; try { st = fs.statSync(src); } catch (e) { return Promise.resolve(null); }
+  try { if (fs.statSync(out).mtimeMs >= st.mtimeMs) return Promise.resolve({ file: out, type }); } catch (e) { }
+  if (imgBusy.has(out)) return imgBusy.get(out);
+  const job = (async () => { await imgSlot(); try { fs.mkdirSync(path.dirname(out), { recursive: true }); const tmp = out + '.' + process.pid + '.tmp';
+      const base = ['-limit', 'memory', '256MiB', '-limit', 'map', '512MiB', '-limit', 'thread', '1', src + '[0]', '-auto-orient', '-resize', w + 'x>', '-strip'];
+      if (IMG_TOOL.fmt === 'webp') await imgRun(IMG_TOOL.bin, [...base, '-quality', '78', '-define', 'webp:method=4', 'webp:' + tmp]);
+      else if (IMG_TOOL.fmt === 'cwebp') { const png = tmp + '.png'; await imgRun(IMG_TOOL.bin, [...base, 'png:' + png]); try { await imgRun('cwebp', ['-quiet', '-q', '78', '-m', '4', png, '-o', tmp]); } finally { try { fs.unlinkSync(png); } catch (e) { } } }
+      else await imgRun(IMG_TOOL.bin, [...base, '-background', 'white', '-flatten', '-quality', '80', '-interlace', 'Plane', 'jpg:' + tmp]);
+      // keep the original if it is somehow smaller (already small and well compressed)
+      if (fs.statSync(tmp).size > st.size && IMG_TOOL.fmt !== 'jpg' && /\.webp$/i.test(name)) { fs.unlinkSync(tmp); fs.copyFileSync(src, out); } else fs.renameSync(tmp, out);
+      return { file: out, type }; } catch (e) { console.error('picture', name, w, e.message.slice(0, 160)); return null; } finally { imgFree(); imgBusy.delete(out); } })();
+  imgBusy.set(out, job); return job; }
+const imgSmall = (u, w) => { const l = String(u || '').replace(/^https?:\/\/(www\.)?(reenlobd|reenlo)\.com(?=\/(uploads|banners)\/)/i, ''); return /^\/(uploads|banners)\/[a-z0-9][a-z0-9._-]*\.(?:jpe?g|png|webp)$/i.test(l) ? '/i/' + w + l : u; };
+const LOCAL_IMG = /^\/(uploads|banners)\/([a-z0-9][a-z0-9._-]*\.(?:jpe?g|png|webp))$/i;
+function imgLocalRefs() { const seen = new Set(), out = []; const add = u => { const m = typeof u === 'string' && u.replace(/^https?:\/\/(www\.)?(reenlobd|reenlo)\.com(?=\/)/i, '').match(LOCAL_IMG); if (m && !seen.has(m[0])) { seen.add(m[0]); out.push([m[1].toLowerCase(), m[2]]); } };
+  for (const h of kget('hero', []) || []) { add(h.img); add(h.imgM); } for (const c of kget('cats', []) || []) add(c.img); add((kget('footer', {}) || {}).logo);
+  for (const x of all('products').filter(x => x.active)) { add(x.img); (x.gallery || []).forEach(add); (x.vars || []).forEach(v => (v.imgs || []).forEach(add)); (x.colors || []).forEach(c => add(c && c.img)); }
+  for (const l of landings()) { [l.heroImg, l.logoImg, ...(l.gallery || []), ...(l.banners || [])].forEach(add); (String(l.layout || '').match(/\/uploads\/[a-z0-9][a-z0-9._-]*\.(?:jpe?g|png|webp)/gi) || []).forEach(add); }
+  return out; }
+const LP_FONT_Q = { 'Baloo Da 2': 'Baloo+Da+2:wght@400;500;600;700;800', 'Noto Sans Bengali': 'Noto+Sans+Bengali:wght@400;600;700;900', 'Anek Bangla': 'Anek+Bangla:wght@400;600;700;800', 'Tiro Bangla': 'Tiro+Bangla' };
+const imgSet = (u, sizes, mx = 1400) => { const l = imgSmall(u, 0); const m = String(l).match(/^\/i\/0(\/.*)$/); if (!m) return ''; return `<link rel="preload" as="image" href="/i/640${m[1]}" imagesrcset="${IMG_W.filter(w => w <= mx).map(w => '/i/' + w + m[1] + ' ' + w + 'w').join(', ')}" imagesizes="${sizes}" fetchpriority="high">`; };
+function headExtra(p, lp) { let h = ''; try {
+  if (lp && LP_FONT_Q[lp.font || 'Baloo Da 2']) h += `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${LP_FONT_Q[lp.font || 'Baloo Da 2']}&display=swap" media="print" onload="this.media='all'">`;
+  if (p === '/' || p === '') { const h0 = (kget('hero', []) || [])[0]; if (h0 && h0.img) h += imgSet(h0.img, '100vw'); }
+  else if (lp) { const u = lp.style === 'signature' ? lp.heroImg : (lp.style === 'blocks' ? '' : ((lp.gallery || [])[0] || '')); if (u) h += imgSet(u, lp.style === 'signature' ? '(max-width:900px) 100vw, 600px' : '(max-width:900px) 100vw, 560px'); }
+} catch (e) { } return h; }
+/* Picture sizes (width × height) so the page keeps the right space while pictures load — no jumping. */
+const imgDimRun = f => new Promise(ok => cproc.execFile(IMG_TOOL.bin, [f + '[0]', '-format', '%w %h', 'info:'], { timeout: 30000 }, (e, out) => { const m = !e && String(out).match(/^(\d+) (\d+)/); ok(m ? [+m[1], +m[2]] : null); }));
+async function imgDims(list) { const D = kget('imgdim', {}) || {}; let ch = 0; for (const [k, f] of list) { const key = '/' + k + '/' + f; if (D[key]) continue; const d = await imgDimRun(imgSrcPath(k, f)); if (d) { D[key] = d; ch++; } }
+  if (ch) kset('imgdim', D); }
+let imgWarmOn = false;
+async function imgWarm() { if (imgWarmOn || !IMG_TOOL.bin) return; imgWarmOn = true; let n = 0; try { const L = imgLocalRefs(); await imgDims(L); for (const [k, f] of L) for (const w of IMG_W) { const r = await imgVariant(k, f, w); if (r) n++; } } finally { imgWarmOn = false; } return n; }
+setTimeout(() => imgWarm().catch(() => { }), 20e3); setInterval(() => imgWarm().catch(() => { }), 3 * 3600e3);
 const wpFile = rel => 'wp-' + String(rel).replace(/^\/+/, '').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/-+/g, '-').slice(-140);
 const purlS = x => '/product/' + (x.url || slugify(x.name) + '-' + x.id);
 function oldLink(pathname) { // returns a new path for an old WooCommerce/WordPress link, or null
@@ -2592,6 +2650,7 @@ async function moveImages() {
 const imgAuto = () => { try { if (imgJob && imgJob.state === 'running') return; if (imgRefs().length) moveImages().catch(e => { imgJob = { ...(imgJob || {}), state: 'error', error: e.message }; }); } catch (e) { console.error('image auto copy', e.message); } };
 setTimeout(imgAuto, 45e3); setInterval(imgAuto, 6 * 3600e3);
 http.createServer(async (req, res) => {
+  res.__ae = req.headers['accept-encoding'] || '';
   for (const [k, v] of Object.entries(SEC)) res.setHeader(k, v);
   let url; try { url = new URL(req.url || '/', 'http://x'); } catch (e) { res.writeHead(400); return res.end(); }
   try {
@@ -2601,24 +2660,29 @@ http.createServer(async (req, res) => {
     const wpm = url.pathname.match(/^\/wp-content\/uploads\/(.+)$/i);
     if (wpm) { let rel = ''; try { rel = decodeURIComponent(wpm[1]); } catch (e) { rel = wpm[1]; } let fn = wpFile(rel); if (!fs.existsSync(path.join(DATA_DIR, 'uploads', fn))) { const base = rel.replace(/-\d{2,4}x\d{2,4}(\.[a-z]+)$/i, '$1'); const alt = [base, base.replace(/(\.[a-z]+)$/i, '-scaled$1'), rel.replace(/-scaled(\.[a-z]+)$/i, '$1')].map(wpFile).find(x => fs.existsSync(path.join(DATA_DIR, 'uploads', x))); if (alt) fn = alt; }
       return fs.readFile(path.join(DATA_DIR, 'uploads', fn), (err, buf) => { if (err) { res.writeHead(404); return res.end('Not found'); }
-        res.writeHead(200, { 'content-type': /\.png$/i.test(fn) ? 'image/png' : /\.webp$/i.test(fn) ? 'image/webp' : 'image/jpeg', 'cache-control': 'public, max-age=604800' }); res.end(buf); }); }
+        res.writeHead(200, { 'content-type': /\.png$/i.test(fn) ? 'image/png' : /\.webp$/i.test(fn) ? 'image/webp' : 'image/jpeg', 'cache-control': 'public, max-age=31536000' }); res.end(buf); }); }
     const ol = oldLink(url.pathname); if (ol && ol !== url.pathname) { res.writeHead(301, { location: ol }); return res.end(); }
+    const im = url.pathname.match(/^\/i\/(\d{3,4})\/(banners|uploads)\/([a-z0-9][a-z0-9._-]*\.(?:jpe?g|png|webp))$/i);
+    if (im && IMG_W.includes(+im[1])) { const kind = im[2].toLowerCase(), name = im[3]; const v = await imgVariant(kind, name, +im[1]);
+      const f = v ? v.file : imgSrcPath(kind, name); const type = v ? v.type : { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[name.split('.').pop().toLowerCase()];
+      return fs.readFile(f, (err, buf) => { if (err) { res.writeHead(404); return res.end('Not found'); } res.writeHead(200, { 'content-type': type, 'cache-control': v ? 'public, max-age=31536000, immutable' : 'public, max-age=3600', 'content-length': buf.length }); res.end(buf); }); }
     const sm = url.pathname.match(/^\/(banners|uploads)\/([a-z0-9][a-z0-9._-]*\.(jpg|jpeg|png|webp))$/i);
     if (sm) { const dir = sm[1] === 'banners' ? path.join(PUB, 'banners') : path.join(DATA_DIR, 'uploads');
       return fs.readFile(path.join(dir, sm[2]), (err, buf) => { if (err) { res.writeHead(404); return res.end('Not found'); }
-        res.writeHead(200, { 'content-type': { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[sm[3].toLowerCase()], 'cache-control': 'public, max-age=604800' }); res.end(buf); }); }
+        res.writeHead(200, { 'content-type': { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[sm[3].toLowerCase()], 'cache-control': 'public, max-age=31536000' }); res.end(buf); }); }
     const SHOP = /^\/(product\/[^/]+|category\/[\w-]+|product-category\/[\w-]+(?:\/[\w-]+)?|shop|checkout|track-order|order-received|privacy-policy|refund-and-returns-policy|terms-and-conditions|contact)\/?$/;
     const lpm = url.pathname.match(/^\/([a-z0-9-]+)\/?$/); const isLp = lpm && !LP_RESERVED.includes(lpm[1]) && landingBy(lpm[1]);
     const hostNm = String(req.headers.host || '').split(':')[0].toLowerCase(); const notMain = hostNm && hostNm !== SHOP_HOST() && hostNm !== 'www.' + SHOP_HOST() && !/^(localhost|127\.|\d+\.\d+\.)/.test(hostNm);
     if (url.pathname === '/robots.txt') { res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' }); return res.end(notMain ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /checkout\nDisallow: /order-received\nDisallow: /track-order\n\nSitemap: ' + CANON() + '/sitemap.xml\n'); }
     if (url.pathname === '/sitemap.xml') { const day = d => String(d || '').slice(0, 10); const U = [['/', ''], ['/shop', '']].concat([...new Set(all('products').filter(x => x.active && x.pub !== 0 && !x.sample).map(x => x.cat).filter(Boolean))].map(c => { const C = kget('cats', []) || []; const x = C.find(y => y.id === c); return [x ? catPathS(x, C) : '/category/' + c, '']; })).concat(all('products').filter(x => x.active && x.pub !== 0 && !x.sample).map(x => [pUrl(x).replace(SITE(), ''), ''])).concat(landings().filter(l => l.on).map(l => ['/' + l.slug, ''])).concat(['/privacy-policy', '/refund-and-returns-policy', '/terms-and-conditions', '/contact'].map(x => [x, '']));
-      res.writeHead(200, { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' }); return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + U.map(([u]) => '<url><loc>' + escH(CANON() + u) + '</loc></url>').join('\n') + '\n</urlset>'); }
+      return sendText(res, 200, { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' }, '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + U.map(([u]) => '<url><loc>' + escH(CANON() + u) + '</loc></url>').join('\n') + '\n</urlset>'); }
     const file = PAGES[url.pathname] || (SHOP.test(url.pathname) || isLp ? 'index.html' : null);
     if (!file) { res.writeHead(302, { location: /\.[a-z0-9]{2,5}$/i.test(url.pathname) ? '/' : '/?nf=' + encodeURIComponent(url.pathname.slice(0, 200)) }); return res.end(); }
     fs.readFile(path.join(PUB, file), 'utf8', (err, html) => {
       if (err) { res.writeHead(500); return res.end('Error'); }
-      if (file === 'index.html') { html = html.replace(/<title>[^<]*<\/title>/, pageMeta(url.pathname, req)); const sb = ssrBody(url.pathname, req); if (sb) html = html.replace(/<div id="app">[\s\S]*?<\/div><\/div>/, '<div id="app"><div class="boot"><b>REENLO</b><i></i><small>Carry Your Confidence</small></div>' + sb + '</div>'); }
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', ...(notMain ? { 'x-robots-tag': 'noindex, nofollow' } : {}) }); res.end(html);
+      if (file === 'index.html') { html = html.replace(/<title>[^<]*<\/title>/, pageMeta(url.pathname, req)); const sb = ssrBody(url.pathname, req); if (sb) html = html.replace(/<div id="app">[\s\S]*?<\/div><\/div>/, '<div id="app"><div class="boot"><b>REENLO</b><i></i><small>Carry Your Confidence</small></div>' + sb + '</div>');
+        html = html.replace('</head>', headExtra(url.pathname, isLp) + '</head>').replace('<!--STORE-->', '<script id="__D" type="application/json">' + JSON.stringify(storeData()).replace(/</g, '\\u003c') + '</script>'); }
+      sendText(res, 200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', ...(notMain ? { 'x-robots-tag': 'noindex, nofollow' } : {}) }, html);
     });
   } catch (e) { const bad = e && (e.message === 'Bad request' || e.message === 'Too large'); if (!bad) console.error(e); if (!res.headersSent) send(res, bad ? (e.message === 'Too large' ? 413 : 400) : 500, { error: bad ? (e.message === 'Too large' ? 'The request is too large.' : 'Bad request') : (e.message || 'Server error') }); }
 }).listen(PORT, () => console.log(`REENLO shop running on :${PORT}`));
