@@ -154,6 +154,20 @@ function userOf(req) {
   const s = db.prepare('SELECT uid,expires FROM sessions WHERE token=?').get(t); if (!s || s.expires < Date.now()) return null;
   const u = db.prepare('SELECT id,email,name,role,active,perms,dept,gone FROM users WHERE id=?').get(s.uid); if (!u || !u.active || u.gone) return null; u.P = permsOf(u); return u;
 }
+
+/* ---------- two-step verification (founder only) ---------- */
+const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+const b32enc = buf => { let bits = '', out = ''; for (const b of buf) bits += b.toString(2).padStart(8, '0'); for (let i = 0; i < bits.length; i += 5) out += B32[parseInt(bits.slice(i, i + 5).padEnd(5, '0'), 2)]; return out; };
+const b32dec = str => { let bits = ''; for (const c of String(str).toUpperCase().replace(/[^A-Z2-7]/g, '')) bits += B32.indexOf(c).toString(2).padStart(5, '0'); const out = []; for (let i = 0; i + 8 <= bits.length; i += 8) out.push(parseInt(bits.slice(i, i + 8), 2)); return Buffer.from(out); };
+const totpAt = (secret, step) => { const k = b32dec(secret); const m = Buffer.alloc(8); m.writeBigUInt64BE(BigInt(step)); const h = crypto.createHmac('sha1', k).update(m).digest(); const o = h[h.length - 1] & 15; return String(((h.readUInt32BE(o) & 0x7fffffff) % 1e6)).padStart(6, '0'); };
+const totpOk = (secret, code) => { code = String(code || '').replace(/\D/g, ''); if (code.length !== 6 || !secret) return false; const st = Math.floor(Date.now() / 30000); for (const d of [-1, 0, 1]) { const t = totpAt(secret, st + d); if (crypto.timingSafeEqual(Buffer.from(t), Buffer.from(code))) return true; } return false; };
+const sha2 = t => crypto.createHash('sha256').update(String(t)).digest('hex');
+const tfaGet = () => kget('tfa', { on: 0 }) || { on: 0 };
+function tfaCheck(code) { const t = tfaGet(); if (!t.on) return ''; const c = String(code || '').trim(); if (totpOk(decS(t.secret), c)) return 'code';
+  const h = sha2(c.toUpperCase().replace(/[^A-Z0-9]/g, '')); const i = (t.codes || []).indexOf(h); if (i >= 0) { t.codes.splice(i, 1); kset('tfa', t); return 'backup'; } return ''; }
+function tfaLog(req, how) { const L = kget('tfa_log', []) || []; L.unshift({ at: bdNow(), ip: ipOf(req), ua: String(req.headers['user-agent'] || '').slice(0, 160), how }); kset('tfa_log', L.slice(0, 20)); }
+const tfaCodes = () => Array.from({ length: 10 }, () => { const r = crypto.randomBytes(5).toString('hex').toUpperCase(); return r.slice(0, 5) + '-' + r.slice(5); });
+if (process.argv.includes('--reset-2fa')) { kset('tfa', { on: 0 }); kset('tfa_log', []); console.log('Two-step verification for the founder is now OFF. Log in with email and password, then turn it on again in Settings → Security.'); process.exit(0); }
 function newSession(res, req, uid) {
   const t = crypto.randomBytes(32).toString('hex'); db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(t, uid, Date.now() + 30 * 864e5);
   db.prepare('DELETE FROM sessions WHERE expires<?').run(Date.now());
@@ -1678,7 +1692,14 @@ async function api(req, res, url) {
     if (limited(ipOf(req))) return send(res, 429, { error: 'Too many tries. Wait 15 minutes.' });
     const b = await body(req); const u = db.prepare('SELECT * FROM users WHERE email=?').get(str(b.email, 120).toLowerCase());
     if (!u || !u.active || !checkPw(String(b.password || ''), u.hash)) return send(res, 401, { error: 'Wrong email or password.' });
-    newSession(res, req, u.id); logAct(u.name, 'Logged in'); return send(res, 200, { ok: 1 });
+    const tf = tfaGet(); let how = '';
+    if (tf.on && u.id === founderId()) { const dt = cookies(req).rtd; const tr = (tf.trusted || []).filter(x => x.exp > Date.now());
+      if (dt && tr.some(x => x.h === sha2(dt))) how = 'device';
+      else { if (!b.code) return send(res, 200, { tfa: 1 }); how = tfaCheck(b.code); if (!how) return send(res, 401, { error: 'Wrong code. Open Google Authenticator and type the 6-digit code for REENLO.', tfa: 1 }); }
+      if (how !== 'device' && b.remember) { const tok = crypto.randomBytes(32).toString('hex'); const t2 = tfaGet(); t2.trusted = [...(t2.trusted || []).filter(x => x.exp > Date.now()), { h: sha2(tok), exp: Date.now() + 30 * 864e5, at: bdNow(), ua: String(req.headers['user-agent'] || '').slice(0, 120) }].slice(-10); kset('tfa', t2);
+        const secure = (req.headers['x-forwarded-proto'] || '').includes('https') ? '; Secure' : ''; res.setHeader('Set-Cookie', [`rtd=${tok}; HttpOnly; Path=/api/login; SameSite=Strict; Max-Age=${30 * 86400}${secure}`]); }
+      tfaLog(req, how); }
+    const prevCk = res.getHeader('Set-Cookie'); newSession(res, req, u.id); if (prevCk) res.setHeader('Set-Cookie', [].concat(prevCk, res.getHeader('Set-Cookie'))); logAct(u.name, 'Logged in' + (how ? ' (2-step: ' + how + ')' : '')); return send(res, 200, { ok: 1 });
   }
   if (p === '/api/logout' && m === 'POST') { const t = cookies(req).rs; if (t) db.prepare('DELETE FROM sessions WHERE token=?').run(t); return send(res, 200, { ok: 1 }, { 'Set-Cookie': 'rs=; Path=/; Max-Age=0' }); }
   /* ----- admin ----- */
@@ -1697,7 +1718,7 @@ async function api(req, res, url) {
   if (parts[0] === 'data') {
     const showCost = has(u, 'd.cost') || has(u, 'a.prodedit'), fullPh = has(u, 'd.phone'); const strip = o => { let x = showCost ? o : { ...o, items: o.items.map(({ cost, ...i }) => i) }; if (!fullPh) x = { ...x, phone: maskPhone(x.phone) }; return x; };
     const sf = (() => { const m = dmSf(); return m ? { key: m.cred.key || '', secret: m.cred.secret || '', webhook: m.webhook } : {}; })(), ssl = kget('ssl');
-    const areas = u.role === 'admin' ? '*' : [...new Set([...u.P].map(k => PERM_AREA[k]))]; const fid = founderId(); return send(res, 200, { hr: hrMe(u), me: { id: u.id, email: u.email, name: u.name, role: u.role, dept: u.dept || '', founder: u.id === fid ? 1 : 0 }, perms: areas, pk: u.role === 'admin' ? '*' : [...u.P], permDef: PERM_DEF, permPresets: PERM_PRESETS, orders: can(u, 'orders') ? all('orders').map(strip) : [], incomplete: can(u, 'orders') ? all('incomplete').map(i => fullPh ? i : { ...i, phone: maskPhone(i.phone) }) : [],
+    const areas = u.role === 'admin' ? '*' : [...new Set([...u.P].map(k => PERM_AREA[k]))]; const fid = founderId(); return send(res, 200, { hr: hrMe(u), me: { id: u.id, email: u.email, name: u.name, role: u.role, dept: u.dept || '', founder: u.id === fid ? 1 : 0 }, tfa: u.id === fid ? (() => { const t = tfaGet(); return { on: t.on ? 1 : 0, codes: (t.codes || []).length, trusted: (t.trusted || []).filter(x => x.exp > Date.now()).map(x => ({ at: x.at, ua: x.ua })), log: kget('tfa_log', []) || [] }; })() : null, perms: areas, pk: u.role === 'admin' ? '*' : [...u.P], permDef: PERM_DEF, permPresets: PERM_PRESETS, orders: can(u, 'orders') ? all('orders').map(strip) : [], incomplete: can(u, 'orders') ? all('incomplete').map(i => fullPh ? i : { ...i, phone: maskPhone(i.phone) }) : [],
       products: all('products').map(x => showCost ? x : productPublic(x)), reviews: all('reviews'), coupons: all('coupons'), expenses: can(u, 'finance') ? all('expenses') : [], finStart: fcfg().start, adDaily: can(u, 'finance') || can(u, 'marketing') ? allAdDaily('2000-01-01', '2999-12-31') : [], metaAccs: can(u, 'marketing') ? macc().map(a => ({ id: a.id, name: a.name, active: a.active, rate: a.rate })) : [], ttAccs: can(u, 'marketing') ? tacc().map(a => ({ id: a.id, name: a.name, active: a.active, rate: a.rate })) : [], gAccs: can(u, 'marketing') ? gacc().map(a => ({ id: a.id, name: a.name, active: a.active, rate: a.rate })) : [],
       stocklog: all('stocklog').slice(-200), activity: u.role === 'admin' ? all('activity').slice(-150).reverse() : [], users: u.role === 'admin' ? db.prepare('SELECT id,email,name,role,active,perms,dept,gone FROM users').all().filter(x => !x.gone).map(x => ({ ...x, founder: x.id === fid ? 1 : 0, pk: x.role === 'admin' ? '*' : [...permsOf(x)], perms: undefined })) : [],
       settings: { ...settingsPublic(), landingsAll: landings(), comm: kget('comm', { on: 0, mode: 'fixed', amt: 20, pct: 2, ret: 1, target: 0, bonus: 0, per: {} }), thanksRaw: { ...THX_DEF, ...(kget('thanks', {}) || {}) }, payRaw: kget('pay'), rate: kget('rate'), rules: kget('rules'), blocked: kget('blocked', []), blockedIp: kget('blockedIp', []) || [],
@@ -2076,6 +2097,16 @@ async function api(req, res, url) {
       out.sort((a, b) => a.preview - b.preview || b.id.localeCompare(a.id)); kset('gmodels', out); if (str(b.gkey, 300)) { const cur = kget('aibot', {}) || {}; cur.gkey = str(b.gkey, 300); cur.provider = 'gemini'; kset('aibot', cur); } return send(res, 200, { ...state(), msg: out.length + ' Gemini models found' }); }
     if (sub === 'fbtest') { const C = aicfg(); if (!C.fb.token) return send(res, 400, { error: 'Add the Page access token first.' }); try { const r = await fetch(GRAPH() + '/v22.0/me?fields=id,name&access_token=' + encodeURIComponent(C.fb.token), { signal: AbortSignal.timeout(15000) }); const j = await r.json(); if (j.error) throw new Error(j.error.message); const cur = kget('aibot', {}) || {}; cur.fb = { ...C.fb, page: j.id, name: j.name }; kset('aibot', cur); return send(res, 200, { ...state(), msg: 'Connected to the Page “' + j.name + '”' }); } catch (e) { return send(res, 400, { error: 'Facebook: ' + e.message }); } }
     return send(res, 404, { error: 'Unknown' }); }
+  if (parts[0] === 'tfa') { if (u.id !== founderId()) return send(res, 403, { error: 'Only the founder can change two-step verification.' }); const t = tfaGet(); const sub = parts[1];
+    if (sub === 'setup') { if (t.on) return send(res, 400, { error: 'Two-step verification is already on.' }); const sec = b32enc(crypto.randomBytes(20)); kset('tfa_pending', encS(sec)); return send(res, 200, { secret: sec, uri: 'otpauth://totp/' + encodeURIComponent('REENLO Admin:' + u.email) + '?secret=' + sec + '&issuer=' + encodeURIComponent('REENLO Admin') + '&digits=6&period=30' }); }
+    if (sub === 'enable') { const sec = decS(kget('tfa_pending', '')); if (!sec) return send(res, 400, { error: 'Start again: press “Turn on” to get a new QR code.' }); if (!totpOk(sec, b.code)) return send(res, 400, { error: 'That code is not right. Type the 6-digit code shown in the app now.' });
+      const codes = tfaCodes(); kset('tfa', { on: 1, secret: encS(sec), codes: codes.map(c => sha2(c.replace(/-/g, ''))), trusted: [], since: bdNow() }); kset('tfa_pending', ''); logAct(who, 'Turned on two-step verification'); return send(res, 200, { codes }); }
+    if (!t.on) return send(res, 400, { error: 'Two-step verification is off.' });
+    if (sub === 'disable' || sub === 'codes') { if (!checkPw(String(b.password || ''), (db.prepare('SELECT hash FROM users WHERE id=?').get(u.id) || {}).hash || '')) return send(res, 401, { error: 'Wrong password.' }); if (!tfaCheck(b.code)) return send(res, 401, { error: 'Wrong 6-digit code.' });
+      if (sub === 'disable') { kset('tfa', { on: 0 }); logAct(who, 'Turned off two-step verification'); return send(res, 200, { ok: 1 }); }
+      const codes = tfaCodes(); const t2 = tfaGet(); t2.codes = codes.map(c => sha2(c.replace(/-/g, ''))); kset('tfa', t2); logAct(who, 'Made new backup codes'); return send(res, 200, { codes }); }
+    if (sub === 'forget') { t.trusted = []; kset('tfa', t); logAct(who, 'Signed out remembered devices (2-step)'); return send(res, 200, { ok: 1 }); }
+    return send(res, 404, { error: 'Not found' }); }
   if (parts[0] === 'comm') { if (u.role !== 'admin') return send(res, 403, { error: 'Only the owner can change commission rules.' }); const per = {}; for (const [k, v] of Object.entries(b.per || {}).slice(0, 80)) { const a = num(v && v.amt), pc = num(v && v.pct); if (a > 0 || pc > 0) per[str(k, 60)] = { amt: Math.max(0, a), pct: Math.min(100, Math.max(0, pc)) }; }
     const c = { on: b.on ? 1 : 0, mode: b.mode === 'pct' ? 'pct' : 'fixed', amt: Math.max(0, num(b.amt)), pct: Math.min(100, Math.max(0, num(b.pct))), ret: b.ret ? 1 : 0, target: Math.max(0, Math.round(num(b.target))), bonus: Math.max(0, num(b.bonus)), per }; kset('comm', c); logAct(who, 'Updated commission rules'); return send(res, 200, c); }
   if (parts[0] === 'guard') { if (!need('orders')) return; const sub = parts[1];
