@@ -574,6 +574,10 @@ footer a:hover,footer .fl:hover{color:#fff}
 @keyframes fcin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media(max-width:700px){#fchat{right:12px;bottom:calc(14px + env(safe-area-inset-bottom))}#fchat.up{bottom:calc(84px + env(safe-area-inset-bottom))}.fcb{width:48px;height:48px}.fcb svg{width:27px;height:27px}}
 @media print{#fchat{display:none}}
+.cfbl .cfbw2{display:flex;flex-direction:column;gap:20px;max-width:1140px;margin:0 auto}.cfbsec{padding:50px 10px}.cfbimg{display:block;max-width:100%;height:auto;margin:0 auto}
+.cfrows{list-style:none;margin:0;padding:0;font:700 21px/1.45 var(--cff),sans-serif;color:#000}.cfrows li{padding:10px 0}.cfrows li+li{border-top:2px dashed #ddd}.cfbh{margin:0}.cfbp{margin:0;text-align:center;font:500 18px/1.6 var(--cff),sans-serif}
+.cfctry{display:grid;gap:4px}.cfctry span{color:#777;font-weight:400}.cfctry b{font-weight:700;padding:6px 0}.cfpolbox{max-height:260px;overflow:auto;border:1px solid #ddd;border-radius:6px;padding:12px;margin:10px 0;font-size:13px;line-height:1.6;background:#fafafa}.cfpolbox>b{display:block;font-size:15px;margin-bottom:6px}
+@media(max-width:767px){.cfrows{font-size:17px}.cfrows li{padding:6px 0}.cfbsec{padding:30px 10px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -889,7 +893,7 @@ const lines2=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
 function lpProds(L){return (L.pids||[]).map(id=>P(id)).filter(Boolean)}
 function lpQ(L){if(!S.lpq||S.lpqFor!=L.slug){S.lpqFor=L.slug;S.lpq={};const ps=lpProds(L);const d=ps.find(p=>p.id==L.defPid)||ps[0];if(d)S.lpq[d.id]=1}return S.lpq}
 function lpLines(L){const q=lpQ(L);return lpProds(L).filter(p=>q[p.id]>0).map(p=>({pid:p.id,v:p.vars[0].n,qty:q[p.id]}))}
-function lpTotals(L){const Ls=lpLines(L);const sub=Ls.reduce((a,c)=>a+unit(c)*c.qty,0);const sh=D.settings.ship;const free=Ls.some(c=>P(c.pid)?.freeShip)||(sh.free&&sub>=sh.free);const ship=free?0:(S.lpZone=='in'?+sh.in:+sh.out);return {sub,ship,free,total:sub+ship}}
+function lpTotals(L){const Ls=lpLines(L);const sub=Ls.reduce((a,c)=>a+unit(c)*c.qty,0);const sh=D.settings.ship;const free=!!L.freeShip||Ls.some(c=>P(c.pid)?.freeShip)||(sh.free&&sub>=sh.free);const ship=free?0:(S.lpZone=='in'?+sh.in:+sh.out);return {sub,ship,free,total:sub+ship}}
 function lpHead(){const F=D.settings.footer||{};const L=LPg(S.lp);const tel=String(L.helpPhone||F.phone||'').replace(/[^\d+]/g,'');return `<header class="lph"><div class="lpw lphr"><a data-a="home" aria-label="REENLO home"><img src="${LR}" alt="REENLO" height="30"></a>${tel?`<a class="lpcall" href="tel:${esc(tel)}">${I.phone}<span>${esc(L.helpPhone||F.phone)}</span></a>`:''}</div></header>`}
 function lpCta(t){return `<div class="lpctaw"><button class="lpcta" data-a="lpgo">${I.cart}<span>${esc(t)}</span></button></div>`}
 function vLanding(){const L=LPg(S.lp);const ps=lpProds(L);const price=ps.length?Math.min(...ps.map(p=>p.price)):0;const g=L.gallery||[];const gi=Math.min(S.lpImg||0,Math.max(0,g.length-1));const q=lpQ(L);const t=lpTotals(L);const dr=S.lpd||{};
@@ -936,11 +940,29 @@ const CART_I='<svg viewBox="0 0 576 512" fill="currentColor" width="1em" height=
 const CHK_I='<svg viewBox="0 0 512 512" fill="currentColor" width="1em" height="1em"><path d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zm113-303L241 337c-9.4 9.4-24.6 9.4-33.9 0l-64-64c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l47 47L335 175c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9z"/></svg>';
 function cfBtn(t){return `<div class="cfbw"><a class="cfbtn" data-a="lpgo" href="#ordernow">${CART_I}<span>${esc(t)}</span></a></div>`}
 function cfCar(imgs,k){if(!imgs.length)return '';return `<div class="cfcar" data-car="${k}"><div class="cftrack">${imgs.map(u=>`<div class="cfslide"><img src="${esc(u)}" alt="" loading="lazy"></div>`).join('')}</div>${imgs.length>1?`<button type="button" class="cfarr l" data-a="carp" data-k="${k}" aria-label="Previous">‹</button><button type="button" class="cfarr r" data-a="carn" data-k="${k}" aria-label="Next">›</button><div class="cfdots">${imgs.map((_,i)=>`<button type="button" data-a="card" data-k="${k}" data-i="${i}" aria-label="Slide ${i+1}"></button>`).join('')}</div>`:''}</div>`}
+/* "Exact copy" landing layout: one block per line (logo:, h1:, h2:, p:, btn:, img:, old:, offer:, list:, rows:, ---) */
+const lpOkImg=u=>/^(\/uploads\/|\/banners\/|https:\/\/)[^\s"'<>]+$/.test(u)?u:'';
+function cfBlocks(L,price){let first=1;const out=[[]];for(const raw of String(L.layout||'').split('\n')){const ln=raw.trim();if(!ln)continue;if(/^-{3,}$/.test(ln)){out.push([]);continue}
+ const m=ln.match(/^([a-z0-9]+)\s*:\s*(.*)$/i);if(!m)continue;const k=m[1].toLowerCase(),v=m[2].trim();let h='';
+ if(k=='logo'){const u=lpOkImg(v);if(u)h=`<div class="cflogo"><img src="${esc(u)}" alt="REENLO"></div>`}
+ else if(k=='h1')h=`<h1 class="cfh1">${redMark(v)}</h1>`;
+ else if(k=='h2')h=`<h2 class="cfh2 cfbh">${redMark(v)}</h2>`;
+ else if(k=='p')h=`<p class="cfbp">${esc(v)}</p>`;
+ else if(k=='btn')h=cfBtn(v||L.cta);
+ else if(k=='img'){const u=lpOkImg(v);if(u){h=`<img class="cfbimg" src="${esc(u)}" alt="" ${first?'fetchpriority="high"':'loading="lazy"'}>`;first=0}}
+ else if(k=='old'){const [lb,n]=v.split('|');const pr=+bnD(n||'');if(pr)h=`<h2 class="cfah">${esc((lb||'').trim())} <span class="cfhl x">${bn(pr)} টাকা<svg viewBox="0 0 500 150" preserveAspectRatio="none"><path d="M497.4,23.9C301.6,40,155.9,80.6,4,144.4"/><path d="M14.1,27.6c204.5,20.3,393.8,74,467.3,111.7"/></svg></span></h2>`}
+ else if(k=='offer'){if(price)h=`<h2 class="cfah">${esc(v)} <span class="cfhl o">${bn(price)} টাকা<svg viewBox="0 0 500 150" preserveAspectRatio="none"><path d="M325,18C228.7-0.6,51.4,21.1,14,73.5C-15.9,115.4,63.2,134.4,177,139.5c117.6,5.3,281.1-9.3,317.5-47.7C557.9,24.6,422.6,17.8,325,18"/></svg></span></h2>`}
+ else if(k=='list')h=`<ul class="cfoff">${v.split(';;').map(x=>x.trim()).filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+ else if(k=='rows')h=`<ul class="cfrows">${v.split(';;').map(x=>x.trim()).filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+ if(h)out[out.length-1].push(h)}
+ return out.filter(x=>x.length).map((b,i)=>`<section class="cfs ${i?'cfbsec':'cfhero'}"><div class="cfw cfbw2">${b.join('')}</div></section>`).join('')}
+const bnD=s=>String(s||'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[^\d]/g,'');
 function vCF(){const L=LPg(S.lp);const F=D.settings.footer||{};const ps=lpProds(L);const price=ps.length?Math.min(...ps.map(p=>p.price)):0;const q=lpQ(L);const t=lpTotals(L);const dr=S.lpd||{};
 const feats=lines2(L.features).map(x=>{const [a,...b]=x.split('|');return [a.trim(),b.join('|').trim()]});
 const bans=L.banners||[];const per=Math.max(1,+L.ctaEvery||3);const groups=[];for(let i=0;i<bans.length;i+=per)groups.push(bans.slice(i,i+per));
 const tel=String(L.helpPhone||F.phone||'');const sel=ps.find(p=>q[p.id]>0);
-return `<div class="cf" style="--cff:'${esc(L.font||'Baloo Da 2')}'"><section class="cfs cfhero"><div class="cfw">
+const BL=L.style=='blocks'&&String(L.layout||'').trim();
+return `<div class="cf${BL?' cfbl':''}" style="--cff:'${esc(L.font||'Baloo Da 2')}'">${BL?cfBlocks(L,price):`<section class="cfs cfhero"><div class="cfw">
 ${L.logoImg?`<div class="cflogo"><img src="${esc(L.logoImg)}" alt="REENLO"></div>`:''}
 <h1 class="cfh1">${redMark(L.headline)}</h1>
 ${L.heroImg?`<img class="cfhimg" src="${esc(L.heroImg)}" alt="" fetchpriority="high">`:''}
@@ -950,20 +972,20 @@ ${price?`<h2 class="cfah">${esc(L.offerLabel||'')} <span class="cfhl o">${bn(pri
 ${cfCar(L.gallery||[],'g')}${cfBtn(L.cta)}
 ${groups.map((g,i)=>cfCar(g,'b'+i)+cfBtn(L.cta)).join('')}</div></section>
 ${feats.length?`<section class="cfs cffeat"><div class="cfw"><h2 class="cfh2">${esc(L.featTitle)}</h2><ul class="cflist">${feats.map(f=>`<li><i>${CHK_I}</i><span><b class="cfr">${esc(f[0])}</b>${f[1]?' – '+esc(f[1]):''}</span></li>`).join('')}</ul>${cfBtn(L.cta)}</div></section>`:''}
-${lines2(L.why).length?`<section class="cfs cfwhy"><div class="cfw"><h2 class="cfh2b">${esc(L.whyTitle)}</h2><ul class="cflist big">${lines2(L.why).map(x=>`<li><i>${CHK_I}</i><span><b class="cfr">${esc(x)}</b></span></li>`).join('')}</ul><div class="cfbw"><a class="cfbtn alt" data-a="lpgo" href="#ordernow">${CART_I}<span>${esc(L.cta2)}</span></a></div></div></section>`:''}
+${lines2(L.why).length?`<section class="cfs cfwhy"><div class="cfw"><h2 class="cfh2b">${esc(L.whyTitle)}</h2><ul class="cflist big">${lines2(L.why).map(x=>`<li><i>${CHK_I}</i><span><b class="cfr">${esc(x)}</b></span></li>`).join('')}</ul><div class="cfbw"><a class="cfbtn alt" data-a="lpgo" href="#ordernow">${CART_I}<span>${esc(L.cta2)}</span></a></div></div></section>`:''}`}
 <section class="cfform" id="ordernow"><div class="cfw"><div class="cfcard"><h2 class="cfh2f">${esc(L.formTitle)}</h2>
 <form id="lpf" class="cfco" novalidate><div class="cfcol">
-<div class="cfopts">${ps.map(p=>{const v=p.vars[0];const n=q[p.id]||0;const out=avail(v)<=0;const im=imgOf(p,v);return `<div class="cfopt ${n?'on':''} ${out?'out':''}"><button type="button" class="cfsel" data-a="cfsel" data-id="${p.id}" ${out?'disabled':''}><span class="cfrad"></span>${im?`<img src="${esc(im)}" alt="" loading="lazy">`:''}<span class="cfon"><b>${esc(p.name)}</b><em>${tk(p.price)}${out?' · Out of stock':''}</em></span></button>${n?`<div class="cfq"><button type="button" data-a="lpq" data-id="${p.id}" data-d="-1" aria-label="Less">−</button><b>${n}</b><button type="button" data-a="lpq" data-id="${p.id}" data-d="1" aria-label="More">+</button></div>`:''}</div>`}).join('')}</div>
-<h3 class="cfsh">Billing details</h3>
+${BL?'<h3 class="cfsh">Choose Your Style</h3>':''}<div class="cfopts">${ps.map(p=>{const v=p.vars[0];const n=q[p.id]||0;const out=avail(v)<=0;const im=imgOf(p,v);return `<div class="cfopt ${n?'on':''} ${out?'out':''}"><button type="button" class="cfsel" data-a="cfsel" data-id="${p.id}" ${out?'disabled':''}><span class="cfrad"></span>${im?`<img src="${esc(im)}" alt="" loading="lazy">`:''}<span class="cfon"><b>${esc(p.name)}</b><em>${tk(p.price)}${out?' · Out of stock':''}</em></span></button>${n?`<div class="cfq"><button type="button" data-a="lpq" data-id="${p.id}" data-d="-1" aria-label="Less">−</button><b>${n}</b><button type="button" data-a="lpq" data-id="${p.id}" data-d="1" aria-label="More">+</button></div>`:''}</div>`}).join('')}</div>
+<h3 class="cfsh">${BL?'Billing &amp; Shipping':'Billing details'}</h3>
 <label class="cff">${esc(L.nameLabel)} <abbr>*</abbr><input id="lpn" autocomplete="name" value="${esc(dr.name||'')}"></label>
-<label class="cff">${esc(L.addrLabel)} <abbr>*</abbr><input id="lpa" autocomplete="street-address" value="${esc(dr.addr||'')}"></label>
+${BL?'<div class="cff cfctry">Country / Region <span>(optional)</span><b>Bangladesh</b></div>':''}<label class="cff">${esc(L.addrLabel)} <abbr>*</abbr><input id="lpa" autocomplete="street-address" value="${esc(dr.addr||'')}"></label>
 <label class="cff">${esc(L.phoneLabel)} <abbr>*</abbr><input id="lpp" type="tel" inputmode="numeric" maxlength="11" autocomplete="tel" value="${esc(dr.phone||'')}"></label>
 ${t.free?'':`<div class="cfzone"><span>Delivery area</span><label><input type="radio" name="cfz" data-a="lpzone" data-z="in" ${S.lpZone=='in'?'checked':''}> ঢাকার ভেতরে — ${tk(D.settings.ship.in)}</label><label><input type="radio" name="cfz" data-a="lpzone" data-z="out" ${S.lpZone!='in'?'checked':''}> ঢাকার বাইরে — ${tk(D.settings.ship.out)}</label></div>`}
 </div><div class="cfcol cfrev"><h3 class="cfsh">Your order</h3>
 <table class="cftab"><thead><tr><th>Product</th><th>Subtotal</th></tr></thead><tbody>${lpLines(L).map(c=>{const p=P(c.pid);return `<tr><td>${esc(p.name)} <strong>× ${c.qty}</strong></td><td>${tk(unit(c)*c.qty)}</td></tr>`}).join('')||'<tr><td colspan="2">একটি পণ্য বেছে নিন</td></tr>'}</tbody>
 <tfoot><tr><th>Subtotal</th><td>${tk(t.sub)}</td></tr><tr><th>Shipping</th><td>${t.ship?tk(t.ship):'ডেলিভারি চার্জ সম্পূর্ণ ফ্রি'}</td></tr><tr class="tot"><th>Total</th><td>${tk(t.total)}</td></tr></tfoot></table>
-<div class="cfpay"><label class="cfpm"><input type="radio" checked> Cash on delivery</label><div class="cfpbox">${esc(L.payNote)}</div>
-${L.agree?`<label class="cfag"><input type="checkbox" id="lpag" ${dr.ag?'checked':''}> <span>${esc(L.agree)}</span> <a data-a="lppol">(read)</a> <abbr>*</abbr></label>`:''}
+<div class="cfpay"><label class="cfpm"><input type="radio" checked> ${BL?'ক্যাশ অন ডেলিভারি':'Cash on delivery'}</label><div class="cfpbox">${esc(L.payNote)}</div>
+${BL&&L.showPolicy&&pageOf('refund').body?`<div class="cfpolbox"><b>${esc(L.policyTitle||pageOf('refund').title)}</b><div class="rich">${md(pageOf('refund').body)}</div></div>`:''}${L.agree?`<label class="cfag"><input type="checkbox" id="lpag" ${dr.ag?'checked':''}> <span>${esc(L.agree)}</span> <a data-a="lppol">(read)</a> <abbr>*</abbr></label>`:''}
 <p class="lperr" id="lperr"></p><button class="cfplace" ${S.busy?'disabled':''}>${S.busy?'Placing order…':esc(L.btn)}${S.busy?'':` ${tk(t.total)}`}</button></div></div></form>
 <h3 class="cfnote">${esc(L.confirmNote)}</h3></div></div></section>
 <footer class="cffoot"><div class="cfw"><div class="cffr"><ul class="cfci">${tel?`<li>${I.phone}<a href="tel:${esc(tel.replace(/[^\d+]/g,''))}">${esc(tel)}</a></li>`:''}${F.email?`<li>✉ <a href="mailto:${esc(F.email)}">${esc(F.email)}</a></li>`:''}${F.addr?`<li>📍 ${esc(F.addr)}</li>`:''}</ul>
