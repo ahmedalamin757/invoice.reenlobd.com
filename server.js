@@ -2617,7 +2617,7 @@ http.createServer(async (req, res) => {
     if (!file) { res.writeHead(302, { location: /\.[a-z0-9]{2,5}$/i.test(url.pathname) ? '/' : '/?nf=' + encodeURIComponent(url.pathname.slice(0, 200)) }); return res.end(); }
     fs.readFile(path.join(PUB, file), 'utf8', (err, html) => {
       if (err) { res.writeHead(500); return res.end('Error'); }
-      if (file === 'index.html') { html = html.replace(/<title>[^<]*<\/title>/, pageMeta(url.pathname, req)); const sb = ssrBody(url.pathname, req); if (sb) html = html.replace(/<div id="app">[\s\S]*?<\/div><\/div>/, '<div id="app">' + sb + '</div>'); }
+      if (file === 'index.html') { html = html.replace(/<title>[^<]*<\/title>/, pageMeta(url.pathname, req)); const sb = ssrBody(url.pathname, req); if (sb) html = html.replace(/<div id="app">[\s\S]*?<\/div><\/div>/, '<div id="app"><div class="boot"><b>REENLO</b><i></i><small>Carry Your Confidence</small></div>' + sb + '</div>'); }
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', ...(notMain ? { 'x-robots-tag': 'noindex, nofollow' } : {}) }); res.end(html);
     });
   } catch (e) { const bad = e && (e.message === 'Bad request' || e.message === 'Too large'); if (!bad) console.error(e); if (!res.headersSent) send(res, bad ? (e.message === 'Too large' ? 413 : 400) : 500, { error: bad ? (e.message === 'Too large' ? 'The request is too large.' : 'Bad request') : (e.message || 'Server error') }); }

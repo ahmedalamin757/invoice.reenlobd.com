@@ -626,13 +626,13 @@ footer a:hover,footer .fl:hover{color:#fff}
 .sgsticky{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;align-items:center;justify-content:space-between;gap:12px;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px -18px rgba(0,0,0,.35)}
 .sgsticky div{display:grid;line-height:1.1}.sgsticky s{color:#9a8a86;font-size:13px}.sgsticky b{color:var(--sg);font:800 24px var(--cff),sans-serif}.sgsticky .sgbtn{width:auto;padding:13px 22px;font-size:16px}
 .cfsg .cffoot{padding-bottom:90px}}
-.ssr{max-width:1100px;margin:0 auto;padding:24px 16px;font-family:system-ui,sans-serif;color:#222;line-height:1.6}.ssr img{max-width:320px;height:auto;display:block;border-radius:12px}.ssr h1{font-size:26px;margin:8px 0}.ssr a{color:#A60002}.ssr ul{padding-left:18px}
+.ssr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}.boot{min-height:80vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif}.boot b{font-size:30px;font-weight:800;letter-spacing:5px;color:#A60002}.boot small{color:#888;font-size:13px;letter-spacing:1px}.boot i{width:26px;height:26px;border:3px solid #eee;border-top-color:#A60002;border-radius:50%;animation:bspin .8s linear infinite}@keyframes bspin{to{transform:rotate(360deg)}}
 .catdesc{margin:28px 0 6px;padding:20px 22px;background:#fff;border:1px solid #eee;border-radius:16px;line-height:1.75;color:#333;font-size:15px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<div id="app"><div style="padding:40px;text-align:center;font-weight:800">REENLO — Carry Your Confidence</div></div>
+<div id="app"><div class="boot"><b>REENLO</b><i></i><small>Carry Your Confidence</small></div></div>
 <div class="toast" id="toast"></div>
 <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
 <script>
