@@ -22,7 +22,7 @@ const bdNow = () => new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 16)
 const bdToday = () => bdNow().slice(0, 10);
 const J = s => JSON.parse(s);
 const all = col => db.prepare('SELECT data FROM docs WHERE col=? ORDER BY id').all(col).map(r => J(r.data));
-const get = (col, id) => { const r = db.prepare('SELECT data FROM docs WHERE col=? AND id=?').get(col, +id); return r ? J(r.data) : null; };
+const get = (col, id) => { const r = db.prepare('SELECT data FROM docs WHERE col=? AND id=?').get(col, +id); if (!r) return null; const x = J(r.data); if (x && col === 'orders') for (const k of ['notes', 'log', 'tags', 'items']) if (!Array.isArray(x[k])) x[k] = []; return x; };
 const put = (col, o) => { db.prepare('INSERT INTO docs(col,id,data) VALUES(?,?,?) ON CONFLICT(col,id) DO UPDATE SET data=excluded.data').run(col, +o.id, JSON.stringify(o)); return o; };
 const del = (col, id) => db.prepare('DELETE FROM docs WHERE col=? AND id=?').run(col, +id);
 const nextId = (col, start = 1) => { const r = db.prepare('SELECT MAX(id) m FROM docs WHERE col=?').get(col); const v = Math.max(start, (r.m || 0) + 1); if (col !== 'orders') return v; const s = db.prepare("SELECT v FROM kv WHERE k='ordSeq'").get(); const n = Math.max(v, (s ? +JSON.parse(s.v) : 0) + 1); db.prepare("INSERT INTO kv(k,v) VALUES('ordSeq',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify(n)); return n; };
@@ -1253,7 +1253,7 @@ function wImportOrder(site, w, live) { if (!w || !w.id) return 0; if (all('order
     zone: /dhaka|ঢাকা/i.test(addr) ? 'in' : 'out', pay: w.payment_method === 'cod' || !w.payment_method ? 'cod' : 'ssl', paid: w.date_paid && w.payment_method !== 'cod' ? Math.round(+w.total || 0) : 0, note: str(w.customer_note, 300), items,
     ship: Math.round(+w.shipping_total || 0), disc: Math.round(+w.discount_total || 0), coupon: str(((w.coupon_lines || [])[0] || {}).code || '', 30).toUpperCase(), status: st, list: st === 'Pending' ? 'web' : 'main',
     meta: { ref: mv('referrer'), entry: mv('session_entry'), us: mv('utm_source'), um: mv('utm_medium'), uc: mv('utm_campaign'), ut: mv('utm_term'), uct: mv('utm_content'), fbp: str(md._reenlo_fbp, 80), fbc: str(md._reenlo_fbc, 200), ttp: str(md._reenlo_ttp, 100), ga: str(md._reenlo_ga, 60), dev: mv('device_type'), ua: mv('user_agent') }, ip: str(w.customer_ip_address, 60), did: str(md._reenlo_did, 64),
-    src: site.name || 'WooCommerce', woo: { s: site.id, id: w.id, n: String(w.number || w.id), st: w.status }, log: [bdNow() + ' Imported from ' + (site.name || 'WooCommerce') + ' — Woo order #' + (w.number || w.id) + ' (' + w.status + ')' + (live ? '' : ' · history import')] };
+    src: site.name || 'WooCommerce', woo: { s: site.id, id: w.id, n: String(w.number || w.id), st: w.status }, notes: [], log: [bdNow() + ' Imported from ' + (site.name || 'WooCommerce') + ' — Woo order #' + (w.number || w.id) + ' (' + w.status + ')' + (live ? '' : ' · history import')] };
   put('orders', o);
   if (live && /^01\d{9}$/.test(o.phone)) db.prepare("DELETE FROM docs WHERE col='incomplete' AND json_extract(data,'$.phone')=? AND json_extract(data,'$.st')='New'").run(o.phone);
   if (live) { if (site.stock) moveStock(o.items.filter(i => i.pid), -1, 'Woo order #' + o.woo.n, site.name || 'WooCommerce'); if (o.status === 'Pending') { mktFire('o', o.id, '_new'); } { const fc = fxCfg(); if (fxReady(fc) && fc.auto && /^01\d{9}$/.test(o.phone)) fxCheck(o.phone).catch(() => { }); }
@@ -1729,7 +1729,7 @@ async function api(req, res, url) {
     if (['talked', 'noans', 'busy', 'off'].includes(b.call)) { o.calls = o.calls || []; o.calls.push({ at: bdNow(), by: who, r: b.call }); o.log.push(bdNow() + ' Call: ' + ({ talked: 'talked', noans: 'no answer', busy: 'busy', off: 'phone off' })[b.call] + ' (' + who + ')'); }
     if (Array.isArray(b.tags)) o.tags = [...new Set(b.tags.map(t => str(t, 24)).filter(Boolean))].slice(0, 8);
     if (b.lock) { o.lock = { by: who, uid: u.id, at: Date.now() }; put('orders', o); return send(res, 200, o); }
-    if (b.note) { o.notes.push(bdNow() + ' ' + who + ': ' + str(b.note, 300)); }
+    if (b.note) { o.notes = Array.isArray(o.notes) ? o.notes : []; o.notes.push(bdNow() + ' ' + who + ': ' + str(b.note, 300)); }
     for (const k of ['name', 'addr']) if (b[k] !== undefined) o[k] = str(b[k], 300);
     if (b.phone !== undefined && phoneOk(str(b.phone, 11))) o.phone = str(b.phone, 11);
     if (b.zone) { o.zone = b.zone === 'out' ? 'out' : 'in'; o.ship = o.items.some(i => i.free) ? 0 : kget('ship')[o.zone]; }
