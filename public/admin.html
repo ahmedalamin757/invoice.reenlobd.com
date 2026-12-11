@@ -3527,7 +3527,7 @@ case 'wbst':{const ids=[...S.sel];S.sel.clear();S.wbm=false;await act('/api/admi
 case 'wbtag':{const t=prompt('Tag to add to the selected orders');if(!t)break;const ids=[...S.sel];S.wbm=false;await act('/api/admin/orders/bulk',{ids,tag:t.trim()},'Tag added');break}
 case 'wbas':{S.wbm=false;modal(`<form class="f" id="wasf"><h3 style="margin:0">Assign ${S.sel.size} order(s)</h3><select id="wass">${staffOpts(-1)}</select><button class="btn p">Assign</button></form>`);break}
 case 'wcopy':{e.preventDefault();e.stopPropagation();const t=el.dataset.t;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copied: '+t),()=>toast(t));break}
-case 'wtel':setTimeout(()=>callModal(+id),400);break;
+case 'wtel':break;
 case 'wtel2':callModal(+id);break;
 case 'wlog':{await act('/api/admin/orders/'+id,{call:el.dataset.r},'Call saved');closeModal();break}
 case 'wtag':{const o=D.orders.find(x=>x.id==id);modal(`<form class="f" id="wtgf" data-id="${o.id}"><h3 style="margin:0">Tags for #${o.id}</h3><input id="wtgi" value="${esc((o.tags||[]).join(', '))}" placeholder="e.g. VIP, Gift, Urgent"><p class="note" style="margin:0">Separate tags with commas.</p><div class="fx" style="margin:0">${['VIP','Gift','Urgent','Repeat','Wholesale'].map(t=>`<button type="button" class="btn s" data-a="wtgq" data-t="${t}">+ ${t}</button>`).join('')}</div><button class="btn p">Save tags</button></form>`);break}
@@ -3570,7 +3570,7 @@ case 'ibclear':S.isel.clear();S.wbm=false;render();break;
 case 'ibst':{const ids=[...S.isel];S.isel.clear();S.wbm=false;for(const i of ids)await api('/api/admin/incomplete/'+i,{st:el.dataset.s});await load();render();toast(ids.length+' updated');break}
 case 'ibtag':{const t=prompt('Tag to add');if(!t)break;const ids=[...S.isel];S.wbm=false;for(const i of ids){const x=D.incomplete.find(y=>y.id==i);await api('/api/admin/incomplete/'+i,{tags:[...(x.tags||[]),t.trim()]})}await load();render();toast('Tag added');break}
 case 'ibdel':{if(!confirm('Delete '+S.isel.size+' incomplete checkout(s)?'))break;const ids=[...S.isel];S.isel.clear();S.wbm=false;for(const i of ids)await api('/api/admin/incomplete/'+i,{del:1});await load();render();toast('Deleted');break}
-case 'itel':setTimeout(()=>incCallModal(+id),400);break;
+case 'itel':break;
 case 'itel2':incCallModal(+id);break;
 case 'ilog':{await act('/api/admin/incomplete/'+id,{call:el.dataset.r},'Call saved');closeModal();break}
 case 'itag':{const x=D.incomplete.find(y=>y.id==id);const t=prompt('Tags (comma separated)',(x.tags||[]).join(', '));if(t!=null)await act('/api/admin/incomplete/'+id,{tags:t.split(',').map(v=>v.trim()).filter(Boolean)},'Tags saved');break}
