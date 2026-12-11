@@ -5,6 +5,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
+const dns = require('node:dns').promises;
+const net = require('node:net');
 
 const PORT = +process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
@@ -243,7 +245,9 @@ const thxClean = (b, old) => { const o = { ...THX_DEF, ...(old || {}) }; for (co
   const w = String(o.wa || '').replace(/\D/g, '').replace(/^0(1\d{9})$/, '880$1').replace(/^(1\d{9})$/, '880$1'); o.wa = /^8801\d{9}$/.test(w) ? w : ''; o.code = String(o.code || '').toUpperCase().trim(); return o; };
 const thanksPublic = () => { const t = { ...THX_DEF, ...(kget('thanks', {}) || {}) }; const c = t.code && all('coupons').find(x => x.code === t.code && x.on); return { ...t, code: c ? c.code : '' }; };
 const settingsPublic = () => ({ fchat: (() => { const c = kget('fchat', {}) || {}; return c.on ? c : { on: 0 }; })(), landings: landings().filter(x => x.on), thanks: thanksPublic(), promise: kget('promise', []), catSpin: kget('catSpin', 1), catSpeed: kget('catSpeed', 18), footer: kget('footer', {}), pages: kget('pages', {}), ann: kget('ann'), ship: kget('ship'), trust: kget('trust'), hero: kget('hero'), cats: kget('cats'), pay: { cod: kget('pay').cod, ssl: kget('pay').ssl && !!kget('ssl').store_id }, track: (() => { const c = cvcfg(); const g = c.mode === 'gtm' && /^GTM-[A-Z0-9]{4,12}$/.test(c.gtm); return { mode: g ? 'gtm' : 'builtin', gtm: g ? c.gtm : '', fb: !g && c.meta.on && c.meta.browser && /^\d{8,20}$/.test(c.meta.pixel) ? c.meta.pixel : '', tt: !g && c.tiktok.on && c.tiktok.browser && c.tiktok.pixel ? c.tiktok.pixel : '', ga: !g && c.ga4.on && c.ga4.browser && c.ga4.mid ? c.ga4.mid : '', aw: !g && c.gads.on && /^AW-\d+$/.test(c.gads.aw) ? c.gads.aw : '', awl: !g && c.gads.on ? c.gads.label : '', ev: c.ev, pur: c.trigger === 'Placed' && c.ev.purchase ? 1 : 0, srv: ['meta', 'tiktok'].some(k => cvReady(k, c[k])) ? 1 : 0 }; })() });
-const productPublic = p => { const { cost, ...rest } = p; rest.vars = (p.vars || []).map(({ cost, ...v }) => v); return rest; };
+const productPublic = p => { const { cost, costBase, ...rest } = p; rest.vars = (p.vars || []).map(({ cost, ...v }) => v); if (rest.combos && typeof rest.combos === 'object') rest.combos = Object.fromEntries(Object.entries(rest.combos).map(([k, c]) => { const { cost, ...x } = c || {}; return [k, x]; })); return rest; };
+/* What website visitors may see: never cost price, supplier/restock details or other internal fields. */
+const productStore = p => { const { rs, notes, log, ...rest } = productPublic(p); return rest; };
 const orderTotal = o => o.items.reduce((a, c) => a + c.price * c.qty, 0) + o.ship - (o.disc || 0);
 function priceItems(items, admin) {
   const out = [];
@@ -1445,7 +1449,12 @@ async function sslFinish(b) {
 /* ---------- http ---------- */
 function send(res, code, obj, headers = {}) { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers }); res.end(JSON.stringify(obj)); }
 function body(req, max = 1e6) { return new Promise((ok, no) => { let b = ''; req.on('data', c => { b += c; if (b.length > max) { no(new Error('Too large')); req.destroy(); } }); req.on('end', () => { try { const t = req.headers['content-type'] || ''; ok(!b ? {} : t.includes('json') ? JSON.parse(b) : Object.fromEntries(new URLSearchParams(b))); } catch (e) { no(new Error('Bad request')); } }); }); }
-const ipOf = req => { const xs = String(req.headers['x-forwarded-for'] || '').split(',').map(x => x.trim()).filter(Boolean); return xs.length ? xs[xs.length - 1] : String(req.socket.remoteAddress || ''); };
+/* Visitor IP. Behind Cloudflare the proxy sees Cloudflare's address, so then (and only then) the CF-Connecting-IP header is trusted. */
+const CF_NETS = (() => { const b = new net.BlockList(); ['173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22', '141.101.64.0/18', '108.162.192.0/18', '190.93.240.0/20', '188.114.96.0/20', '197.234.240.0/22', '198.41.128.0/17', '162.158.0.0/15', '104.16.0.0/13', '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22'].forEach(c => { const [a, n] = c.split('/'); b.addSubnet(a, +n, 'ipv4'); });
+  ['2400:cb00::/32', '2606:4700::/32', '2803:f800::/32', '2405:b500::/32', '2405:8100::/32', '2a06:98c0::/29', '2c0f:f248::/32'].forEach(c => { const [a, n] = c.split('/'); b.addSubnet(a, +n, 'ipv6'); }); return b; })();
+const isCf = ip => { try { const x = String(ip).replace(/^::ffff:/i, ''); return net.isIPv4(x) ? CF_NETS.check(x, 'ipv4') : net.isIPv6(x) ? CF_NETS.check(x, 'ipv6') : false; } catch (e) { return false; } };
+const ipOf = req => { const xs = String(req.headers['x-forwarded-for'] || '').split(',').map(x => x.trim()).filter(Boolean); const last = xs.length ? xs[xs.length - 1] : String(req.socket.remoteAddress || '');
+  const cf = String(req.headers['cf-connecting-ip'] || '').trim(); return cf && net.isIP(cf) && isCf(last) ? cf : last; };
 /* ---------- visitor analytics (first-party) ---------- */
 db.exec(`CREATE TABLE IF NOT EXISTS vis_v(vid TEXT PRIMARY KEY, first INTEGER, last INTEGER, ns INTEGER DEFAULT 0, phone TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS vis_s(sid TEXT PRIMARY KEY, vid TEXT, day TEXT, hr INTEGER, dw INTEGER, ts0 INTEGER, ts1 INTEGER, ch TEXT, src TEXT, med TEXT, camp TEXT, adset TEXT, ad TEXT, ref TEXT, land TEXT, dev TEXT, os TEXT, br TEXT, ip TEXT, city TEXT, divn TEXT, scr TEXT, net TEXT, lang TEXT, pv INTEGER DEFAULT 0, vw INTEGER DEFAULT 0, cart INTEGER DEFAULT 0, ck INTEGER DEFAULT 0, fld INTEGER DEFAULT 0, oid INTEGER DEFAULT 0, newv INTEGER DEFAULT 0, lt INTEGER DEFAULT 0, pth TEXT, cn INTEGER DEFAULT 0);
@@ -1566,10 +1575,15 @@ function visReport(b, admin) { const okD = x => /^\d{4}-\d{2}-\d{2}$/.test(Strin
 const originOf = req => { const h = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase(); return 'https://' + (HOSTS_OK.includes(h) ? h : (kget('mainDomain', '') || process.env.DOMAIN || 'reenlobd.com')); };
 const HOSTS_OK = ['reenlobd.com', 'www.reenlobd.com', 'reenlo.com', 'www.reenlo.com'];
 const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/admin': 'admin.html', '/admin/': 'admin.html' };
-const SEC = { 'strict-transport-security': 'max-age=31536000', 'permissions-policy': 'camera=(), microphone=(), geolocation=()', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'x-frame-options': 'SAMEORIGIN' };
+const SEC = { 'strict-transport-security': 'max-age=31536000', 'permissions-policy': 'camera=(self), microphone=(self), geolocation=(self)', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'x-frame-options': 'SAMEORIGIN', 'content-security-policy': "frame-ancestors 'self'; object-src 'none'; base-uri 'self'", 'cross-origin-opener-policy': 'same-origin-allow-popups' };
 
 async function api(req, res, url) {
   const m = req.method, p = url.pathname, q = url.searchParams;
+  /* Block cross-site requests (CSRF) to login and the admin panel: another website cannot act with the staff's logged-in cookie. */
+  if (m !== 'GET' && m !== 'HEAD' && (p.startsWith('/api/admin/') || p === '/api/login' || p === '/api/logout' || p === '/api/setup')) {
+    const sfs = String(req.headers['sec-fetch-site'] || ''); const og = String(req.headers.origin || ''); const myH = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
+    let bad = sfs === 'cross-site'; if (!bad && og && og !== 'null') { try { const oh = new URL(og).host.toLowerCase(); bad = oh !== myH && !HOSTS.includes(oh.replace(/:\d+$/, '')); } catch (e) { bad = true; } } else if (og === 'null') bad = true;
+    if (bad) return send(res, 403, { error: 'Blocked: request came from another website.' }); }
   /* ----- public ----- */
   if (p === '/health' || p === '/api/config') return send(res, 200, { ok: true });
   if (process.env.QR_TEST && p === '/api/_qrtest') { globalThis.QRT = globalThis.QRT || []; QR.st = 'open'; QR.sock = QR.sock || { sendMessage: async (jid, mm) => { QRT.push({ jid, mm }); return { key: { id: 'q' + Date.now() + Math.random() } }; } }; const b = await body(req); if (b.get) return send(res, 200, QRT); qrIncoming(b); return send(res, 200, { ok: 1 }); }
@@ -1611,7 +1625,7 @@ async function api(req, res, url) {
   if (CAT_FEEDS[p] && m === 'GET') { const c = catcfg(); if (!c.on) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Catalog feed is off'); } res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=600', 'X-Robots-Tag': 'noindex' }); return res.end(catXml(c)); }
   if (p === '/api/v' && m === 'POST') { if (limited('v:' + ipOf(req), 900)) { res.writeHead(204); return res.end(); } const b = await body(req, 32000).catch(() => null); visCollect(req, b); res.writeHead(204, { 'Cache-Control': 'no-store' }); return res.end(); }
   if (p === '/api/ev' && m === 'POST') { if (limited('ev:' + ipOf(req), 300)) return send(res, 200, { ok: 0 }); const b = await body(req).catch(() => ({})); send(res, 200, { ok: 1 }); cvBrowserEv(req, b || {}).catch(() => { }); return; }
-  if (p === '/api/store' && m === 'GET') { return send(res, 200, { settings: settingsPublic(), products: all('products').filter(x => x.active && x.pub !== 0).map(productPublic), reviews: all('reviews').filter(r => r.ok).map(({ phone, ...r }) => r) }); }
+  if (p === '/api/store' && m === 'GET') { return send(res, 200, { settings: settingsPublic(), products: all('products').filter(x => x.active && x.pub !== 0).map(productStore), reviews: all('reviews').filter(r => r.ok).map(({ phone, ...r }) => r) }); }
   if (p === '/api/orders' && m === 'POST') {
     if (limited('order:' + ipOf(req), 60)) return send(res, 429, { error: 'Too many orders from this connection. Please call 09643221188.' });
     const b = await body(req); const name = str(b.name, 80), phone = str(b.phone, 11), addr = str(b.addr, 300);
@@ -1626,7 +1640,7 @@ async function api(req, res, url) {
     if (b.pay === 'ssl' && pay !== 'ssl') return send(res, 400, { error: 'Online payment is not available right now. Please choose Cash on Delivery.' });
     { const t = pay === 'cod' && mTarget(phone); if (t) { const nid = nextId('orders', 1001); t.alias = [...(t.alias || []), nid]; const extra = mergeInto(t, items, { ref: 'website order #' + nid, name, addr, note: str(b.note, 300), zone }); if (extra.length) { moveStock(extra, -1, 'Order #' + t.id + ' (merged)', 'Website'); const mm = b.meta && typeof b.meta === 'object' ? b.meta : {}; cvPlaced({ ...t, id: nid, tid: t.id, items: extra, disc: 0, ip: ipOf(req), meta: { ...(t.meta || {}), fbp: str(mm.fbp, 80), fbc: str(mm.fbc, 200), ttp: str(mm.ttp, 100), ttclid: str(mm.ttclid, 200), ga: str(mm.ga, 60), gclid: str(mm.gclid, 200), ua: str(req.headers['user-agent'], 200), entry: str(mm.entry, 300) } }, 'web'); }
         db.prepare("DELETE FROM docs WHERE col='incomplete' AND json_extract(data,'$.phone')=? AND json_extract(data,'$.st')='New'").run(phone); kset('incRev', (kget('incRev', 0) || 0) + 1); visLinkOrder({ id: t.id, phone, did: str((b.meta || {}).did, 64), meta: { sid: str((b.meta || {}).sid, 40) } }); return send(res, 200, { id: nid, total: Math.max(0, sub + ship - disc), merged: 1, added: extra.length }); } }
-    const o = { id: nextId('orders', 1001), date: bdNow(), name, phone, addr, zone, pay, paid: 0, note: str(b.note, 300), items, ship, disc, coupon: disc ? str(b.coupon, 30).toUpperCase() : '', status: 'Pending', list: 'web', meta: (() => { const m = b.meta && typeof b.meta === 'object' ? b.meta : {}; const ua = String(req.headers['user-agent'] || ''); return { ref: str(m.ref, 300), entry: str(m.entry, 300), us: str(m.us, 60), um: str(m.um, 60), uc: str(m.uc, 100), ut: str(m.ut, 100), uct: str(m.uct, 100), fbp: str(m.fbp, 80), fbc: str(m.fbc, 200), ttclid: str(m.ttclid, 200), ttp: str(m.ttp, 100), ga: str(m.ga, 60), gclid: str(m.gclid, 200), gbraid: str(m.gbraid, 200), wbraid: str(m.wbraid, 200), did: str(m.did, 64), sid: str(m.sid, 40), dev: /Mobi|Android|iPhone/i.test(ua) ? 'Mobile' : /iPad|Tablet/i.test(ua) ? 'Tablet' : 'Desktop', ua: str(ua, 200) }; })(), ip: ipOf(req), did: str((b.meta || {}).did, 64), src: 'Website', camp: str(b.utm, 100), staff: 0, cn: '', notes: [], log: [bdNow() + ' Order placed on website'], ip: ipOf(req) };
+    const o = { id: nextId('orders', 1001), date: bdNow(), name, phone, addr, zone, pay, paid: 0, note: str(b.note, 300), items, ship, disc, coupon: disc ? str(b.coupon, 30).toUpperCase() : '', status: 'Pending', list: 'web', meta: (() => { const m = b.meta && typeof b.meta === 'object' ? b.meta : {}; const ua = String(req.headers['user-agent'] || ''); return { ref: str(m.ref, 300), entry: str(m.entry, 300), us: str(m.us, 60), um: str(m.um, 60), uc: str(m.uc, 100), ut: str(m.ut, 100), uct: str(m.uct, 100), fbp: str(m.fbp, 80), fbc: str(m.fbc, 200), ttclid: str(m.ttclid, 200), ttp: str(m.ttp, 100), ga: str(m.ga, 60), gclid: str(m.gclid, 200), gbraid: str(m.gbraid, 200), wbraid: str(m.wbraid, 200), did: str(m.did, 64), sid: str(m.sid, 40), dev: /Mobi|Android|iPhone/i.test(ua) ? 'Mobile' : /iPad|Tablet/i.test(ua) ? 'Tablet' : 'Desktop', ua: str(ua, 200) }; })(), ip: ipOf(req), did: str((b.meta || {}).did, 64), src: 'Website', camp: str(b.utm, 100), staff: 0, cn: '', notes: [], log: [bdNow() + ' Order placed on website'] };
     put('orders', o); moveStock(items, -1, 'Order #' + o.id, 'Website'); visLinkOrder(o); mktFire('o', o.id, '_new'); cvPlaced(o, 'web');
     if (o.coupon) { const c = all('coupons').find(x => x.code === o.coupon); if (c) { c.used++; put('coupons', c); } }
     db.prepare("DELETE FROM docs WHERE col='incomplete' AND json_extract(data,'$.phone')=? AND json_extract(data,'$.st')='New'").run(phone);
@@ -1635,6 +1649,7 @@ async function api(req, res, url) {
     return send(res, 200, { id: o.id, total: orderTotal(o) });
   }
   if (p === '/api/incomplete' && m === 'POST') {
+    if (limited('inc:' + ipOf(req), 90)) return send(res, 429, { error: 'Too many requests. Please wait a few minutes.' });
     const b = await body(req); const phone = str(b.phone, 11); if (!phoneOk(phone)) return send(res, 400, { error: 'phone' });
     { const G = gguard(); if ((kget('blocked', []) || []).includes(phone)) return send(res, 200, { ok: 1 }); if (G.incDays > 0 && all('orders').some(o => o.phone === phone && gAgeMin(o.date) < G.incDays * 1440)) return send(res, 200, { ok: 1, skip: 1 }); }
     const ex = all('incomplete').find(i => i.phone === phone && i.st === 'New'); const items = (Array.isArray(b.items) ? b.items : []).slice(0, 10).map(i => ({ pid: +i.pid, v: str(i.v, 30), qty: Math.max(1, Math.min(20, num(i.qty))) }));
@@ -2370,6 +2385,7 @@ async function api(req, res, url) {
   if (parts[0] === 'upload') { if (!(can(u, 'content') || can(u, 'catalog'))) return send(res, 403, { error: 'Your role cannot upload.' });
     const m2 = String(b.data || '').match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/); if (!m2) return send(res, 400, { error: 'Please choose a JPG, PNG or WEBP image.' });
     const buf = Buffer.from(m2[2], 'base64'); if (buf.length > 8e6) return send(res, 400, { error: 'Image is too large (max 8 MB).' });
+    { const sg = buf.subarray(0, 12).toString('hex'); if (!(sg.startsWith('ffd8ff') || sg.startsWith('89504e47') || (sg.startsWith('52494646') && buf.subarray(8, 12).toString() === 'WEBP'))) return send(res, 400, { error: 'This file is not a real JPG, PNG or WEBP picture.' }); }
     const ext = m2[1] === 'jpeg' ? 'jpg' : m2[1]; const name = Date.now().toString(36) + crypto.randomBytes(4).toString('hex') + '.' + ext;
     fs.mkdirSync(path.join(DATA_DIR, 'uploads'), { recursive: true }); fs.writeFileSync(path.join(DATA_DIR, 'uploads', name), buf); logAct(who, 'Uploaded image ' + name);
     return send(res, 200, { url: '/uploads/' + name }); }
@@ -2480,7 +2496,6 @@ function pageMeta(p, req) {
   else if (home) { canonPath = '/'; const same = [S.fb, S.ig, S.yt, S.tt].filter(x => /^https:\/\//.test(x || ''));
     ld.push({ '@context': 'https://schema.org', '@type': 'Organization', name: S.org || 'REENLO', url: CANON() + '/', logo: absU(req, (kget('footer', {}) || {}).logo || '/favicon.png'), ...(S.phone ? { contactPoint: { '@type': 'ContactPoint', telephone: S.phone, contactType: 'customer service', areaServed: 'BD' } } : {}), ...(same.length ? { sameAs: same } : {}) });
     ld.push({ '@context': 'https://schema.org', '@type': 'WebSite', name: S.org || 'REENLO', url: CANON() + '/' }); }
-  if (canonPath !== '/' && /^\/(product-category)\//.test(canonPath) === false && /\/$/.test(canonPath) === false && !prod && !lp) canonPath = canonPath;
   const u = CANON() + canonPath; const im = absU(req, img);
   return `<title>${escH(title)}</title><meta name="description" content="${escH(desc)}"><link rel="canonical" href="${escH(u)}"><meta property="og:site_name" content="${escH(S.org || 'REENLO')}"><meta property="og:type" content="${type}"><meta property="og:title" content="${escH(title)}"><meta property="og:description" content="${escH(desc)}"><meta property="og:url" content="${escH(u)}">${im ? `<meta property="og:image" content="${escH(im)}"><meta name="twitter:card" content="summary_large_image">` : ''}${S.gsc ? `<meta name="google-site-verification" content="${escH(S.gsc)}">` : ''}${S.bing ? `<meta name="msvalidate.01" content="${escH(S.bing)}">` : ''}${ld.map(ldJ).join('')}`;
 }
@@ -2529,6 +2544,25 @@ const imgRefs = () => { const urls = new Set(); const scan = t => { if (t && /re
   for (const h of kget('hero', []) || []) { add(h.img); add(h.imgM); } for (const c of kget('cats', []) || []) add(c.img); add((kget('footer', {}) || {}).logo); for (const l of landings()) { (l.gallery || []).forEach(add); (l.banners || []).forEach(add); add(l.heroImg); add(l.logoImg); }
   for (const x of all('products')) { add(x.img); (x.gallery || []).forEach(add); (x.vars || []).forEach(v => (v.imgs || []).forEach(add)); (x.colors || []).forEach(c => add(c.img)); }
   return [...urls]; };
+/* Safe outside fetch for importing pictures: only public internet addresses (no localhost / private network), redirects checked too. */
+const privIp = ip => { if (net.isIPv4(ip)) { const [a, b] = ip.split('.').map(Number); return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224; }
+  const x = ip.toLowerCase(); if (x.startsWith('::ffff:')) return privIp(x.slice(7)); return x === '::1' || x === '::' || /^f[cd]/.test(x) || /^fe[89ab]/.test(x); };
+async function safeFetch(u, opt = {}, hops = 0) { const h = new URL(u); if (!/^https?:$/.test(h.protocol)) throw new Error('blocked address'); const hn = h.hostname.replace(/^\[|\]$/g, '');
+  const ips = net.isIP(hn) ? [hn] : (await dns.lookup(hn, { all: true })).map(a => a.address); if (!ips.length || ips.some(privIp)) throw new Error('blocked address');
+  const r = await fetch(u, { ...opt, redirect: 'manual' }); if (r.status >= 300 && r.status < 400 && r.headers.get('location')) { if (hops >= 4) throw new Error('too many redirects'); return safeFetch(new URL(r.headers.get('location'), u).href, opt, hops + 1); } return r; }
+async function lpFetchImgs(list, myHost) { const urls = [...new Set((Array.isArray(list) ? list : []).map(x => str(x, 600)).filter(x => /^https?:\/\/[^\s"'<>]+$/i.test(x)))].slice(0, 60);
+  const map = kget('imgmap', {}) || {}; const out = {}; const fail = []; fs.mkdirSync(path.join(DATA_DIR, 'uploads'), { recursive: true });
+  for (const u of urls) { try { const h = new URL(u); const hn = h.hostname.toLowerCase();
+      if ((hn === myHost || HOSTS.includes(hn)) && /^\/(uploads|banners)\//.test(h.pathname)) { out[u] = h.pathname; continue; }
+      if (map[u]) { out[u] = map[u]; continue; }
+      const r = await safeFetch(u.replace(/^http:/i, 'https:'), { signal: AbortSignal.timeout(30000), headers: { 'user-agent': 'REENLO-import/1.0' } }); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const len = +(r.headers.get('content-length') || 0); if (len > 15e6) throw new Error('too large');
+      const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 15e6) throw new Error('too large'); const sig = buf.subarray(0, 12).toString('hex');
+      const ext = sig.startsWith('ffd8ff') ? 'jpg' : sig.startsWith('89504e47') ? 'png' : sig.startsWith('52494646') && buf.subarray(8, 12).toString() === 'WEBP' ? 'webp' : ''; if (!ext) throw new Error('not a JPG/PNG/WebP image');
+      const base = (decodeURIComponent(h.pathname).split('/').pop() || 'img').replace(/\.[a-z0-9]+$/i, '').replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/-+/g, '-').slice(-60);
+      const fn = 'lp-' + crypto.createHash('sha1').update(buf).digest('hex').slice(0, 10) + '-' + base + '.' + ext;
+      fs.writeFileSync(path.join(DATA_DIR, 'uploads', fn), buf); map[u] = '/uploads/' + fn; out[u] = map[u]; } catch (e) { fail.push(u + ' — ' + e.message); } }
+  kset('imgmap', map); return { map: out, fail }; }
 let imgJob = null;
 async function moveImages() {
   const urls = imgRefs(); const map = kget('imgmap', {}) || {}; imgJob = { state: 'running', total: urls.length, done: 0, ok: 0, fail: [], started: bdNow() };
