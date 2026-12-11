@@ -2334,6 +2334,20 @@ async function api(req, res, url) {
     logAct(who, 'Updated website content'); return send(res, 200, { ok: 1 }); }
   if (parts[0] === 'landings') { if (!need('content')) return; const L = landings();
     if (parts[1] === 'delete') { kset('landings', L.filter(x => x.slug !== b.slug)); logAct(who, 'Deleted landing page /' + b.slug); return send(res, 200, { ok: 1 }); }
+    if (parts[1] === 'fetchimgs') { const urls = [...new Set((Array.isArray(b.urls) ? b.urls : []).map(x => str(x, 600)).filter(x => /^https?:\/\/[^\s"'<>]+$/i.test(x)))].slice(0, 60);
+      const map = kget('imgmap', {}) || {}; const out = {}; const fail = []; fs.mkdirSync(path.join(DATA_DIR, 'uploads'), { recursive: true });
+      const myHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase().replace(/:\d+$/, '');
+      for (const u of urls) { try { const h = new URL(u); const hn = h.hostname.toLowerCase();
+          if ((hn === myHost || HOSTS.includes(hn)) && /^\/(uploads|banners)\//.test(h.pathname)) { out[u] = h.pathname; continue; }
+          if (map[u]) { out[u] = map[u]; continue; }
+          if (/^(localhost|0\.|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[)/.test(hn) || !hn.includes('.')) throw new Error('blocked address');
+          const r = await fetch(u.replace(/^http:/i, 'https:'), { signal: AbortSignal.timeout(30000), headers: { 'user-agent': 'REENLO-import/1.0' } }); if (!r.ok) throw new Error('HTTP ' + r.status);
+          const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 15e6) throw new Error('too large'); const sig = buf.subarray(0, 12).toString('hex');
+          const ext = sig.startsWith('ffd8ff') ? 'jpg' : sig.startsWith('89504e47') ? 'png' : sig.startsWith('52494646') && buf.subarray(8, 12).toString() === 'WEBP' ? 'webp' : ''; if (!ext) throw new Error('not a JPG/PNG/WebP image');
+          const base = (decodeURIComponent(h.pathname).split('/').pop() || 'img').replace(/\.[a-z0-9]+$/i, '').replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/-+/g, '-').slice(-60);
+          const fn = 'lp-' + crypto.createHash('sha1').update(buf).digest('hex').slice(0, 10) + '-' + base + '.' + ext;
+          fs.writeFileSync(path.join(DATA_DIR, 'uploads', fn), buf); map[u] = '/uploads/' + fn; out[u] = map[u]; } catch (e) { fail.push(u + ' — ' + e.message); } }
+      kset('imgmap', map); return send(res, 200, { map: out, fail }); }
     const old = L.find(x => x.slug === b.orig); const x = lpClean(b, old || {}); if (!x.slug) return send(res, 400, { error: 'Please add a page address (URL).' });
     if (LP_RESERVED.includes(x.slug)) return send(res, 400, { error: 'This address is used by the website. Please choose another.' });
     if (L.some(y => y.slug === x.slug && y.slug !== b.orig)) return send(res, 400, { error: 'Another landing page already uses this address.' });

@@ -591,6 +591,8 @@ body.hasmbn .main{padding-bottom:86px}body.hasmbn .toast{bottom:78px}
 .wsst{font-size:12px;font-weight:700;color:#94a3b8;white-space:nowrap}.wsst.on{color:#047857}.wsi>i{font-style:normal;font-size:22px;color:#bbb}
 .wsh{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}.wsh h1{font-size:22px;margin:0}
 @media(max-width:700px){.wsi{padding:12px}.wsic{width:38px;height:38px}.wsst{display:none}}
+.lpimpb{display:grid;gap:4px;background:#faf5fb;border:1px dashed #d9c3db;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:13px}.lpimpb span{color:#555}.lpimpb label{display:flex;gap:8px;align-items:center;font-weight:600;margin-top:4px}.lpimpb input{width:16px;height:16px}
+.lpinote{display:grid;gap:4px;background:#ecfdf3;border:1px solid #b7ebc9;border-radius:12px;padding:10px 12px;font-size:13px}.lpinote span{color:#047857;font-weight:600}.lpinote p{margin:2px 0}.lpinote .lpiw{color:#92400e;background:#fff7e6;border-radius:8px;padding:6px 8px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -2647,8 +2649,116 @@ ${j?`<div class="mbar"><i style="width:${run?pct:100}%"></i></div><p class="note
 <div><b>3. Old WooCommerce links</b><p class="note">✓ Already on: old links like /product/…, /product-category/…, /cart, /my-account and /wp-content/uploads/… images open the right page on this site.</p></div></div>`;
 if(run)migT=setTimeout(()=>{if(S.v=='set')migUI()},2500)}
 /* ---------- landing pages ---------- */
-function lpList(){const L=D.settings.landingsAll||[];return `<div class="card" id="lpbox"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Landing pages</h3><button class="btn p" data-a="lpnew">+ New landing page</button></div><p class="note">Single-product sales pages for ads (Facebook, TikTok). Each has its own address and order form. Orders appear in Orders with the note "Landing page: /address".</p>
-${L.length?`<table class="stack"><thead><tr><th>Page</th><th>Address</th><th>Status</th><th></th></tr></thead><tbody>${L.map((x,i)=>`<tr><td><b>${esc(x.headline||x.slug)}</b></td><td><a href="/${esc(x.slug)}" target="_blank" rel="noopener" style="color:var(--red);font-weight:700">/${esc(x.slug)} ↗</a></td><td>${x.on?'<span class="chip" style="background:#e9f6ee;color:#11713c">Live</span>':'<span class="chip">Off</span>'}</td><td style="white-space:nowrap"><button class="btn s" data-a="lpedit" data-i="${i}">Edit</button> <button class="btn s" data-a="lpdup" data-i="${i}">Duplicate</button> <button class="btn s" data-a="lpdel" data-i="${i}">Delete</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">No landing pages yet.</p>'}</div>`}
+function lpList(){const L=D.settings.landingsAll||[];return `<div class="card" id="lpbox"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Landing pages</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn" style="cursor:pointer">⬆ Import<input type="file" accept=".json,.html,.htm,application/json,text/html" data-lpimp hidden></label><button class="btn p" data-a="lpnew">+ New landing page</button></div></div>
+<div class="lpimpb"><b>Import a page from WordPress</b><span>Use the CartFlows export (.json — Flows → Export) or the page saved as .html. Text, pictures, prices, features and the order-form products are filled in for you; the page opens in the editor so you can check it first.</span><label><input type="checkbox" id="lpicopy" checked> Copy the pictures to this server (the page keeps working even if the WordPress site is off)</label></div><p class="note">Single-product sales pages for ads (Facebook, TikTok). Each has its own address and order form. Orders appear in Orders with the note "Landing page: /address".</p>
+${L.length?`<table class="stack"><thead><tr><th>Page</th><th>Address</th><th>Status</th><th></th></tr></thead><tbody>${L.map((x,i)=>`<tr><td><b>${esc(x.headline||x.slug)}</b></td><td><a href="/${esc(x.slug)}" target="_blank" rel="noopener" style="color:var(--red);font-weight:700">/${esc(x.slug)} ↗</a></td><td>${x.on?'<span class="chip" style="background:#e9f6ee;color:#11713c">Live</span>':'<span class="chip">Off</span>'}</td><td style="white-space:nowrap"><button class="btn s" data-a="lpedit" data-i="${i}">Edit</button> <button class="btn s" data-a="lpdup" data-i="${i}">Duplicate</button> <button class="btn s" data-a="lpexp" data-i="${i}" title="Download this page as a file to import on another site">Export</button> <button class="btn s" data-a="lpdel" data-i="${i}">Delete</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">No landing pages yet.</p>'}</div>`}
+/* ---------- landing page import / export ---------- */
+const LPI_FONTS=['Baloo Da 2','Noto Sans Bengali','Anek Bangla','Hind Siliguri','Tiro Bangla'];
+const bnDig=s=>String(s||'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));
+const lpiTxt=h=>{const d=document.createElement('div');d.innerHTML=String(h||'').replace(/<br\s*\/?>/gi,'\n');return d.textContent.replace(/[ \t ]+/g,' ').replace(/\s*\n\s*/g,'\n').trim()};
+/* headline: keep bold / coloured words as *highlight* (shown in red on the page) */
+const lpiHead=h=>{const d=document.createElement('div');d.innerHTML=String(h||'');d.querySelectorAll('b,strong,[style*="color"],mark').forEach(e=>{const t=e.textContent.trim();if(t)e.replaceWith(' *'+t+'* ')});return d.textContent.replace(/\s+/g,' ').replace(/\*\s*\*/g,'').trim()};
+const lpiUrl=u=>{u=String(u||'').trim();if(u.startsWith('//'))u='https:'+u;return /^https?:\/\//i.test(u)?u.replace(/^http:/i,'https:').replace(/-\d{2,4}x\d{2,4}(\.(jpe?g|png|webp))$/i,'$1'):''};
+/* Elementor JSON tree → flat widget list */
+function lpiElem(tree){const W=[];const walk=(arr,sec)=>{for(const x of arr||[]){if(!x||typeof x!='object')continue;const s=x.settings||{};const ff=s.typography_font_family;
+  if(x.elType=='widget'){const t=x.widgetType||'';const w={sec,ff};
+   if(t=='heading')Object.assign(w,{t:'h',html:s.title||''});
+   else if(t=='text-editor')Object.assign(w,{t:'p',html:s.editor||''});
+   else if(t=='image')Object.assign(w,{t:'img',url:lpiUrl((s.image||{}).url)});
+   else if(t=='button')Object.assign(w,{t:'btn',text:lpiTxt(s.text)});
+   else if(t=='icon-list')Object.assign(w,{t:'list',items:(s.icon_list||[]).map(i=>lpiTxt(i.text)).filter(Boolean)});
+   else if(t=='animated-headline')Object.assign(w,{t:'h',html:[s.before_text,s.highlighted_text||(String(s.rotating_text||'').split('\n')[0]),s.after_text].filter(Boolean).join(' ')});
+   else if(/gallery|carousel|slides/.test(t)){for(const g of [].concat(s.gallery||[],s.wp_gallery||[],s.carousel||[],(s.slides||[]).map(z=>z.background_image||z.image||{})))if(g&&g.url)W.push({sec,t:'img',url:lpiUrl(g.url)});continue}
+   else if(/checkout-form|order-form/.test(t))w.t='form';
+   else continue;W.push(w)}
+  walk(x.elements,sec==null?W.secN=(W.secN||0)+1:sec)}};walk(tree,null);return W}
+/* rendered HTML (Elementor page saved from the browser, or any plain page) → flat widget list */
+function lpiHtml(doc){const W=[];const body=doc.body||doc;const ws=[...body.querySelectorAll('[data-widget_type]')];
+ const secOf=el=>{let top=null,e=el;while(e&&e!==body){if(e.matches&&e.matches('[data-element_type="container"],[data-element_type="section"]'))top=e;e=e.parentElement}return top};
+ if(ws.length){const S=new Map();for(const el of ws){if(el.parentElement&&el.parentElement.closest('[data-widget_type]'))continue;const t=el.dataset.widget_type.split('.')[0];const st=secOf(el);if(!S.has(st))S.set(st,S.size+1);const sec=S.get(st);
+   if(t=='heading')W.push({sec,t:'h',html:(el.querySelector('.elementor-heading-title')||el).innerHTML});
+   else if(t=='text-editor')W.push({sec,t:'p',html:el.innerHTML});
+   else if(t=='image')W.push({sec,t:'img',url:lpiUrl((el.querySelector('img')||{}).getAttribute?.('data-src')||(el.querySelector('img')||{}).getAttribute?.('src'))});
+   else if(t=='button')W.push({sec,t:'btn',text:lpiTxt((el.querySelector('.elementor-button-text')||el).textContent)});
+   else if(t=='icon-list')W.push({sec,t:'list',items:[...el.querySelectorAll('li')].map(li=>lpiTxt(li.textContent)).filter(Boolean)});
+   else if(t=='animated-headline'){const pl=[...el.querySelectorAll('.elementor-headline-plain-text')].map(x=>x.textContent);const dy=el.querySelector('.elementor-headline-dynamic-text');W.push({sec,t:'h',html:[pl[0],dy&&dy.textContent,pl[1]].filter(Boolean).join(' ')})}
+   else if(/gallery|carousel|slides/.test(t))el.querySelectorAll('img').forEach(i=>W.push({sec,t:'img',url:lpiUrl(i.getAttribute('data-src')||i.getAttribute('src'))}));
+   else if(/checkout|order-form/.test(t)||el.querySelector('form.checkout,form[name=checkout]'))W.push({sec,t:'form'});}
+  return W}
+ /* plain HTML: walk in reading order */
+ let sec=1;const seen=new Set();const go=el=>{for(const c of el.children){const tg=c.tagName;if(/^(SCRIPT|STYLE|NOSCRIPT|SVG|HEADER|NAV|IFRAME)$/.test(tg))continue;
+   if(c.matches('form.checkout,form[name=checkout],form#lpf')){W.push({sec,t:'form'});sec++;continue}
+   if(/^H[1-4]$/.test(tg)){W.push({sec,t:'h',html:c.innerHTML});continue}
+   if(tg=='IMG'){W.push({sec,t:'img',url:lpiUrl(c.getAttribute('data-src')||c.getAttribute('src'))});continue}
+   if(tg=='UL'||tg=='OL'){W.push({sec,t:'list',items:[...c.children].map(li=>lpiTxt(li.textContent)).filter(Boolean)});continue}
+   if(tg=='P'&&c.textContent.trim()&&!c.querySelector('img')){W.push({sec,t:'p',html:c.innerHTML});continue}
+   if((tg=='A'||tg=='BUTTON')&&c.textContent.trim()&&c.textContent.trim().length<40){W.push({sec,t:'btn',text:lpiTxt(c.textContent)});continue}
+   if(tg=='SECTION'&&W.length)sec++;go(c)}};go(body);return W}
+/* product names from a CartFlows/WooCommerce checkout form */
+function lpiProds(doc){const N=[];const f=doc.querySelector('form[name=checkout],form.checkout')||doc;
+ f.querySelectorAll('[id^="wcf-item-product-"],input[name="wcf-single-sel"],input[name="wcf-multiple-sel"]').forEach(inp=>{if(!/^INPUT$/.test(inp.tagName))return;let n='';let e=inp;for(let i=0;i<8&&e&&!n;i++){e=e.nextElementSibling||e.parentElement&&e.parentElement.nextElementSibling;if(!e)break;const im=e.tagName=='IMG'?e:e.querySelector&&e.querySelector('img');if(im&&im.alt)n=im.alt;else if(e.matches&&e.matches('.wcf-display-title,.wcf-item-title,.product-name'))n=e.textContent}
+  if(!n){/* text right after the image */const h=f.innerHTML;const m=h.split(inp.id||'@@')[1];if(m){const d=document.createElement('div');d.innerHTML=m.slice(0,900);n=(d.textContent.split(/[−\-+]|\d[\d,]*\.\d\d/)[0]||'')}}
+  n=lpiTxt(n);if(n&&!N.includes(n))N.push(n)});
+ if(!N.length)f.querySelectorAll('.product-name,.wcf-product-name').forEach(e=>{const n=lpiTxt(e.textContent.replace(/×\s*\d+/,''));if(n&&!N.includes(n))N.push(n)});return N}
+/* flat widget list → our landing-page fields */
+function lpiMap(W,o){const x={style:'classic',on:false,offers:'',features:'',gallery:[],banners:[],why:''};const notes=[];
+ const fi=W.findIndex(w=>w.t=='form');const pre=fi<0?W:W.slice(0,fi),post=fi<0?[]:W.slice(fi+1);
+ const price=w=>{const t=lpiTxt(w.html);const m=bnDig(t).match(/(\d[\d,]{2,})\s*(টাকা|tk|৳|bdt)?/i);return m?{t,n:+m[1].replace(/,/g,''),label:t.slice(0,bnDig(t).indexOf(m[1])).trim()}:null};
+ const isOld=t=>/আগের|পূর্বের|পুর্বের|পুরাতন|রেগুলার|regular|old|was/i.test(t),isOffer=t=>/অফার|বর্তমান|ছাড়|offer|now|special|discount/i.test(t);
+ const fonts={};W.forEach(w=>{if(w.ff)fonts[w.ff]=(fonts[w.ff]||0)+1});const ft=Object.entries(fonts).sort((a,b)=>b[1]-a[1]).find(f=>LPI_FONTS.includes(f[0]));x.font=ft?ft[0]:'Anek Bangla';
+ let hl=-1,heroSec=null,usedHead=new Set();const offers=[];
+ pre.forEach((w,i)=>{if(w.t!='h')return;const p=price(w);if(p&&(isOld(p.t)||isOffer(p.t))){usedHead.add(i);if(isOld(p.t)&&!x.oldPrice){x.oldPrice=p.n;x.oldLabel=p.label}else if(!x.offerLabel){x.offerLabel=p.label;x._offerPrice=p.n}}});
+ hl=pre.findIndex((w,i)=>w.t=='h'&&!usedHead.has(i)&&lpiTxt(w.html).length>3);if(hl>=0){x.headline=lpiHead(pre[hl].html);usedHead.add(hl)}
+ pre.forEach((w,i)=>{if(w.t!='img'||!w.url)return;if(hl>=0&&i<hl&&!x.logoImg){x.logoImg=w.url;return}if(!x.heroImg){x.heroImg=w.url;heroSec=w.sec;return}if(w.sec===heroSec)x.gallery.push(w.url);else x.banners.push(w.url)});
+ if(!x.logoImg&&(D.settings.footer||{}).logo)x.logoImg=D.settings.footer.logo;
+ const lists=pre.map((w,i)=>[w,i]).filter(([w])=>w.t=='list'&&w.items.length);
+ const featL=lists.find(([w])=>w.items.length>=4&&w.items.filter(t=>/[–—:]| - /.test(t)).length>=w.items.length/2)||lists.filter(([w])=>w.items.length>=5).pop();
+ if(featL){x.features=featL[0].items.map(t=>{t=t.replace(/^[\s✅✔☑️✓•\-*🔹🔸▪️►➤👉]+/u,'').trim();const m=t.match(/^(.{2,80}?)\s+[–—-]\s+(.+)$/);return m?m[1].trim()+' | '+m[2].trim():t}).join('\n');const h=pre[featL[1]-1];if(h&&h.t=='h'&&!usedHead.has(featL[1]-1)){x.featTitle=lpiTxt(h.html);usedHead.add(featL[1]-1)}else x.featTitle='প্রোডাক্টের বৈশিষ্ট্য'}
+ lists.filter(l=>l!==featL).forEach(([w])=>{if(w.items.some(t=>/(\+?88)?01\d{9}/.test(bnDig(t).replace(/[\s-]/g,''))))return;offers.push(...w.items)});
+ pre.forEach((w,i)=>{if(w.t=='h'&&!usedHead.has(i)){const t=lpiTxt(w.html);if(i==pre.length-1||(pre[i+1]&&pre[i+1].t=='form'))return;if(t.length<70&&/ফ্রি|ফ্রী|free|রিপ্লেস|ডেলিভারি|delivery|ক্যাশ|cash/i.test(t)){offers.unshift(t);usedHead.add(i)}}});
+ x.offers=[...new Set(offers)].join('\n');
+ const lastH=[...pre].reverse().find(w=>w.t=='h');if(fi>=0&&lastH&&pre.indexOf(lastH)>=pre.length-3&&!usedHead.has(pre.indexOf(lastH)))x.formTitle=lpiTxt(lastH.html);
+ const p1=pre.find(w=>w.t=='p'&&lpiTxt(w.html).length>10);if(p1)x.sub=lpiTxt(p1.html).slice(0,500);
+ const btns=[...new Set(W.filter(w=>w.t=='btn'&&w.text).map(w=>w.text))];if(btns[0])x.cta=btns[0];x.cta2=btns[1]||btns[0]||'';
+ const after=post.find(w=>w.t=='h'||w.t=='p');if(after){const t=lpiTxt(after.html);if(t.length<200&&!/copyright|©/i.test(t))x.confirmNote=t}
+ for(const w of post.concat(pre))if(w.t=='list')for(const t of w.items){const m=bnDig(t).replace(/[\s-]/g,'').match(/(?:\+?88)?(01\d{9})/);if(m){x.helpPhone=m[1];break}}
+ if(o.btn)x.btn=o.btn;if(o.policy)x.showPolicy=true;
+ const title=o.title||lpiTxt(x.headline||'').replace(/\*/g,'');x.metaTitle=(title.replace(/\*/g,'').slice(0,70)+' | REENLO').trim();x.metaDesc=[lpiTxt(x.headline).replace(/\*/g,''),x.offers.split('\n').slice(0,3).join(' · ')].filter(Boolean).join(' — ').slice(0,300);
+ let sl=String(o.title||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,50);if(!sl||sl.length<3)sl='landing-'+dayAgo(0).slice(5).replace('-','');const used=(D.settings.landingsAll||[]).map(l=>l.slug);let s2=sl,k=2;while(used.includes(s2))s2=sl+'-'+k++;x.slug=s2;
+ if(!x.headline)notes.push('No headline found — please write one.');if(!x.heroImg)notes.push('No main image found.');if(fi<0)notes.push('No order form found in the file — the products below must be ticked by hand.');
+ return {x,notes}}
+/* match product names from the file with our products */
+function lpiMatch(names){const ps=D.products.filter(p=>p.active!==0);const nz=s=>String(s||'').toLowerCase().replace(/reenlo/g,'').replace(/[^a-z0-9ঀ-৿]+/g,' ').trim();const tok=s=>new Set(nz(s).split(' ').filter(t=>t.length>1));
+ const pids=[],miss=[];for(const n of names){let best=null,bs=0;const tn=tok(n);for(const p of ps){if(nz(p.name)==nz(n)){best=p;bs=9;break}const tp=tok(p.name);let c=0;tn.forEach(t=>{if(tp.has(t))c++});const sc=c/Math.max(tn.size,tp.size,1);if(sc>bs){bs=sc;best=p}}
+  if(best&&bs>=0.6){if(!pids.includes(best.id))pids.push(best.id)}else miss.push(n)}return {pids,miss}}
+async function lpImport(file){if(file.size>20e6){toast('File is too large (max 20 MB)');return}
+ toast('Reading '+file.name+'…');const raw=await file.text();let W=[],names=[],meta={},direct=null;
+ try{const tx=raw.replace(/^﻿/,'').trim();
+  if(/^[\[{"]/.test(tx)){let j=JSON.parse(tx);if(typeof j=='string')j=JSON.parse(j);
+   if(j&&j.type=='reenlo-landing'&&j.page){direct=j}
+   else{const flows=Array.isArray(j)?j:[j];const steps=flows.flatMap(f=>(f.steps||[]).map(s=>({...s,flow:f.title})));const unwrap=v=>{while(Array.isArray(v)&&v.length==1&&typeof v[0]=='string')v=v[0];if(typeof v=='string'){try{v=JSON.parse(v)}catch(e){v=[]}}return Array.isArray(v)?v:[]};
+    const st=steps.find(s=>/landing|checkout|optin/.test(s.type||'')&&unwrap((s.meta||{})._elementor_data).length)||steps.find(s=>s.post_content)||(j.content?{meta:{_elementor_data:j.content},title:j.title}:null);
+    if(!st)throw new Error('This file has no landing page inside.');
+    const m=st.meta||{};const one=v=>Array.isArray(v)?v[0]:v;const tree=unwrap(m._elementor_data);W=tree.length?lpiElem(tree):[];
+    const doc=new DOMParser().parseFromString('<body>'+(st.post_content||'')+'</body>','text/html');if(!W.length)W=lpiHtml(doc);names=lpiProds(doc);
+    meta={title:st.title||st.flow||'',btn:lpiTxt(one(m['wcf-checkout-place-order-button-text'])||''),policy:/refund|রিফান্ড|রিটার্ন/i.test(st.post_content||'')};
+    if(steps.some(s=>s.type=='thankyou'))meta.thanks=1}}
+  else{const doc=new DOMParser().parseFromString(tx,'text/html');W=lpiHtml(doc);names=lpiProds(doc);const pb=doc.querySelector('#place_order,button[name=woocommerce_checkout_place_order]');
+   meta={title:(doc.querySelector('title')||{}).textContent||'',btn:pb?lpiTxt(pb.textContent||pb.value):'',policy:/refund|রিফান্ড|রিটার্ন/i.test(doc.body?doc.body.textContent:'')};meta.title=meta.title.split(/[|–—]/)[0].trim()}
+ }catch(e){toast('Could not read this file: '+e.message);return}
+ let x,notes=[],miss=[];
+ if(direct){x={...direct.page,on:false};const used=(D.settings.landingsAll||[]).map(l=>l.slug);let s2=x.slug||'landing',k=2;while(used.includes(s2))s2=(x.slug||'landing')+'-'+k++;x.slug=s2;
+  const r=lpiMatch(direct.products||[]);x.pids=r.pids;miss=r.miss;if(x.defPid&&!x.pids.includes(x.defPid))x.defPid=x.pids[0];}
+ else{if(!W.length){toast('Nothing usable was found in this file.');return}const r=lpiMap(W,meta);x=r.x;notes=r.notes;const pm=lpiMatch(names);x.pids=pm.pids;x.defPid=pm.pids[0];miss=pm.miss;if(meta.thanks)notes.push('The file also has a thank-you page — your site keeps using its own Thank-you page (Website Content → Thank-you page).');
+  if(x._offerPrice){const ps=D.products.filter(p=>x.pids.includes(p.id));if(ps.length&&ps.some(p=>p.price!=x._offerPrice))notes.push('The file says the offer price is ৳'+x._offerPrice+', but the ticked product'+(ps.length>1?'s cost':' costs')+' '+ps.map(p=>'৳'+p.price).join(' / ')+' on this site. The page always shows the product price — change it in Products if needed.')}delete x._offerPrice;if(/ডেলিভারি চার্জ.{0,20}(ফ্রি|ফ্রী)|free (delivery|shipping)/i.test(x.offers||''))notes.push('The page says delivery is free, but the order form uses this site’s normal delivery charges. Change the delivery charge text or the shipping settings if needed.')}
+ const urls=[x.logoImg,x.heroImg,...(x.gallery||[]),...(x.banners||[])].filter(u=>/^https?:\/\//i.test(u||''));
+ if(urls.length&&$('#lpicopy')&&$('#lpicopy').checked){toast('Copying '+urls.length+' images to this server…');try{const r=await api('/api/admin/landings/fetchimgs',{urls});const sw=u=>r.map[u]||u;x.logoImg=sw(x.logoImg);x.heroImg=sw(x.heroImg);x.gallery=(x.gallery||[]).map(sw);x.banners=(x.banners||[]).map(sw);if(r.fail.length)notes.push(r.fail.length+' image'+(r.fail.length>1?'s':'')+' could not be copied and still load from the old website: '+r.fail.map(f=>f.split(' — ')[0].split('/').pop()).join(', '))}catch(e){notes.push('Images could not be copied ('+e.message+') — they still load from the old website.')}}
+ const info=`<div class="lpinote"><b>✅ Imported from ${esc(file.name)}</b><span>${[x.headline?'headline':'',x.heroImg?'main image':'',(x.gallery||[]).length+(x.banners||[]).length?((x.gallery||[]).length+(x.banners||[]).length)+' more images':'',x.offers?'offer points':'',x.features?String(x.features).split('\n').length+' features':'',x.oldPrice?'old price ৳'+x.oldPrice:'',x.pids.length?x.pids.length+' product'+(x.pids.length>1?'s':'')+' matched':''].filter(Boolean).join(' · ')}</span>
+ ${miss.length?`<p class="lpiw">⚠ Not found on this site: <b>${miss.map(esc).join(', ')}</b> — tick the right product${miss.length>1?'s':''} under “Order form”.</p>`:''}${notes.map(n=>`<p class="lpiw">⚠ ${esc(n)}</p>`).join('')}<p>Nothing is saved yet. Check everything below, then press <b>Save landing page</b>. <b>Page is live</b> is off, so customers will not see it until you tick it.</p></div>`;
+ lpEditor({...(D.settings.landingsAll||[])[0],agree:'',why:'',whyTitle:'',sub:'',formSub:'',badge:'',priceLabel:'',ctaEvery:3,...x},'',info)}
+function lpExport(i){const x=(D.settings.landingsAll||[])[i];if(!x)return;const abs=u=>u&&/^\//.test(u)?location.origin+u:u;const page={...x,logoImg:abs(x.logoImg),heroImg:abs(x.heroImg),gallery:(x.gallery||[]).map(abs),banners:(x.banners||[]).map(abs)};delete page.pids;
+ const products=(x.pids||[]).map(id=>(D.products.find(p=>p.id==id)||{}).name).filter(Boolean);const out={type:'reenlo-landing',v:1,exported:new Date().toISOString(),from:location.host,products,page};
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));a.download='landing-'+x.slug+'.json';document.body.appendChild(a);a.click();a.remove();toast('Exported /'+x.slug)}
 const LPF=[['Page',[['slug','Page address — reenlobd.com/…','slug'],['on','Page is live','b'],['style','Design','style'],['font','Font for the whole page','font'],['metaTitle','Browser / share title'],['metaDesc','Share description (Facebook preview)','ta']]],
 ['Top section',[['logoImg','Logo image (classic design)','img1'],['headline','Big headline — put words between *stars* to make them red','ta'],['heroImg','Main picture under the headline (classic design)','img1'],['oldLabel','Text before the old price'],['oldPrice','Old price, crossed out (৳, 0 = hide)','n'],['offerLabel','Text before the offer price (the price itself comes from the products)'],['offers','Offer points (one per line)','ta'],['gallery','Image slider under the offer points (one link per line)','img'],['cta','Order button text'],['badge','Small badge (modern design)'],['sub','Line under the headline (modern design)'],['priceLabel','Label next to the price (modern design)']]],
 ['Banner images',[['banners','Banner images (one link per line, top to bottom)','img'],['ctaEvery','Images per slider / order button after every … banners','n']]],
@@ -2656,7 +2766,7 @@ const LPF=[['Page',[['slug','Page address — reenlobd.com/…','slug'],['on','P
 ['Why buy from us',[['whyTitle','Section title'],['why','Points (one per line — leave empty to hide the section)','ta'],['cta2','Button text']]],
 ['Order form',[['pids','Products in the form','prods'],['formTitle','Form title'],['formSub','Line under the form title'],['nameLabel','Name label'],['phoneLabel','Phone label'],['addrLabel','Address label'],['payNote','Payment note'],['agree','Policy tick text (leave empty for no tick box)'],['btn','Order button text'],['confirmNote','Note under the button','ta']]],
 ['Policy & help',[['showPolicy','Show refund/return policy at the bottom','b'],['policyTitle','Policy title'],['helpTitle','Help pop-up title (shown if an order fails)'],['helpPhone','Help phone number']]]];
-function lpEditor(x,orig){const ps=D.products.filter(p=>p.active!==0);const f=([k,l,ty])=>{const v=x[k];
+function lpEditor(x,orig,info){const ps=D.products.filter(p=>p.active!==0);const f=([k,l,ty])=>{const v=x[k];
 if(ty=='b')return `<label style="display:flex;gap:10px;align-items:center;font-weight:800"><input type="checkbox" data-lk="${k}" ${v?'checked':''} style="width:20px;height:20px;flex:none"> ${l}</label>`;
 if(ty=='ta')return `<label>${l}<textarea data-lk="${k}" rows="${['features','why','offers'].includes(k)?6:2}" style="height:auto;padding:10px 12px">${esc(v||'')}</textarea></label>`;
 if(ty=='n')return `<label>${l}<input type="number" min="0" data-lk="${k}" value="${+v||0}"></label>`;
@@ -2667,7 +2777,7 @@ if(ty=='slug')return `<label>${l}<div class="urlbox"><span>reenlobd.com/</span><
 if(ty=='img')return `<label>${l}<textarea data-lk="${k}" id="lp_${k}" rows="4" style="height:auto;padding:10px 12px;font-size:13px">${esc((v||[]).join('\n'))}</textarea></label><label class="btn s" style="justify-self:start;cursor:pointer">Upload images<input type="file" accept="image/*" multiple data-lpup="${k}" hidden></label>`;
 if(ty=='prods')return `<div><b style="font-size:13px">${l}</b><div style="max-height:220px;overflow:auto;border:1px solid #e5e5e5;border-radius:10px;padding:8px;margin-top:4px;display:grid;gap:4px">${ps.map(p=>`<label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" data-lpp="${p.id}" ${(x.pids||[]).includes(p.id)?'checked':''} style="width:18px;height:18px;flex:none"> ${esc(p.name)} <span class="note">৳${p.price}</span></label>`).join('')}</div><label style="margin-top:8px">Selected first (pre-ticked)<select data-lk="defPid">${ps.map(p=>`<option value="${p.id}" ${x.defPid==p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label></div>`;
 return `<label>${l}<input data-lk="${k}" value="${esc(v||'')}"></label>`};
-modal(`<form class="f" id="lpef" data-orig="${esc(orig||'')}" style="min-width:min(760px,86vw)"><h3 style="margin:0">${orig?'Edit landing page':'New landing page'}</h3><p class="note" style="margin:0">Text can be in Bangla or English. Images: paste links or upload.</p>
+modal(`<form class="f" id="lpef" data-orig="${esc(orig||'')}" style="min-width:min(760px,86vw)"><h3 style="margin:0">${orig?'Edit landing page':'New landing page'}</h3><p class="note" style="margin:0">Text can be in Bangla or English. Images: paste links or upload.</p>${info||''}
 ${LPF.map(([h,fs],i)=>`<details class="thg" ${i<2?'open':''}><summary>${h}</summary><div style="display:grid;gap:10px;padding:10px 2px 4px">${fs.map(f).join('')}</div></details>`).join('')}
 <div class="fx" style="margin:0;position:sticky;bottom:0;background:#fff;padding-top:10px"><button type="button" class="btn" data-a="mclose">Cancel</button>${orig?`<a class="btn" href="/${esc(orig)}" target="_blank" rel="noopener">View page ↗</a>`:''}<button class="btn p">Save landing page</button></div></form>`)}
 IC.msg=ic('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>');IC.phone=ic('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>');IC.copy=ic('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>');IC.pin=ic('<path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>');IC.user=ic('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>');IC.lock=ic('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>');IC.ext=ic('<path d="M14 3h7v7M10 14 21 3M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>');IC.sort=ic('<path d="m7 15 5 5 5-5M7 9l5-5 5 5"/>');IC.wa2=ic('<path d="M3 21l1.6-4.6A8.5 8.5 0 1 1 8 19.6z"/>');
@@ -3539,6 +3649,7 @@ case 'migdom':{const d=$('#migdom').value;if(d&&!confirm('Make '+d+' the main ad
 case 'lpnew':{const L=D.settings.landingsAll||[];const base=L[0]||{};lpEditor({...base,slug:'',on:true},'');break}
 case 'lpedit':{const x=(D.settings.landingsAll||[])[+el.dataset.i];lpEditor(x,x.slug);break}
 case 'lpdup':{const x=(D.settings.landingsAll||[])[+el.dataset.i];lpEditor({...x,slug:x.slug+'-2'},'');break}
+case 'lpexp':lpExport(+el.dataset.i);break;
 case 'lpdel':{const x=(D.settings.landingsAll||[])[+el.dataset.i];if(confirm('Delete the landing page /'+x.slug+'? Links to it will stop working.'))await act('/api/admin/landings/delete',{slug:x.slug},'Landing page deleted');break}
 case 'dtab':{const k=el.dataset.k;if(k=='overview'){S.v='overview'}else{S.v='dash';S.dtab=k}render();window.scrollTo(0,0);setTimeout(()=>{const t=document.querySelector('.dtl .on');if(t)t.parentNode.scrollLeft=t.offsetLeft-t.parentNode.clientWidth/2+t.clientWidth/2},0);break}
 case 'dops':{const b=(S.dops||[]).find(x=>x.k==el.dataset.k);if(b)orderModal(b.label,b.L.slice().sort((x,y)=>ageH(since(y))-ageH(since(x))),b.hint+'. Tap an order to open it.');break}
@@ -3941,6 +4052,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.x
 document.addEventListener('input',e=>{const t=e.target;if(t.id=='wq'&&S.wo){S.wo.q=t.value;const p=t.selectionStart;render();const n=$('#wq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.wf&&S.wo){S.wo[t.dataset.wf]=t.value;render()}});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset)return;const st=S.dd;if(!st)return;if(t.dataset.dr){st[t.dataset.dr]=t.value;if(t.dataset.dr=='main')st.shift=0;render()}else if(t.dataset.df){st[t.dataset.df]=t.value;render()}else if(t.dataset.dk){st[t.dataset.dk]=t.value;render()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.lpimp!==undefined&&t.files&&t.files[0]){const f=t.files[0];t.value='';lpImport(f).catch(x=>toast(x.message))}});
 document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||t.dataset.lpup===undefined||!t.files||!t.files.length)return;const ta=$('#lp_'+t.dataset.lpup);for(const file of t.files){if(file.size>8e6){toast(file.name+' is too large (max 8 MB)');continue}toast('Uploading '+file.name+'…');const data=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(file)});try{const r=await api('/api/admin/upload',{data});if(ta)ta.value=t.dataset.one?r.url:(ta.value.trim()?ta.value.trim()+'\n':'')+r.url}catch(x){toast(x.message)}}toast('Uploaded — press Save landing page');t.value=''});
 document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||t.dataset.upt===undefined||!t.files||!t.files[0])return;const file=t.files[0];if(file.size>8e6){toast('Image is too large (max 8 MB)');return}
 toast('Uploading…');const data=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(file)});
