@@ -2482,40 +2482,44 @@ function oldLink(pathname) { // returns a new path for an old WooCommerce/WordPr
   if (/^\/(contact-us|about|about-us)$/.test(pth)) return '/contact';
   if (/^\/(wp-admin|wp-login\.php)/.test(pth)) return '/admin';
   return null; }
-const imgRefs = () => { const urls = new Set(); const add = v => { if (typeof v === 'string' && /^https?:\/\//i.test(v) && /\.(jpe?g|png|webp)(\?.*)?$/i.test(v)) urls.add(v); };
+/* Pictures from the old WordPress site (reenlo.com/wp-content/uploads/...) are copied to this server and every
+   link to them anywhere in the data (products, descriptions, orders, reviews, landing pages, settings) is rewritten. */
+const WP_RX = /https?:\/\/(?:www\.)?reenlo\.com\/wp-content\/uploads\/[^\s"'<>()\\]+?\.(?:jpe?g|png|webp)(?:\?[^\s"'<>()\\]*)?(?=$|[\s"'<>()\\,])/gi;
+const IMG_SKIP_KV = new Set(['imgmap', 'imgjob_last', 'tfa', 'tfa_pending', 'tfa_log']);
+const imgRefs = () => { const urls = new Set(); const scan = t => { if (t && /reenlo\.com\/wp-content/i.test(t)) for (const m of String(t).matchAll(WP_RX)) urls.add(m[0]); };
+  for (const r of db.prepare('SELECT data FROM docs').all()) scan(r.data); for (const r of db.prepare('SELECT k,v FROM kv').all()) if (!IMG_SKIP_KV.has(r.k)) scan(r.v);
+  const add = v => { if (typeof v === 'string' && /^https?:\/\//i.test(v) && /\.(jpe?g|png|webp)(\?.*)?$/i.test(v)) urls.add(v); };
+  for (const h of kget('hero', []) || []) { add(h.img); add(h.imgM); } for (const c of kget('cats', []) || []) add(c.img); add((kget('footer', {}) || {}).logo); for (const l of landings()) { (l.gallery || []).forEach(add); (l.banners || []).forEach(add); add(l.heroImg); add(l.logoImg); }
   for (const x of all('products')) { add(x.img); (x.gallery || []).forEach(add); (x.vars || []).forEach(v => (v.imgs || []).forEach(add)); (x.colors || []).forEach(c => add(c.img)); }
-  for (const h of kget('hero', []) || []) { add(h.img); add(h.imgM); } for (const c of kget('cats', []) || []) add(c.img); add((kget('footer', {}) || {}).logo); for (const l of landings()) { (l.gallery || []).forEach(add); (l.banners || []).forEach(add); add(l.heroImg); add(l.logoImg); } return [...urls]; };
-async function lpFetchImgs(list, myHost) { const urls = [...new Set((Array.isArray(list) ? list : []).map(x => str(x, 600)).filter(x => /^https?:\/\/[^\s"'<>]+$/i.test(x)))].slice(0, 60);
-      const map = kget('imgmap', {}) || {}; const out = {}; const fail = []; fs.mkdirSync(path.join(DATA_DIR, 'uploads'), { recursive: true });
-      for (const u of urls) { try { const h = new URL(u); const hn = h.hostname.toLowerCase();
-          if ((hn === myHost || HOSTS.includes(hn)) && /^\/(uploads|banners)\//.test(h.pathname)) { out[u] = h.pathname; continue; }
-          if (map[u]) { out[u] = map[u]; continue; }
-          if (/^(localhost|0\.|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[)/.test(hn) || !hn.includes('.')) throw new Error('blocked address');
-          const r = await fetch(u.replace(/^http:/i, 'https:'), { signal: AbortSignal.timeout(30000), headers: { 'user-agent': 'REENLO-import/1.0' } }); if (!r.ok) throw new Error('HTTP ' + r.status);
-          const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 15e6) throw new Error('too large'); const sig = buf.subarray(0, 12).toString('hex');
-          const ext = sig.startsWith('ffd8ff') ? 'jpg' : sig.startsWith('89504e47') ? 'png' : sig.startsWith('52494646') && buf.subarray(8, 12).toString() === 'WEBP' ? 'webp' : ''; if (!ext) throw new Error('not a JPG/PNG/WebP image');
-          const base = (decodeURIComponent(h.pathname).split('/').pop() || 'img').replace(/\.[a-z0-9]+$/i, '').replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/-+/g, '-').slice(-60);
-          const fn = 'lp-' + crypto.createHash('sha1').update(buf).digest('hex').slice(0, 10) + '-' + base + '.' + ext;
-          fs.writeFileSync(path.join(DATA_DIR, 'uploads', fn), buf); map[u] = '/uploads/' + fn; out[u] = map[u]; } catch (e) { fail.push(u + ' — ' + e.message); } }
-      kset('imgmap', map); return { map: out, fail }; }
+  return [...urls]; };
 let imgJob = null;
 async function moveImages() {
-  const urls = imgRefs(); const map = kget('imgmap', {}) || {}; imgJob = { state: 'running', total: urls.length, done: 0, ok: 0, fail: [] };
+  const urls = imgRefs(); const map = kget('imgmap', {}) || {}; imgJob = { state: 'running', total: urls.length, done: 0, ok: 0, fail: [], started: bdNow() };
   fs.mkdirSync(path.join(DATA_DIR, 'uploads'), { recursive: true });
   for (const u of urls) {
-    try { if (!map[u]) { const rel = (u.match(/\/wp-content\/uploads\/(.+?)(\?.*)?$/i) || [])[1] || new URL(u).pathname; let dr = rel; try { dr = decodeURIComponent(rel); } catch (e) {} const fn = wpFile(dr);
-        const r = await fetch(u, { signal: AbortSignal.timeout(30000), headers: { 'user-agent': 'REENLO-migrate/1.0' } }); if (!r.ok) throw new Error('HTTP ' + r.status);
-        const buf = Buffer.from(await r.arrayBuffer()); const sig = buf.subarray(0, 12).toString('hex');
-        if (!(sig.startsWith('ffd8ff') || sig.startsWith('89504e47') || (sig.startsWith('52494646') && buf.subarray(8, 12).toString() === 'WEBP'))) throw new Error('not an image');
-        fs.writeFileSync(path.join(DATA_DIR, 'uploads', fn), buf); map[u] = '/uploads/' + fn; kset('imgmap', map); }
+    try { if (!map[u]) { const rel = (u.match(/\/wp-content\/uploads\/(.+?)(\?.*)?$/i) || [])[1] || new URL(u).pathname; let dr = rel; try { dr = decodeURIComponent(rel); } catch (e) {} const fn = wpFile(dr); const fp = path.join(DATA_DIR, 'uploads', fn);
+        if (!fs.existsSync(fp)) { let buf = null, lastErr = '';
+          for (const tryU of [u.replace(/^http:/i, 'https:'), u.replace(/^https?:\/\/(www\.)?/i, 'https://www.')]) { try { const r = await fetch(tryU, { signal: AbortSignal.timeout(30000), headers: { 'user-agent': 'Mozilla/5.0 REENLO-migrate/1.1' } }); if (!r.ok) throw new Error('HTTP ' + r.status); buf = Buffer.from(await r.arrayBuffer()); break; } catch (e) { lastErr = e.message; } }
+          if (!buf) { const alt = [dr.replace(/-\d{2,4}x\d{2,4}(\.[a-z]+)$/i, '$1'), dr.replace(/-scaled(\.[a-z]+)$/i, '$1')].map(wpFile).find(x => x !== fn && fs.existsSync(path.join(DATA_DIR, 'uploads', x))); if (alt) { map[u] = '/uploads/' + alt; kset('imgmap', map); imgJob.ok++; imgJob.done++; continue; } throw new Error(lastErr || 'download failed'); } const sig = buf.subarray(0, 12).toString('hex');
+          if (!(sig.startsWith('ffd8ff') || sig.startsWith('89504e47') || (sig.startsWith('52494646') && buf.subarray(8, 12).toString() === 'WEBP'))) throw new Error('not an image');
+          fs.writeFileSync(fp, buf); }
+        map[u] = '/uploads/' + fn; kset('imgmap', map); }
       imgJob.ok++; } catch (e) { imgJob.fail.push(u + ' — ' + e.message); }
     imgJob.done++; }
-  const sw = v => (typeof v === 'string' && map[v]) ? map[v] : v;
-  for (const x of all('products')) { const before = JSON.stringify(x); x.img = sw(x.img); x.gallery = (x.gallery || []).map(sw); (x.vars || []).forEach(v => { v.imgs = (v.imgs || []).map(sw); }); (x.colors || []).forEach(c => { c.img = sw(c.img); }); if (JSON.stringify(x) !== before) put('products', x); }
-  kset('hero', (kget('hero', []) || []).map(h => ({ ...h, img: sw(h.img), ...(h.imgM ? { imgM: sw(h.imgM) } : {}) }))); kset('cats', (kget('cats', []) || []).map(c => ({ ...c, img: sw(c.img) })));
-  const f = kget('footer', {}) || {}; if (f.logo) kset('footer', { ...f, logo: sw(f.logo) });
-  kset('landings', landings().map(l => ({ ...l, gallery: (l.gallery || []).map(sw), banners: (l.banners || []).map(sw), heroImg: sw(l.heroImg), logoImg: sw(l.logoImg) })));
-  imgJob.state = 'done'; imgJob.finished = bdNow(); kset('imgjob_last', imgJob); }
+  // rewrite every link we now have a copy of
+  const sw = t => String(t).replace(WP_RX, m => map[m] || m); let changed = 0;
+  const upd = db.prepare('UPDATE docs SET data=? WHERE col=? AND id=?');
+  for (const r of db.prepare('SELECT col,id,data FROM docs').all()) { if (!/reenlo\.com\/wp-content/i.test(r.data)) continue; const n = sw(r.data); if (n !== r.data) { upd.run(n, r.col, r.id); changed++; } }
+  for (const r of db.prepare('SELECT k,v FROM kv').all()) { if (IMG_SKIP_KV.has(r.k) || !/reenlo\.com\/wp-content/i.test(r.v)) continue; const n = sw(r.v); if (n !== r.v) { db.prepare('UPDATE kv SET v=? WHERE k=?').run(n, r.k); changed++; } }
+  const swv = v => (typeof v === 'string' && map[v]) ? map[v] : v;
+  for (const x of all('products')) { const before = JSON.stringify(x); x.img = swv(x.img); x.gallery = (x.gallery || []).map(swv); (x.vars || []).forEach(v => { v.imgs = (v.imgs || []).map(swv); }); (x.colors || []).forEach(c => { c.img = swv(c.img); }); if (JSON.stringify(x) !== before) put('products', x); }
+  kset('hero', (kget('hero', []) || []).map(h => ({ ...h, img: swv(h.img), ...(h.imgM ? { imgM: swv(h.imgM) } : {}) }))); kset('cats', (kget('cats', []) || []).map(c => ({ ...c, img: swv(c.img) })));
+  const f = kget('footer', {}) || {}; if (f.logo) kset('footer', { ...f, logo: swv(f.logo) });
+  kset('landings', landings().map(l => ({ ...l, gallery: (l.gallery || []).map(swv), banners: (l.banners || []).map(swv), heroImg: swv(l.heroImg), logoImg: swv(l.logoImg) })));
+  imgJob.state = 'done'; imgJob.changed = changed; imgJob.left = imgRefs().length; imgJob.finished = bdNow(); kset('imgjob_last', imgJob); console.log('pictures copied from the old site:', imgJob.ok, 'ok,', imgJob.fail.length, 'failed,', imgJob.left, 'links left'); }
+// copy automatically: shortly after start, then every 6 hours while old links remain
+const imgAuto = () => { try { if (imgJob && imgJob.state === 'running') return; if (imgRefs().length) moveImages().catch(e => { imgJob = { ...(imgJob || {}), state: 'error', error: e.message }; }); } catch (e) { console.error('image auto copy', e.message); } };
+setTimeout(imgAuto, 45e3); setInterval(imgAuto, 6 * 3600e3);
 http.createServer(async (req, res) => {
   for (const [k, v] of Object.entries(SEC)) res.setHeader(k, v);
   let url; try { url = new URL(req.url || '/', 'http://x'); } catch (e) { res.writeHead(400); return res.end(); }
@@ -2524,7 +2528,8 @@ http.createServer(async (req, res) => {
     if (md && HOSTS.includes(host) && host !== md && !url.pathname.startsWith('/api/') && !url.pathname.startsWith('/admin')) { res.writeHead(301, { location: 'https://' + md + url.pathname + url.search }); return res.end(); }
     if (url.pathname.startsWith('/api/') || url.pathname === '/health' || CAT_FEEDS[url.pathname]) return await api(req, res, url);
     const wpm = url.pathname.match(/^\/wp-content\/uploads\/(.+)$/i);
-    if (wpm) { const fn = wpFile(decodeURIComponent(wpm[1])); return fs.readFile(path.join(DATA_DIR, 'uploads', fn), (err, buf) => { if (err) { res.writeHead(404); return res.end('Not found'); }
+    if (wpm) { let rel = ''; try { rel = decodeURIComponent(wpm[1]); } catch (e) { rel = wpm[1]; } let fn = wpFile(rel); if (!fs.existsSync(path.join(DATA_DIR, 'uploads', fn))) { const base = rel.replace(/-\d{2,4}x\d{2,4}(\.[a-z]+)$/i, '$1'); const alt = [base, base.replace(/(\.[a-z]+)$/i, '-scaled$1'), rel.replace(/-scaled(\.[a-z]+)$/i, '$1')].map(wpFile).find(x => fs.existsSync(path.join(DATA_DIR, 'uploads', x))); if (alt) fn = alt; }
+      return fs.readFile(path.join(DATA_DIR, 'uploads', fn), (err, buf) => { if (err) { res.writeHead(404); return res.end('Not found'); }
         res.writeHead(200, { 'content-type': /\.png$/i.test(fn) ? 'image/png' : /\.webp$/i.test(fn) ? 'image/webp' : 'image/jpeg', 'cache-control': 'public, max-age=604800' }); res.end(buf); }); }
     const ol = oldLink(url.pathname); if (ol && ol !== url.pathname) { res.writeHead(301, { location: ol }); return res.end(); }
     const sm = url.pathname.match(/^\/(banners|uploads)\/([a-z0-9][a-z0-9._-]*\.(jpg|jpeg|png|webp))$/i);
