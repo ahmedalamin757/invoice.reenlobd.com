@@ -36,7 +36,7 @@ header.h{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px soli
 .ib{width:44px;height:44px;border:0;background:none;border-radius:12px;display:grid;place-items:center;position:relative}
 .ib:hover{background:var(--ivory)}
 .ib svg{width:24px;height:24px}
-.logo{height:26px;width:auto;display:block;cursor:pointer}
+.logo{height:var(--lh,26px);width:auto;max-width:min(60vw,320px);object-fit:contain;display:block;cursor:pointer}@media(max-width:700px){.logo{height:var(--lhm,26px)}}
 .right{display:flex;justify-content:flex-end;gap:4px}
 .badge{position:absolute;top:4px;right:2px;background:var(--red);color:#fff;font-size:11px;font-weight:800;min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center;padding:0 4px}
 /* drawers */
@@ -641,7 +641,9 @@ footer a:hover,footer .fl:hover{color:#fff}
 <!--STORE-->
 <script>
 {
-const LW='/banners/reenlo-logo-white-v1.webp', LR='/banners/reenlo-logo-red-v1.webp';
+let LW='/banners/reenlo-logo-white-v1.webp', LR='/banners/reenlo-logo-red-v1.webp', LRW=480, LRH=91;
+const lpLg=L=>L.logoImg||((D&&D.settings.brand)||{}).lpLogo||'';
+function brApply(){const b=(D&&D.settings&&D.settings.brand)||{};if(b.logo){LR=IM(b.logo,640);LRW=b.logoW||'';LRH=b.logoH||''}}
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tk=n=>'৳'+Number(n||0).toLocaleString('en-IN');
@@ -786,7 +788,7 @@ return `<div class="ann ${a.pause?'ph':''}" style="background:${esc(a.bg)};color
 const catType=id=>({backpack:'backpack',travel:'travel',cross:'cross',gym:'gym'}[id]||'backpack');
 function header(){const n=cart.reduce((a,c)=>a+c.qty,0);const cats=D.settings.cats;return `<header class="h"><div class="wrap hrow">
 <div><button class="ib" data-a="menu" aria-label="Menu">${I.menu}</button></div>
-<img class="logo" src="${LR}" width="480" height="91" alt="REENLO" data-a="home">
+<img class="logo" src="${esc(LR)}" ${LRW?`width="${LRW}" height="${LRH}"`:''} alt="${esc((D.settings.brand||{}).name||'REENLO')}" data-a="home">
 <div class="right"><button class="ib" data-a="search" aria-label="Search">${I.search}</button><button class="ib" data-a="cart" aria-label="Cart">${I.cart}<span class="badge" id="cbadge" style="display:${n?'grid':'none'}">${n}</span></button></div></div></header>
 <div class="ov" id="ov" data-a="close"></div>
 <aside class="dr l" id="mdr"><div class="drh"><img src="${LR}" alt="REENLO" style="height:18px"><button class="ib" data-a="close" aria-label="Close">${I.x}</button></div><div class="drb">
@@ -957,7 +959,7 @@ function lpProds(L){return (L.pids||[]).map(id=>P(id)).filter(Boolean)}
 function lpQ(L){if(!S.lpq||S.lpqFor!=L.slug){S.lpqFor=L.slug;S.lpq={};const ps=lpProds(L);const d=ps.find(p=>p.id==L.defPid)||ps[0];if(d)S.lpq[d.id]=1}return S.lpq}
 function lpLines(L){const q=lpQ(L);return lpProds(L).filter(p=>q[p.id]>0).map(p=>({pid:p.id,v:p.vars[0].n,qty:q[p.id]}))}
 function lpTotals(L){const Ls=lpLines(L);const sub=Ls.reduce((a,c)=>a+unit(c)*c.qty,0);const sh=D.settings.ship;const free=!!L.freeShip||Ls.some(c=>P(c.pid)?.freeShip)||(sh.free&&sub>=sh.free);const ship=free?0:(S.lpZone=='in'?+sh.in:+sh.out);return {sub,ship,free,total:sub+ship}}
-function lpHead(){const F=D.settings.footer||{};const L=LPg(S.lp);const tel=String(L.helpPhone||F.phone||'').replace(/[^\d+]/g,'');return `<header class="lph"><div class="lpw lphr"><a data-a="home" aria-label="REENLO home"><img src="${LR}" alt="REENLO" height="30"></a>${tel?`<a class="lpcall" href="tel:${esc(tel)}">${I.phone}<span>${esc(L.helpPhone||F.phone)}</span></a>`:''}</div></header>`}
+function lpHead(){const F=D.settings.footer||{};const L=LPg(S.lp);const tel=String(L.helpPhone||F.phone||'').replace(/[^\d+]/g,'');return `<header class="lph"><div class="lpw lphr"><a data-a="home" aria-label="REENLO home"><img src="${esc(IM(L.logoImg||(D.settings.brand||{}).lpLogo||LR,400))}" alt="REENLO" height="30" style="width:auto"></a>${tel?`<a class="lpcall" href="tel:${esc(tel)}">${I.phone}<span>${esc(L.helpPhone||F.phone)}</span></a>`:''}</div></header>`}
 function lpCta(t){return `<div class="lpctaw"><button class="lpcta" data-a="lpgo">${I.cart}<span>${esc(t)}</span></button></div>`}
 function vLanding(){const L=LPg(S.lp);const ps=lpProds(L);const price=ps.length?Math.min(...ps.map(p=>p.price)):0;const g=L.gallery||[];const gi=Math.min(S.lpImg||0,Math.max(0,g.length-1));const q=lpQ(L);const t=lpTotals(L);const dr=S.lpd||{};
 const off=L.oldPrice>price&&price?Math.round((1-price/L.oldPrice)*100):0;const feats=lines2(L.features).map(x=>{const [a,...b]=x.split('|');return [a.trim(),b.join('|').trim()]});
@@ -1028,7 +1030,7 @@ function cfSig(L,price){const old=+L.oldPrice||0;const save=old>price&&price?old
  const imgs=[...(L.gallery||[]),...(L.banners||[])].filter(Boolean);const why=lines2(L.why);const cta=L.cta||'অর্ডার করুন';
  const go=(t,c='')=>`<a class="sgbtn ${c}" data-a="lpgo" href="#ordernow"><span>${esc(t)}</span><i>→</i></a>`;
  const priceBox=`<div class="sgprice">${price?`<b>৳${bn(price)}</b>`:''}${old&&old>price?`<s>৳${bn(old)}</s>`:''}${save?`<em>${bn(save)} টাকা সাশ্রয়</em>`:''}</div>`;
- return `<header class="sgbar"><div class="sgw">${L.logoImg?`<img src="${esc(IM(L.logoImg,400))}" alt="REENLO">`:'<b>REENLO</b>'}<a class="sgbtn sm" data-a="lpgo" href="#ordernow">${esc(cta)}</a></div></header>
+ return `<header class="sgbar"><div class="sgw">${lpLg(L)?`<img src="${esc(IM(lpLg(L),400))}" alt="REENLO">`:'<b>REENLO</b>'}<a class="sgbtn sm" data-a="lpgo" href="#ordernow">${esc(cta)}</a></div></header>
 <section class="sghero"><div class="sgw sghg"><div class="sgtxt">
 ${L.badge?`<span class="sgbadge">${esc(L.badge)}</span>`:''}<h1 class="sgh1">${redMark(L.headline)}</h1>${L.sub?`<p class="sgsub">${esc(L.sub)}</p>`:''}
 ${priceBox}<div class="sgcta">${go(cta)}</div>
@@ -1044,7 +1046,7 @@ const bans=L.banners||[];const per=Math.max(1,+L.ctaEvery||3);const groups=[];fo
 const tel=String(L.helpPhone||F.phone||'');const sel=ps.find(p=>q[p.id]>0);
 const BL=L.style=='blocks'&&String(L.layout||'').trim();const SG=L.style=='signature';
 lpFont(L.font||'Baloo Da 2');return `<div class="cf${BL?' cfbl':''}${SG?' cfsg':''}" style="--cff:'${esc(L.font||'Baloo Da 2')}'">${SG?cfSig(L,price):BL?cfBlocks(L,price):`<section class="cfs cfhero"><div class="cfw">
-${L.logoImg?`<div class="cflogo"><img src="${esc(IM(L.logoImg,400))}" alt="REENLO"></div>`:''}
+${lpLg(L)?`<div class="cflogo"><img src="${esc(IM(lpLg(L),400))}" alt="REENLO"></div>`:''}
 <h1 class="cfh1">${redMark(L.headline)}</h1>
 ${L.heroImg?`<img class="cfhimg" ${SS(L.heroImg,'(max-width:700px) 100vw, 700px')} alt="" fetchpriority="high">`:''}
 ${L.oldPrice?`<h2 class="cfah">${esc(L.oldLabel||'')} <span class="cfhl x">${bn(L.oldPrice)} টাকা<svg viewBox="0 0 500 150" preserveAspectRatio="none"><path d="M497.4,23.9C301.6,40,155.9,80.6,4,144.4"/><path d="M14.1,27.6c204.5,20.3,393.8,74,467.3,111.7"/></svg></span></h2>`:''}
@@ -1184,7 +1186,7 @@ if(f.id=='lpf'){if(!S.busy)lpOrder();return}
 if(f.id=='trf'){const phone=v('tph');try{const r=await api('/api/track?'+new URLSearchParams({phone}));S.tr={...r,phone}}catch(x){S.tr={phone,err:x.message}}render();return}
 if(f.id=='rvf'){const btn=f.querySelector('button.p');btn.disabled=true;btn.textContent='Sending…';try{await api('/api/reviews',{body:{pid:S.pid,name:v('rn'),phone:v('rph'),rating:+v('rr'),text:v('rt'),photos:revPhotos}});revPhotos=[];closeModal();toast('Thanks! Your review will appear after approval.')}catch(x){$('#rerr').textContent=x.message;btn.disabled=false;btn.textContent='Submit'}return}
 });
-(async()=>{try{D=(()=>{try{const e=document.getElementById('__D');return e&&JSON.parse(e.textContent)}catch(x){return null}})()||await api('/api/store');trkInit()}catch(e){$('#app').innerHTML='<div style="padding:60px 20px;text-align:center;font-weight:800">We could not load the shop. Please refresh the page.</div>';return}
+(async()=>{try{D=(()=>{try{const e=document.getElementById('__D');return e&&JSON.parse(e.textContent)}catch(x){return null}})()||await api('/api/store');brApply();trkInit()}catch(e){$('#app').innerHTML='<div style="padding:60px 20px;text-align:center;font-weight:800">We could not load the shop. Please refresh the page.</div>';return}
 const u=new URLSearchParams(location.search);if(u.get('preview')&&location.pathname=='/order-received'){const ps=D.products.slice(0,2);S.view='thanks';S.order={id:'1024',date:new Date().toISOString(),name:'Rahim Uddin',phone:'01712345678',addr:'House 12, Road 5, Mohammadpur, Dhaka',zone:'in',pay:'cod',items:ps.map((p,i)=>({pid:p.id,name:p.name,v:(p.vars[0]||{}).n,img:imgOf(p),qty:i+1,price:p.price})),sub:ps.reduce((a,p,i)=>a+p.price*(i+1),0),ship:60,disc:0};S.order.total=S.order.sub+60;render();setTitle();return}
 if(u.get('order')){let info={};try{info=JSON.parse(sessionStorage.getItem('reenlo_last'))||{}}catch(e){}
 S.view='thanks';S.order={...(info.id==u.get('order')?info:{}),id:u.get('order'),pay:u.get('pay')};history.replaceState(null,'','/')}
