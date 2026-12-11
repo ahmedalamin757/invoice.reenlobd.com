@@ -578,6 +578,54 @@ footer a:hover,footer .fl:hover{color:#fff}
 .cfrows{list-style:none;margin:0;padding:0;font:700 21px/1.45 var(--cff),sans-serif;color:#000}.cfrows li{padding:10px 0}.cfrows li+li{border-top:2px dashed #ddd}.cfbh{margin:0}.cfbp{margin:0;text-align:center;font:500 18px/1.6 var(--cff),sans-serif}
 .cfctry{display:grid;gap:4px}.cfctry span{color:#777;font-weight:400}.cfctry b{font-weight:700;padding:6px 0}.cfpolbox{max-height:260px;overflow:auto;border:1px solid #ddd;border-radius:6px;padding:12px;margin:10px 0;font-size:13px;line-height:1.6;background:#fafafa}.cfpolbox>b{display:block;font-size:15px;margin-bottom:6px}
 @media(max-width:767px){.cfrows{font-size:17px}.cfrows li{padding:6px 0}.cfbsec{padding:30px 10px}}
+
+/* signature landing */
+.cfsg{--sg:#A60002;--sgd:#7a0001;--ink:#1b0b0b;--cream:#fbf6f1;--line:#ecdfd4;background:var(--cream);color:var(--ink)}
+.sgw{max-width:1160px;margin:0 auto;padding:0 20px}
+.sgbar{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}.sgbar .sgw{display:flex;align-items:center;justify-content:space-between;height:64px}.sgbar img{height:30px;width:auto}
+.sgbtn{display:inline-flex;align-items:center;gap:12px;background:var(--sg);color:#fff;text-decoration:none;border-radius:999px;padding:16px 30px;font:700 19px/1 var(--cff),sans-serif;box-shadow:0 12px 26px -10px rgba(166,0,2,.55);transition:transform .15s,background .15s;cursor:pointer}
+.sgbtn i{font-style:normal;transition:transform .2s}.sgbtn:hover{background:var(--sgd)}.sgbtn:hover i{transform:translateX(4px)}.sgbtn:active{transform:scale(.97)}
+.sgbtn.sm{padding:10px 18px;font-size:15px;box-shadow:none}
+.sghero{background:radial-gradient(120% 90% at 85% 10%,#fff 0,#fff 35%,var(--cream) 75%);padding:48px 0 56px;overflow:hidden}
+.sghg{display:grid;grid-template-columns:1.05fr 1fr;gap:48px;align-items:center}
+.sgbadge{display:inline-block;border:1px solid rgba(166,0,2,.25);color:var(--sg);background:#fff;border-radius:999px;padding:6px 14px;font:700 13px var(--cff),sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.sgh1{font:800 clamp(34px,4.6vw,58px)/1.15 var(--cff),sans-serif;margin:18px 0 12px;letter-spacing:-.01em}.sgh1 .cfr{color:var(--sg)}
+.sgsub{font:500 19px/1.6 var(--cff),sans-serif;color:#5b4a46;margin:0 0 22px;max-width:520px}
+.sgprice{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 14px;margin:0 0 24px}.sgprice b{font:800 48px/1 var(--cff),sans-serif;color:var(--sg)}.sgprice s{font:600 24px var(--cff),sans-serif;color:#9a8a86}
+.sgprice em{font:700 14px var(--cff),sans-serif;font-style:normal;background:#e9f7ee;color:#0f7a3a;border-radius:999px;padding:6px 12px}
+.sgcta{margin:0 0 26px}.sgcta.c{text-align:center;margin:36px 0 0}
+.sgchips{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;font:600 16px var(--cff),sans-serif}.sgchips li{display:flex;gap:10px;align-items:center}
+.sgchips i{flex:none;width:26px;height:26px;border-radius:50%;background:rgba(166,0,2,.08);color:var(--sg);display:grid;place-items:center;font-size:14px}
+.sgimg{position:relative}.sgimg::before{content:"";position:absolute;inset:8% -6% -4% 10%;background:var(--sg);border-radius:32px;transform:rotate(4deg);opacity:.08}
+.sgimg img{position:relative;width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:28px;box-shadow:0 40px 70px -35px rgba(27,11,11,.45);background:#eee}
+.sggal{padding:20px 0 64px}.sggrid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.sggrid figure{margin:0;border-radius:22px;overflow:hidden;background:#eee}.sggrid figure.wide{grid-column:1/-1}
+.sggrid img{width:100%;height:auto;display:block;object-fit:cover;aspect-ratio:1/1;transition:transform .5s}.sggrid figure.wide img{aspect-ratio:16/9}.sggrid figure:hover img{transform:scale(1.03)}
+.sgfeat{background:#fff;padding:72px 0;border-block:1px solid var(--line)}
+.sgkick{text-align:center;color:var(--sg);font:700 13px var(--cff),sans-serif;letter-spacing:.25em;text-transform:uppercase;margin:0 0 8px}
+.sgh2{text-align:center;font:800 clamp(28px,3.4vw,42px)/1.2 var(--cff),sans-serif;margin:0 0 36px}
+.sgcards{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.sgcard{display:flex;gap:14px;align-items:flex-start;background:var(--cream);border:1px solid var(--line);border-radius:18px;padding:18px 20px;transition:transform .2s,box-shadow .2s}.sgcard:hover{transform:translateY(-2px);box-shadow:0 18px 30px -22px rgba(27,11,11,.35)}
+.sgcard i{flex:none;width:34px;height:34px;border-radius:10px;background:var(--sg);color:#fff;display:grid;place-items:center;font-size:17px}
+.sgcard b{display:block;font:700 18px/1.35 var(--cff),sans-serif}.sgcard span{display:block;font:500 15.5px/1.55 var(--cff),sans-serif;color:#5b4a46;margin-top:3px}
+.sgwhy{background:linear-gradient(135deg,#8c0002,#A60002 55%,#c21a1c);color:#fff;padding:72px 0}.sgh2.w{color:#fff}
+.sgwg{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.sgwc{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:24px 18px;text-align:center}
+.sgwc i{width:52px;height:52px;margin:0 auto 14px;border-radius:16px;background:#fff;color:var(--sg);display:grid;place-items:center}.sgwc i svg{width:26px;height:26px}.sgwc b{font:700 17px/1.45 var(--cff),sans-serif}
+.sgtag{text-align:center;margin:40px 0 0;font:italic 600 clamp(22px,3vw,34px) Georgia,serif;opacity:.9;letter-spacing:.02em}
+.cfsg .cfform{background:var(--cream);border-top:0;padding:72px 16px}.cfsg .cfw{max-width:1100px}
+.cfsg .cfcard{border:1px solid var(--line);border-top:6px solid var(--sg);border-radius:24px;padding:36px 40px 40px;box-shadow:0 40px 80px -50px rgba(27,11,11,.35)}
+.cfsg .cfh2f{color:var(--ink);font:800 clamp(26px,3vw,38px)/1.25 var(--cff),sans-serif}
+.cfsg .cfopt{border-radius:14px;border-color:var(--line)}.cfsg .cfopt.on{border-color:var(--sg);box-shadow:0 0 0 1px var(--sg);background:#fff8f8}.cfsg .cfopt.on .cfrad{border-color:var(--sg)}.cfsg .cfon em{color:var(--sg)}
+.cfsg .cff input{border:1.5px solid #dccfc5;border-radius:12px}.cfsg .cff input:focus{border-color:var(--sg);box-shadow:0 0 0 3px rgba(166,0,2,.12)}
+.cfsg .cfpay{background:var(--cream);border-radius:16px}.cfsg .cfplace{background:var(--sg);border-radius:14px;color:#fff;box-shadow:0 14px 28px -14px rgba(166,0,2,.7)}.cfsg .cfplace:hover{transform:none;background:var(--sgd);color:#fff}
+.cfsg .cfag a{color:var(--sg)}.cfsg .cfsh{font-weight:700}
+.sgsticky{display:none}
+@media(max-width:900px){.sghg{grid-template-columns:1fr;gap:28px}.sgimg{order:-1}.sgwg{grid-template-columns:1fr 1fr}.sgcards{grid-template-columns:1fr}}
+@media(max-width:600px){.sgw{padding:0 14px}.sghero{padding:22px 0 36px}.sgh1{margin-top:12px}.sgsub{font-size:16.5px}.sgprice b{font-size:40px}.sgchips{grid-template-columns:1fr;font-size:15px}.sgbtn{width:100%;justify-content:center;font-size:18px}.sgbtn.sm{width:auto}
+.sggal{padding:6px 0 40px}.sggrid{gap:10px}.sggrid figure{border-radius:16px}.sgfeat,.sgwhy{padding:48px 0}.sgcard{padding:14px 16px}.sgcard b{font-size:16.5px}.sgcard span{font-size:14.5px}.sgwc{padding:18px 12px}.sgwc b{font-size:15px}
+.cfsg .cfform{padding:40px 8px 90px}.cfsg .cfcard{padding:24px 12px;border-radius:18px}
+.sgsticky{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;align-items:center;justify-content:space-between;gap:12px;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px -18px rgba(0,0,0,.35)}
+.sgsticky div{display:grid;line-height:1.1}.sgsticky s{color:#9a8a86;font-size:13px}.sgsticky b{color:var(--sg);font:800 24px var(--cff),sans-serif}.sgsticky .sgbtn{width:auto;padding:13px 22px;font-size:16px}
+.cfsg .cffoot{padding-bottom:90px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -957,12 +1005,30 @@ function cfBlocks(L,price){let first=1;const out=[[]];for(const raw of String(L.
  if(h)out[out.length-1].push(h)}
  return out.filter(x=>x.length).map((b,i)=>`<section class="cfs ${i?'cfbsec':'cfhero'}"><div class="cfw cfbw2">${b.join('')}</div></section>`).join('')}
 const bnD=s=>String(s||'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[^\d]/g,'');
+/* "Signature" landing design — REENLO's own layout built from the classic fields */
+const SG_CHK='<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+const SG_ICO=['<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/><path d="m9 12 2 2 4-4"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4h13v11H1z"/><path d="M14 8h4l3 3v4h-7"/><circle cx="5.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/></svg>'];
+function cfSig(L,price){const old=+L.oldPrice||0;const save=old>price&&price?old-price:0;const offers=lines2(L.offers).map(x=>x.replace(/^[^\p{L}\p{N}]+/u,'').trim()).filter(Boolean);
+ const feats=lines2(L.features).map(x=>{const [a,...b]=x.split('|');return [a.replace(/^[^\p{L}\p{N}]+/u,'').trim(),b.join('|').trim()]}).filter(f=>f[0]);
+ const imgs=[...(L.gallery||[]),...(L.banners||[])].filter(Boolean);const why=lines2(L.why);const cta=L.cta||'অর্ডার করুন';
+ const go=(t,c='')=>`<a class="sgbtn ${c}" data-a="lpgo" href="#ordernow"><span>${esc(t)}</span><i>→</i></a>`;
+ const priceBox=`<div class="sgprice">${price?`<b>৳${bn(price)}</b>`:''}${old&&old>price?`<s>৳${bn(old)}</s>`:''}${save?`<em>${bn(save)} টাকা সাশ্রয়</em>`:''}</div>`;
+ return `<header class="sgbar"><div class="sgw">${L.logoImg?`<img src="${esc(L.logoImg)}" alt="REENLO">`:'<b>REENLO</b>'}<a class="sgbtn sm" data-a="lpgo" href="#ordernow">${esc(cta)}</a></div></header>
+<section class="sghero"><div class="sgw sghg"><div class="sgtxt">
+${L.badge?`<span class="sgbadge">${esc(L.badge)}</span>`:''}<h1 class="sgh1">${redMark(L.headline)}</h1>${L.sub?`<p class="sgsub">${esc(L.sub)}</p>`:''}
+${priceBox}<div class="sgcta">${go(cta)}</div>
+${offers.length?`<ul class="sgchips">${offers.map(x=>`<li><i>${SG_CHK}</i>${esc(x)}</li>`).join('')}</ul>`:''}</div>
+${L.heroImg?`<div class="sgimg"><img src="${esc(L.heroImg)}" alt="" fetchpriority="high"></div>`:''}</div></section>
+${imgs.length?`<section class="sggal"><div class="sgw"><div class="sggrid n${Math.min(imgs.length,4)}">${imgs.map((u,i)=>`<figure class="${i==imgs.length-1&&imgs.length%2?'wide':''}"><img src="${esc(u)}" alt="" loading="lazy"></figure>`).join('')}</div></div></section>`:''}
+${feats.length?`<section class="sgfeat"><div class="sgw"><p class="sgkick">Carry Your Confidence</p><h2 class="sgh2">${esc(L.featTitle||'বৈশিষ্ট্য')}</h2><div class="sgcards">${feats.map(f=>`<div class="sgcard"><i>${SG_CHK}</i><div><b>${esc(f[0])}</b>${f[1]?`<span>${esc(f[1])}</span>`:''}</div></div>`).join('')}</div><div class="sgcta c">${go(cta)}</div></div></section>`:''}
+${why.length?`<section class="sgwhy"><div class="sgw"><h2 class="sgh2 w">${esc(L.whyTitle||'REENLO-র প্রতিশ্রুতি')}</h2><div class="sgwg">${why.map((x,i)=>`<div class="sgwc"><i>${SG_ICO[i%SG_ICO.length]}</i><b>${esc(x)}</b></div>`).join('')}</div><p class="sgtag">Carry Your Confidence</p></div></section>`:''}`}
+function sgSticky(L,price){const old=+L.oldPrice||0;return `<div class="sgsticky"><div>${old>price?`<s>৳${bn(old)}</s>`:''}<b>৳${bn(price)}</b></div><a class="sgbtn" data-a="lpgo" href="#ordernow"><span>${esc(L.cta||'অর্ডার করুন')}</span></a></div>`}
 function vCF(){const L=LPg(S.lp);const F=D.settings.footer||{};const ps=lpProds(L);const price=ps.length?Math.min(...ps.map(p=>p.price)):0;const q=lpQ(L);const t=lpTotals(L);const dr=S.lpd||{};
 const feats=lines2(L.features).map(x=>{const [a,...b]=x.split('|');return [a.trim(),b.join('|').trim()]});
 const bans=L.banners||[];const per=Math.max(1,+L.ctaEvery||3);const groups=[];for(let i=0;i<bans.length;i+=per)groups.push(bans.slice(i,i+per));
 const tel=String(L.helpPhone||F.phone||'');const sel=ps.find(p=>q[p.id]>0);
-const BL=L.style=='blocks'&&String(L.layout||'').trim();
-return `<div class="cf${BL?' cfbl':''}" style="--cff:'${esc(L.font||'Baloo Da 2')}'">${BL?cfBlocks(L,price):`<section class="cfs cfhero"><div class="cfw">
+const BL=L.style=='blocks'&&String(L.layout||'').trim();const SG=L.style=='signature';
+return `<div class="cf${BL?' cfbl':''}${SG?' cfsg':''}" style="--cff:'${esc(L.font||'Baloo Da 2')}'">${SG?cfSig(L,price):BL?cfBlocks(L,price):`<section class="cfs cfhero"><div class="cfw">
 ${L.logoImg?`<div class="cflogo"><img src="${esc(L.logoImg)}" alt="REENLO"></div>`:''}
 <h1 class="cfh1">${redMark(L.headline)}</h1>
 ${L.heroImg?`<img class="cfhimg" src="${esc(L.heroImg)}" alt="" fetchpriority="high">`:''}
@@ -975,8 +1041,8 @@ ${feats.length?`<section class="cfs cffeat"><div class="cfw"><h2 class="cfh2">${
 ${lines2(L.why).length?`<section class="cfs cfwhy"><div class="cfw"><h2 class="cfh2b">${esc(L.whyTitle)}</h2><ul class="cflist big">${lines2(L.why).map(x=>`<li><i>${CHK_I}</i><span><b class="cfr">${esc(x)}</b></span></li>`).join('')}</ul><div class="cfbw"><a class="cfbtn alt" data-a="lpgo" href="#ordernow">${CART_I}<span>${esc(L.cta2)}</span></a></div></div></section>`:''}`}
 <section class="cfform" id="ordernow"><div class="cfw"><div class="cfcard"><h2 class="cfh2f">${esc(L.formTitle)}</h2>
 <form id="lpf" class="cfco" novalidate><div class="cfcol">
-${BL?'<h3 class="cfsh">Choose Your Style</h3>':''}<div class="cfopts">${ps.map(p=>{const v=p.vars[0];const n=q[p.id]||0;const out=avail(v)<=0;const im=imgOf(p,v);return `<div class="cfopt ${n?'on':''} ${out?'out':''}"><button type="button" class="cfsel" data-a="cfsel" data-id="${p.id}" ${out?'disabled':''}><span class="cfrad"></span>${im?`<img src="${esc(im)}" alt="" loading="lazy">`:''}<span class="cfon"><b>${esc(p.name)}</b><em>${tk(p.price)}${out?' · Out of stock':''}</em></span></button>${n?`<div class="cfq"><button type="button" data-a="lpq" data-id="${p.id}" data-d="-1" aria-label="Less">−</button><b>${n}</b><button type="button" data-a="lpq" data-id="${p.id}" data-d="1" aria-label="More">+</button></div>`:''}</div>`}).join('')}</div>
-<h3 class="cfsh">${BL?'Billing &amp; Shipping':'Billing details'}</h3>
+${BL||SG?'<h3 class="cfsh">'+(SG?'রং বেছে নিন':'Choose Your Style')+'</h3>':''}<div class="cfopts">${ps.map(p=>{const v=p.vars[0];const n=q[p.id]||0;const out=avail(v)<=0;const im=imgOf(p,v);return `<div class="cfopt ${n?'on':''} ${out?'out':''}"><button type="button" class="cfsel" data-a="cfsel" data-id="${p.id}" ${out?'disabled':''}><span class="cfrad"></span>${im?`<img src="${esc(im)}" alt="" loading="lazy">`:''}<span class="cfon"><b>${esc(p.name)}</b><em>${tk(p.price)}${out?' · Out of stock':''}</em></span></button>${n?`<div class="cfq"><button type="button" data-a="lpq" data-id="${p.id}" data-d="-1" aria-label="Less">−</button><b>${n}</b><button type="button" data-a="lpq" data-id="${p.id}" data-d="1" aria-label="More">+</button></div>`:''}</div>`}).join('')}</div>
+<h3 class="cfsh">${SG?'ডেলিভারির তথ্য':BL?'Billing &amp; Shipping':'Billing details'}</h3>
 <label class="cff">${esc(L.nameLabel)} <abbr>*</abbr><input id="lpn" autocomplete="name" value="${esc(dr.name||'')}"></label>
 ${BL?'<div class="cff cfctry">Country / Region <span>(optional)</span><b>Bangladesh</b></div>':''}<label class="cff">${esc(L.addrLabel)} <abbr>*</abbr><input id="lpa" autocomplete="street-address" value="${esc(dr.addr||'')}"></label>
 <label class="cff">${esc(L.phoneLabel)} <abbr>*</abbr><input id="lpp" type="tel" inputmode="numeric" maxlength="11" autocomplete="tel" value="${esc(dr.phone||'')}"></label>
@@ -984,12 +1050,12 @@ ${t.free?'':`<div class="cfzone"><span>Delivery area</span><label><input type="r
 </div><div class="cfcol cfrev"><h3 class="cfsh">Your order</h3>
 <table class="cftab"><thead><tr><th>Product</th><th>Subtotal</th></tr></thead><tbody>${lpLines(L).map(c=>{const p=P(c.pid);return `<tr><td>${esc(p.name)} <strong>× ${c.qty}</strong></td><td>${tk(unit(c)*c.qty)}</td></tr>`}).join('')||'<tr><td colspan="2">একটি পণ্য বেছে নিন</td></tr>'}</tbody>
 <tfoot><tr><th>Subtotal</th><td>${tk(t.sub)}</td></tr><tr><th>Shipping</th><td>${t.ship?tk(t.ship):'ডেলিভারি চার্জ সম্পূর্ণ ফ্রি'}</td></tr><tr class="tot"><th>Total</th><td>${tk(t.total)}</td></tr></tfoot></table>
-<div class="cfpay"><label class="cfpm"><input type="radio" checked> ${BL?'ক্যাশ অন ডেলিভারি':'Cash on delivery'}</label><div class="cfpbox">${esc(L.payNote)}</div>
-${BL&&L.showPolicy&&pageOf('refund').body?`<div class="cfpolbox"><b>${esc(L.policyTitle||pageOf('refund').title)}</b><div class="rich">${md(pageOf('refund').body)}</div></div>`:''}${L.agree?`<label class="cfag"><input type="checkbox" id="lpag" ${dr.ag?'checked':''}> <span>${esc(L.agree)}</span> <a data-a="lppol">(read)</a> <abbr>*</abbr></label>`:''}
+<div class="cfpay"><label class="cfpm"><input type="radio" checked> ${BL||SG?'ক্যাশ অন ডেলিভারি':'Cash on delivery'}</label><div class="cfpbox">${esc(L.payNote)}</div>
+${(BL||SG)&&L.showPolicy&&pageOf('refund').body?`<div class="cfpolbox"><b>${esc(L.policyTitle||pageOf('refund').title)}</b><div class="rich">${md(pageOf('refund').body)}</div></div>`:''}${L.agree?`<label class="cfag"><input type="checkbox" id="lpag" ${dr.ag?'checked':''}> <span>${esc(L.agree)}</span> <a data-a="lppol">(read)</a> <abbr>*</abbr></label>`:''}
 <p class="lperr" id="lperr"></p><button class="cfplace" ${S.busy?'disabled':''}>${S.busy?'Placing order…':esc(L.btn)}${S.busy?'':` ${tk(t.total)}`}</button></div></div></form>
 <h3 class="cfnote">${esc(L.confirmNote)}</h3></div></div></section>
 <footer class="cffoot"><div class="cfw"><div class="cffr"><ul class="cfci">${tel?`<li>${I.phone}<a href="tel:${esc(tel.replace(/[^\d+]/g,''))}">${esc(tel)}</a></li>`:''}${F.email?`<li>✉ <a href="mailto:${esc(F.email)}">${esc(F.email)}</a></li>`:''}${F.addr?`<li>📍 ${esc(F.addr)}</li>`:''}</ul>
-<nav class="cfnav">${['privacy','refund','terms'].map(k=>`<a data-a="page" data-id="${k}">${esc(pageOf(k).title)}</a>`).join('')}</nav></div>${F.copy?`<p class="cfcopy">${esc(F.copy)}</p>`:''}</div></footer></div>`}
+<nav class="cfnav">${['privacy','refund','terms'].map(k=>`<a data-a="page" data-id="${k}">${esc(pageOf(k).title)}</a>`).join('')}</nav></div>${F.copy?`<p class="cfcopy">${esc(F.copy)}</p>`:''}</div></footer>${SG&&price?sgSticky(L,price):''}</div>`}
 function cfAfter(){document.querySelectorAll('.cfcar').forEach(c=>{const tr=c.querySelector('.cftrack');const dots=[...c.querySelectorAll('.cfdots button')];const upd=()=>{const w=tr.firstElementChild?.getBoundingClientRect().width||1;const i=Math.round(tr.scrollLeft/w);dots.forEach((d,j)=>d.classList.toggle('on',j==i))};tr.addEventListener('scroll',()=>{clearTimeout(tr._t);tr._t=setTimeout(upd,60)},{passive:true});upd()})}
 function carGo(k,d,abs){const c=document.querySelector(`.cfcar[data-car="${k}"] .cftrack`);if(!c)return;const w=c.firstElementChild.getBoundingClientRect().width;const max=c.scrollWidth-c.clientWidth;let x=abs!=null?abs*w:c.scrollLeft+d*w;if(abs==null){if(x>max+4)x=0;if(x<-4)x=max}c.scrollTo({left:x,behavior:'smooth'})}
 /* ---------- render ---------- */
