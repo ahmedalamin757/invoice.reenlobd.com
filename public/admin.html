@@ -1745,10 +1745,10 @@ function ctSync(){if(!S.cd)return;document.querySelectorAll('#ctbox [data-ck]').
 function vCats(){if(!S.cd)S.cd=D.settings.cats.map(c=>({...c}));const L=S.cd;const mains=L.filter(c=>!c.parent||!L.some(x=>x.id==c.parent));
 const pc=id=>D.products.filter(p=>p.cat==id||(p.cats||[]).includes(id)).length;
 const dirty=JSON.stringify(L.map(({id,name,parent,hero,img,slug})=>[id,name,parent||'',hero?1:0,img||'',slug||'']))!==JSON.stringify(D.settings.cats.map(({id,name,parent,hero,img,slug})=>[id,name,parent||'',hero?1:0,img||'',slug||'']));
-const url=c=>`<label class="cturl"><span>reenlobd.com/category/</span><input data-ck="slug" data-cid="${esc(c.id)}" value="${esc(c.slug||'')}" placeholder="${esc(ctSlug(c.name)||c.id)}" spellcheck="false"></label>`;
+const url=c=>{const p=c.parent&&L.find(x=>x.id==c.parent);return `<label class="cturl"><span>reenlobd.com/product-category/${p?esc(p.slug||ctSlug(p.name)||'…')+'/':''}</span><input data-ck="slug" data-cid="${esc(c.id)}" value="${esc(c.slug||'')}" placeholder="${esc(ctSlug(c.name)||c.id)}" spellcheck="false"><span style="padding:0 10px 0 2px">/</span></label>`};
 const tools=(c,arr)=>{const i=arr.indexOf(c);return `<div class="cttools"><span class="note">${pc(c.id)} product${pc(c.id)==1?'':'s'}</span><button type="button" class="btn s" data-a="ctmv" data-cid="${esc(c.id)}" data-d="-1" ${i==0?'disabled':''} title="Move up">↑</button><button type="button" class="btn s" data-a="ctmv" data-cid="${esc(c.id)}" data-d="1" ${i==arr.length-1?'disabled':''} title="Move down">↓</button><button type="button" class="btn s ctdel" data-a="ctdel" data-cid="${esc(c.id)}" title="Delete">Delete</button></div>`};
 const anim=`<div class="ctanim"><b>Hero category animation</b><label style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="checkbox" id="catspin" ${D.settings.catSpin?'checked':''} style="width:18px;height:18px"> Slide the hero category pictures on the home page</label><label style="display:grid;gap:4px;font-weight:700;${D.settings.catSpin?'':'opacity:.5'}">Speed: <span id="csv">${D.settings.catSpeed||18}s per round (lower = faster)</span><input type="range" id="catspeed" min="4" max="60" value="${D.settings.catSpeed||18}" style="height:auto;padding:0" ${D.settings.catSpin?'':'disabled'}></label><p class="note" style="margin:0">These two save automatically.</p></div>`;
-return `<div class="ph"><div><h1>Categories</h1><p>Main categories with their sub-categories. Each one can have its own web address. A picture is only needed for main categories shown on the home page (Hero).</p></div></div>
+return `<div class="ph"><div><h1>Categories</h1><p>Main categories with their sub-categories. Each one has its own web address, in the same form as the old WordPress links (/product-category/main/sub/). A picture is only needed for main categories shown on the home page (Hero).</p></div></div>
 <div id="ctbox">${mains.map(m=>{const subs=L.filter(x=>x.parent==m.id);return `<div class="card ctm">
 <div class="cthd"><span class="ctlbl">Main category</span>${tools(m,mains)}</div>
 <div class="ctgrid"><label>Name<input data-ck="name" data-cid="${esc(m.id)}" value="${esc(m.name)}" placeholder="e.g. Duffel &amp; Gym Bag"></label><div><span class="ctl">Web address</span>${url(m)}</div></div>
@@ -1761,7 +1761,7 @@ ${anim}`}
 async function ctSave(){ctSync();const L=S.cd.map(c=>({...c}));for(const c of L)if(!c.name){toast('Every category needs a name');return}
  const ids=new Set(L.filter(c=>!c._new).flatMap(c=>[c.id,ctSlug(c.slug||c.name)]));const map={};for(const c of L.filter(c=>c._new)){let b=ctSlug(c.slug||c.name)||'category';let id=b,k=2;while(ids.has(id))id=b+'-'+k++;ids.add(id);map[c.id]=id;c.id=id;delete c._new}
  L.forEach(c=>{if(map[c.parent])c.parent=map[c.parent]});
- const seen={};for(const c of L){if(!c.slug)continue;const s=ctSlug(c.slug);if(seen[s]){toast('Two categories use the address /category/'+s+' — please change one');return}seen[s]=1}
+ const seen={};for(const c of L){if(!c.slug)continue;const s=ctSlug(c.slug);if(seen[s]){toast('Two categories use the address '+s+' — please change one');return}seen[s]=1}
  await act('/api/admin/content',{cats:L},'Categories saved');S.cd=null;render()}
 
 /* ---------- mobile bottom navigation ---------- */

@@ -725,6 +725,7 @@ let cart=[];try{cart=JSON.parse(localStorage.getItem('reenlo_cart2'))||[]}catch(
 const saveCart=()=>{try{localStorage.setItem('reenlo_cart2',JSON.stringify(cart))}catch(e){};const b=$('#cbadge');if(b){const n=cart.reduce((a,c)=>a+c.qty,0);b.textContent=n;b.style.display=n?'grid':'none'}};
 const P=id=>D.products.find(p=>p.id==id);
 const C=id=>D.settings.cats.find(c=>c.id==id);
+const catUrl=c=>{const p=c.parent&&C(c.parent);return '/product-category/'+(p?(p.slug||p.id)+'/':'')+(c.slug||c.id)+'/'};
 const colors=p=>p.vars.map(v=>v.hex);
 const avail=v=>v.back?999:v.stock==null?999:v.stock;
 const catIds=id=>[id,...D.settings.cats.filter(x=>x.parent==id).map(x=>x.id)];
@@ -754,11 +755,11 @@ function closeModal(){$('#modal').classList.remove('on')}
 const slug=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 const purl=p=>'/product/'+(p.url||slug(p.name)+'-'+p.id);
 const PAGE_PATH={privacy:'privacy-policy',refund:'refund-and-returns-policy',terms:'terms-and-conditions',contact:'contact'};
-function pathOf(){switch(S.view){case 'product':{const p=P(S.pid);return p?purl(p):'/'}case 'list':return S.cat?'/category/'+(C(S.cat)?.slug||S.cat):'/shop';case 'checkout':return '/checkout';case 'track':return '/track-order';case 'page':return '/'+(PAGE_PATH[S.page]||'contact');case 'thanks':return '/order-received';case 'landing':return '/'+S.lp;default:return '/'}}
+function pathOf(){switch(S.view){case 'product':{const p=P(S.pid);return p?purl(p):'/'}case 'list':return S.cat&&C(S.cat)?catUrl(C(S.cat)):'/shop';case 'checkout':return '/checkout';case 'track':return '/track-order';case 'page':return '/'+(PAGE_PATH[S.page]||'contact');case 'thanks':return '/order-received';case 'landing':return '/'+S.lp;default:return '/'}}
 function fromPath(path){path=decodeURIComponent(path).replace(/\/+$/,'')||'/';let m;
 if((m=path.match(/^\/product\/([a-z0-9-]+)$/))){const q=D.products.find(x=>x.url&&x.url===m[1]);if(q)return {view:'product',pid:q.id,img:0,color:null,qty:1}}
 if((m=path.match(/^\/product\/.*?(\d+)$/))&&P(+m[1]))return {view:'product',pid:+m[1],img:0,color:null,qty:1};
-if((m=path.match(/^\/category\/([\w-]+)$/))){const k=m[1].toLowerCase();const c=D.settings.cats.find(x=>x.slug==k)||C(k)||D.settings.cats.find(x=>(x.oldSlugs||[]).includes(k));if(c)return {view:'list',cat:c.id,f:null}}
+if((m=path.match(/^\/(?:product-category|category)\/((?:[\w-]+\/)*[\w-]+)$/))){const sg=m[1].toLowerCase().split('/');const k=sg[sg.length-1];const cs=D.settings.cats;const sl=x=>x.slug||x.id;const c=cs.find(x=>sl(x)==k&&(sg.length<2||!x.parent||sl(C(x.parent)||{})==sg[sg.length-2]))||cs.find(x=>sl(x)==k)||C(k)||cs.find(x=>(x.oldSlugs||[]).includes(k));if(c)return {view:'list',cat:c.id,f:null}}
 if((m=path.match(/^\/([a-z0-9-]+)$/))&&LPg(m[1]))return {view:'landing',lp:m[1]};
 if(path=='/shop')return {view:'list',cat:null,f:null};if(path=='/checkout')return {view:'checkout'};if(path=='/track-order')return {view:'track',tr:null};
 const pg=Object.keys(PAGE_PATH).find(k=>'/'+PAGE_PATH[k]==path);if(pg)return {view:'page',page:pg};if(path!='/')VIS.nf=path;return {view:'home'}}
