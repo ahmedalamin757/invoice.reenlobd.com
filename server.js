@@ -1922,6 +1922,7 @@ async function api(req, res, url) {
       try { const j = await mGet(a, 'act_' + a.id, { fields: 'name,currency,account_status,timezone_name' }); return send(res, 200, { ok: 1, msg: 'Connected · ' + j.name + ' · ' + j.currency + ' · ' + (j.account_status === 1 ? 'Active' : 'Status ' + j.account_status), name: j.name, currency: j.currency }); }
       catch (e) { return send(res, 200, { ok: 0, msg: e.message }); } }
     return send(res, 404, { error: 'Not found' }); }
+  if (parts[0] === 'clienterr' && m === 'POST') { const L = kget('clienterr', []) || []; L.unshift({ at: bdNow(), who, v: str(b.v, 40), msg: str(b.msg, 300), stack: str(b.stack, 1500) }); kset('clienterr', L.slice(0, 50)); console.error('ADMIN PAGE ERROR', who, b.v, b.msg); return send(res, 200, { ok: 1 }); }
   if (parts[0] === 'tiktok' || parts[0] === 'google') { if (!need('marketing')) return; const pk = parts[0], P = PLAT[pk], sub = parts[1];
     const okDate = x => /^\d{4}-\d{2}-\d{2}$/.test(String(x || '')); const idOf = pk === 'tiktok' ? ttId : gId;
     if (sub === 'data') { const from = okDate(b.from) ? b.from : bdToday(), to = okDate(b.to) ? b.to : bdToday(); return send(res, 200, platData(pk, from, to, idOf(b.acc))); }
