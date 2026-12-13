@@ -3284,9 +3284,9 @@ const counts=wCounts();
 const q=w.q.toLowerCase().trim();let L=wBase(w.tab).filter(o=>!q||(o.id+' '+o.name+' '+o.phone+' '+o.addr+' '+o.items.map(c=>c.name).join(' ')+' '+(o.tags||[]).join(' ')).toLowerCase().includes(q))
 .filter(o=>!w.zone||o.zone==w.zone).filter(o=>!w.site||(w.site=='main'?!/^landing:/.test(o.camp||''):o.camp=='landing:'+w.site)).filter(o=>!w.pid||o.items.some(c=>c.pid==w.pid)).filter(o=>!w.staff||String(o.staff)==w.staff).filter(o=>!w.camp||campOf(o)==w.camp);
 const cc={none:0,t1:0,t2:0,t3:0,talked:0};L.forEach(o=>cc[callSt(o)]++);if(w.call)L=L.filter(o=>callSt(o)==w.call);
-L=L.slice().sort((a,b)=>w.sort=='old'?a.date.localeCompare(b.date)||a.id-b.id:b.date.localeCompare(a.date)||b.id-a.id);const shown=L.slice(0,w.n);
+{const sc=stCmp(s=>s);L=L.slice().sort((a,b)=>w.sort=='old'?-sc(a,b):sc(a,b))}const shown=L.slice(0,w.n);
 const sites=[...new Set(D.orders.filter(isWebOrigin).map(o=>(o.camp||'').startsWith('landing:')?o.camp.slice(8):'').filter(Boolean))];
-S.isel=S.isel||new Set();const IC2=incIn(w.tab).filter(i=>!q||(i.id+' '+(i.name||'')+' '+i.phone+' '+(i.addr||'')+' '+(i.creason||'')).toLowerCase().includes(q)).sort((a,b)=>String(b.upd||b.date||'').localeCompare(String(a.upd||a.date||'')));S.wIds=L.map(o=>o.id);const rowsel=L.length&&L.every(o=>S.sel.has(o.id));
+S.isel=S.isel||new Set();const IC2=incIn(w.tab).filter(i=>!q||(i.id+' '+(i.name||'')+' '+i.phone+' '+(i.addr||'')+' '+(i.creason||'')).toLowerCase().includes(q)).sort((a,b)=>incT(b).localeCompare(incT(a)));S.wIds=L.map(o=>o.id);const rowsel=L.length&&L.every(o=>S.sel.has(o.id));
 return `<div class="wtabs">${WTABS.map(([k,n])=>`<button class="${w.tab==k?'on':''}" data-a="wtab" data-k="${k}">${n} <span>${counts[k].toLocaleString('en-IN')}</span></button>`).join('')}</div>
 <div class="wbar"><label class="wq">${IC.search}<input id="wq" placeholder="Filter orders..." value="${esc(w.q)}"></label><div class="wchips"><button class="btn s ${w.f?'on':''}" data-a="wf">${IC.filter} Filter</button>
 ${Object.entries(CALLC).map(([k,c])=>`<button class="wcc ${w.call==k?'on':''}" style="--b:${c[1]};--c:${c[2]}" data-a="wcall" data-k="${k}">${c[0]} <b>${cc[k]}</b></button>`).join('')}
@@ -3332,13 +3332,14 @@ modal(`<form class="f" id="smf"><h3 style="margin:0">Send Message</h3><label>Cus
 const INC_TAB={'Good No Response':'Good No Response','No Answer':'No Answer','Advance Payment':'Advance Payment','On Hold':'On Hold','Not Interested':'Cancelled'};
 const incOpen=()=>D.incomplete.filter(i=>i.st!='Converted'&&!INC_TAB[i.st]);
 const incIn=t=>D.incomplete.filter(i=>INC_TAB[i.st]==t);
+const incT=i=>{const d=String(i.date||''),s=String(i.stAt||'');return s>d?s:d};
 function wCounts(){return Object.fromEntries(WTABS.map(([k])=>[k,k=='_inc'?incOpen().length:wBase(k).length+incIn(k).length]))}
 const incName=i=>i.name||'';
 const incSite=i=>{const e=((i.meta||{}).entry||'').split('?')[0].replace(/\/$/,'');const lp=(D.settings.landingsAll||[]).find(x=>e.endsWith('/'+x.slug));return lp?'/'+lp.slug:'Main'};
 function vIncList(w){const counts=wCounts();const q=(w.q||'').toLowerCase().trim();
 let L=incOpen().filter(i=>!q||(i.id+' '+(i.name||'')+' '+i.phone+' '+(i.addr||'')+' '+(i.tags||[]).join(' ')+' '+(i.items||[]).map(c=>P(c.pid)?.name||'').join(' ')).toLowerCase().includes(q)).filter(i=>!w.pid||(i.items||[]).some(c=>c.pid==w.pid)).filter(i=>!w.site||incSite(i)==(w.site=='main'?'Main':'/'+w.site)).filter(i=>!w.camp||campOf(i)==w.camp);
 const cc={none:0,t1:0,t2:0,t3:0,talked:0};L.forEach(i=>cc[callSt(i)]++);if(w.call)L=L.filter(i=>callSt(i)==w.call);
-L=L.slice().sort((a,b)=>w.sort=='old'?(a.date||'').localeCompare(b.date||''):(b.date||'').localeCompare(a.date||''));const shown=L.slice(0,w.n||50);
+L=L.slice().sort((a,b)=>w.sort=='old'?incT(a).localeCompare(incT(b)):incT(b).localeCompare(incT(a)));const shown=L.slice(0,w.n||50);
 const sites=(D.settings.landingsAll||[]).map(x=>x.slug);S.isel=S.isel||new Set();S.iIds=L.map(i=>i.id);const rowsel=L.length&&L.every(i=>S.isel.has(i.id));
 return `<div class="wtabs">${WTABS.map(([k,n])=>`<button class="${w.tab==k?'on':''}" data-a="wtab" data-k="${k}">${n} <span>${counts[k].toLocaleString('en-IN')}</span></button>`).join('')}</div>
 <div class="wbar"><label class="wq">${IC.search}<input id="wq" placeholder="Filter orders..." value="${esc(w.q||'')}"></label><div class="wchips"><button class="btn s ${w.f?'on':''}" data-a="wf">${IC.filter} Filter</button>
@@ -3382,7 +3383,7 @@ ${st.open.cust?`<h6 class="srh">Customers <span>· ${C.length}</span></h6>${C.le
 ${st.open.inc?`<h6 class="srh">Incomplete <span>· ${I.length}</span></h6>${I.length?`<div class="scroll srtbl"><table class="wtab"><thead><tr><th></th><th>Created At</th><th>Customer</th><th>Note</th><th>Calls</th><th>Order Items</th><th>Success Rate</th><th>Tags</th><th>Site</th><th>Actions</th></tr></thead><tbody>${(S.isel=S.isel||new Set(),I.slice(0,30).map(iRow).join(''))}</tbody></table></div>`:`<div class="dempty"><p>No incomplete checkouts found for “${esc(st.q)}”.</p></div>`}`:''}`:''}</div>`}
 function srRow(o){const f=fraud(o.phone);const r=f.ratio;const col=r==null?'#94a3b8':r>=80?'#16a34a':r>=55?'#d97706':'#dc2626';const wa='880'+String(o.phone).replace(/^0/,'');const d=new Date(o.date.replace(' ','T'));const lu=((o.log||[]).slice(-1)[0]||'').slice(0,16);const note=(o.notes||[]).slice(-1)[0];
 const sdot={Delivered:'#16a34a',Shipped:'#0ea5e9',Packed:'#7c3aed',Cancelled:'#f97316',Returned:'#dc2626',Lost:'#111'}[o.status]||'#2563eb';const sku=c=>{const p=P(c.pid);const v=p&&p.vars.find(x=>x.n==c.v);return (v&&v.sku)||(p&&p.sku)||c.v};
-return `<tr><td><input type="checkbox" data-a="sel" data-id="${o.id}" ${S.sel.has(o.id)?'checked':''} aria-label="Select"></td><td class="wdt"><b>${d.toLocaleDateString('en-GB')},<br>${d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).toLowerCase()}</b><small>Updated ${ago(lu)}</small></td>
+return `<tr><td><input type="checkbox" data-a="sel" data-id="${o.id}" ${S.sel.has(o.id)?'checked':''} aria-label="Select"></td><td class="wdt"><b>${d.toLocaleDateString('en-GB')},<br>${d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).toLowerCase()}</b>${stLine(o,MGRP,lu)}</td>
 <td><div class="olinv"><b>R${o.id}</b>${o.status=='Pending Return'?`<button class="olrcv" data-a="o1st" data-id="${o.id}" data-s="Returned" title="Parcel received back">✓ Received</button>`:''}<div class="wbulk"><button class="olk" data-a="omenu" data-id="${o.id}" aria-label="Order menu">⋮</button>${S.omenu==o.id?`<div class="wmenu" style="left:0;right:auto"><button data-a="sopen" data-id="${o.id}">Open order</button><button data-a="oprint1" data-id="${o.id}">Print invoice</button><button data-a="wcopy" data-t="R${o.id}">Copy invoice no.</button><button data-a="smsg1" data-id="${o.id}">Send message</button></div>`:''}</div></div></td>
 <td class="wcu"><div><span class="wic">${IC.user}</span>${esc(o.name)}<button class="wib" data-a="wcopy" data-t="${esc(o.name)}">${IC.copy}</button></div><div><span class="wic">${IC.phone}</span>${esc(o.phone)} ${fxPct(o.phone)}<a class="wib" href="tel:${esc(o.phone)}">${IC.phone}</a><a class="wib wag" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">${IC.wa2}</a></div><div class="wad"><span class="wic">${IC.pin}</span><span title="${esc(o.addr)}">${esc(o.addr)}</span></div></td>
 <td>${esc(o.cour||'Steadfast')}</td><td class="wno"><div>${note?esc(note.slice(17)):esc(o.snote||o.note||'')}</div></td>
@@ -3418,7 +3419,16 @@ modal(`<div style="min-width:min(640px,86vw)"><h3 style="margin:0">${esc((L[0]||
 /* ---------- Order List (EcomDrive-style) ---------- */
 const OTABS=[['pending','Pending',o=>['Confirmed','Processing','On Hold'].includes(o.status)&&!o.pre],['rts','RTS',o=>o.status=='Packed'],['shipped','Shipped',o=>o.status=='Shipped'],['delivered','Delivered',o=>o.status=='Delivered'],['preturn','Pending Return',o=>o.status=='Pending Return'],['returned','Returned',o=>o.status=='Returned'],['partial','Partial',o=>o.status=='Partial'],['cancelled','Cancelled',o=>o.status=='Cancelled'],['pcancel','Pending Cancel',o=>o.status=='Pending Cancel'],['pre','Preorder',o=>o.pre&&['Confirmed','Processing','On Hold'].includes(o.status)],['lost','Lost',o=>o.status=='Lost'],['all','All',o=>true]];
 const chanOf2=o=>{const m=o.meta||{};const s=(m.us||'')+' '+(m.ref||'');if(/facebook|fb\b|instagram|m\.facebook|l\.facebook/i.test(s)||/messenger|facebook/i.test(o.src||'')||/^fb/.test(m.fbc||''))return 'Facebook';if(/google/i.test(s))return 'Google';if(/tiktok/i.test(s+o.src))return 'TikTok';if(/whatsapp/i.test(s+o.src))return 'WhatsApp';return m.ref||m.us?'Other':'Unknown'};
-const SORTS=[['dnew','Date Created (Newest)'],['dold','Date Created (Oldest)'],['tdesc','Total (High → Low)'],['tasc','Total (Low → High)'],['upd','Last Updated']];
+/* time an order entered its current tab (status changes only — notes, calls, edits never move it) */
+const ST_ALL=new Set(['Pending','Confirmed','Processing','Packed','Shipped','Delivered','Partial','Cancelled','Returned','On Hold','No Answer','Good No Response','Advance Payment','Pending Return','Pending Cancel','Lost']);
+const ST_RX=/^(\d{4}-\d\d-\d\d \d\d:\d\d) (?:[^→]*?: )?([^→]+?) → (.+?) \(/;
+const MGRP=s=>['Confirmed','Processing','On Hold'].includes(s)?'_p':s;
+const _stc=new WeakMap();
+function stTrans(o){const L=o.log||[];const c=_stc.get(o);if(c&&c.n==L.length)return c.t;const t=[];for(const l of L){const m=ST_RX.exec(l);if(m&&ST_ALL.has(m[3].trim()))t.push([m[1],m[2].trim(),m[3].trim()])}_stc.set(o,{n:L.length,t});return t}
+function stAt(o,grp){grp=grp||MGRP;const T=stTrans(o);const d=String(o.date||'').slice(0,16);if(!T.length)return d;let cur=ST_ALL.has(T[0][1])?grp(T[0][1]):grp('Pending'),t=d;for(const [tm,,to] of T){const g=grp(to);if(g!==cur){cur=g;t=tm}}if(cur!==grp(o.status))return t;return t>d?t:d}
+const stCmp=grp=>(a,b)=>stAt(b,grp).localeCompare(stAt(a,grp))||b.id-a.id;
+const stLine=(o,grp,lu)=>{const t=stAt(o,grp);return `<small title="Last updated ${esc(ago(lu||t))}">${esc(o.status)} ${ago(t)}</small>`};
+const SORTS=[['snew','Newest in this tab'],['sold','Oldest in this tab'],['dnew','Date Created (Newest)'],['dold','Date Created (Oldest)'],['tdesc','Total (High → Low)'],['tasc','Total (Low → High)'],['upd','Last Updated']];
 function wActions(L){const n=S.sel.size;const allSel=L.length&&L.every(o=>S.sel.has(o.id));
 return `<div class="wmenu olact bsr"><div class="oah"><span class="chip">${n} selected</span><button data-a="wselall2">${allSel?'✓ All selected':'Select All ('+L.length+')'}</button>${n?'<button data-a="bclear">Clear</button>':''}</div>
 ${n?`<h6>✓ Order Actions</h6><button class="oab" data-a="bconf" style="color:#15803d">✓ Approve → Order List</button><div class="oag">${WEB_ST.map(s=>`<button data-a="wbst" data-s="${s}">${esc(WLAB(s))}</button>`).join('')}</div>
@@ -3461,10 +3471,10 @@ let base=inTab.filter(o=>!st.cour||(o.cour||'Steadfast')==st.cour).filter(o=>!q|
 .filter(o=>{const n=o.items.reduce((a,c)=>a+c.qty,0);return (F.qmin===''||n>=+F.qmin)&&(F.qmax===''||n<=+F.qmax)}).filter(o=>{const t=tot(o);return (F.tmin===''||t>=+F.tmin)&&(F.tmax===''||t<=+F.tmax)}).filter(o=>!F.zone||o.zone==F.zone);
 const cc={none:0,t1:0,t2:0,t3:0,talked:0};base.forEach(o=>cc[cst(o)]++);const by={};base.forEach(o=>(o.calls||[]).forEach(c=>by[c.by]=(by[c.by]||0)+1));
 let L=F.call?base.filter(o=>cst(o)==F.call):base;const pc={};L.forEach(o=>pc[o.phone]=(pc[o.phone]||0)+1);const dups=L.filter(o=>pc[o.phone]>1);if(F.dup)L=dups;
-L=L.slice().sort((a,b)=>st.sort=='dold'?a.date.localeCompare(b.date)||a.id-b.id:st.sort=='tdesc'?tot(b)-tot(a):st.sort=='tasc'?tot(a)-tot(b):st.sort=='upd'?lu(b).localeCompare(lu(a)):F.dup?a.phone.localeCompare(b.phone)||b.date.localeCompare(a.date):b.date.localeCompare(a.date)||b.id-a.id);
+const sc=stCmp(MGRP);L=L.slice().sort((a,b)=>st.sort=='dold'?a.date.localeCompare(b.date)||a.id-b.id:st.sort=='tdesc'?tot(b)-tot(a):st.sort=='tasc'?tot(a)-tot(b):st.sort=='upd'?lu(b).localeCompare(lu(a)):F.dup?a.phone.localeCompare(b.phone)||sc(a,b):st.sort=='sold'?-sc(a,b):st.sort=='dnew'?b.date.localeCompare(a.date)||b.id-a.id:sc(a,b));
 return {M,inTab,L,cc,by,dupCount:dups.length,dupPhones:Object.values(pc).filter(n=>n>1).length}}
 const olActive=F=>Object.entries(F).filter(([k,v])=>!['dateBy','other'].includes(k)&&(k=='date'?v!='all':v!==''&&v!==false)).length;
-function vOL(){const st=S.ol=S.ol||{tab:'pending',cour:'',q:'',sort:'dnew',n:50,f:false,cols:{}};st.F=st.F||OLF0();S.sel=S.sel||new Set();
+function vOL(){const st=S.ol=S.ol||{tab:'pending',cour:'',q:'',sort:'snew',n:50,f:false,cols:{}};st.F=st.F||OLF0();S.sel=S.sel||new Set();
 const {M,inTab,L,cc,by,dupCount,dupPhones}=olFilter(st);const F=st.F;
 const cours={};inTab.forEach(o=>{const c=o.cour||'Steadfast';cours[c]=(cours[c]||0)+1});
 const shown=L.slice(0,st.n);const all=L.length&&L.every(o=>S.sel.has(o.id));const H=k=>st.cols[k]===false;const nA=olActive(F);
@@ -3525,7 +3535,7 @@ const cpBadge=o=>{const s=cpState(o);return s=='paid'?`<span class="cpb p" title
 function olRow(o,H){const f=fraud(o.phone);const cs=callSt(o);const c=CALLC[cs];const lc=(o.calls||[]).slice(-1)[0];const r=f.ratio;const col=r==null?'#94a3b8':r>=80?'#16a34a':r>=55?'#d97706':'#dc2626';const note=(o.notes||[]).slice(-1)[0];const wa='880'+String(o.phone).replace(/^0/,'');
 const lu=((o.log||[]).slice(-1)[0]||'').slice(0,16);const d=new Date(o.date.replace(' ','T'));const user=o.approvedBy||(o.staff?userName(o.staff):'')||'—';const sdot={Delivered:'#16a34a',Shipped:'#0ea5e9',Packed:'#7c3aed',Cancelled:'#dc2626',Returned:'#dc2626',Lost:'#111'}[o.status]||'#2563eb';
 return `<tr class="${S.sel.has(o.id)?'sel':''}"><td><input type="checkbox" data-a="sel" data-id="${o.id}" ${S.sel.has(o.id)?'checked':''} aria-label="Select"></td>
-<td class="wdt"><b>${d.toLocaleDateString('en-GB')},<br>${d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).toLowerCase()}</b><small>Updated ${ago(lu)}</small></td>
+<td class="wdt"><b>${d.toLocaleDateString('en-GB')},<br>${d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).toLowerCase()}</b>${stLine(o,MGRP,lu)}</td>
 <td><div class="olinv"><b>R${o.id}</b>${o.status=='Pending Return'?`<button class="olrcv" data-a="o1st" data-id="${o.id}" data-s="Returned" title="Parcel received back">✓ Received</button>`:''}<div class="wbulk"><button class="olk" data-a="omenu" data-id="${o.id}" aria-label="Order menu">⋮</button>${S.omenu==o.id?`<div class="wmenu" style="left:0;right:auto"><button data-a="sopen" data-id="${o.id}">Open order</button><button data-a="oprint1" data-id="${o.id}">Print invoice</button>${o.cn?'':`<button data-a="sf1" data-id="${o.id}">Send to Steadfast</button>`}<button data-a="wcopy" data-t="R${o.id}">Copy invoice no.</button><button data-a="smsg1" data-id="${o.id}">Send message</button><h6 style="margin:8px 8px 4px;font-size:11.5px;color:#64748b">Change status</h6><div class="ostg sm">${OST.filter(x=>x[0]!=(o.pre&&o.status=='Confirmed'?'_pre':o.status)).map(([v,l,c])=>`<button data-a="o1st" data-id="${o.id}" data-s="${v}"><i style="background:${c}"></i>${l.replace(' (Ready to Ship)','')}</button>`).join('')}</div></div>`:''}</div></div></td>
 <td class="wcu"><div><span class="wic">${IC.user}</span><b>${esc(o.name)}</b><button class="wib" data-a="wcopy" data-t="${esc(o.name)}" title="Copy">${IC.copy}</button></div><div><span class="wic">${IC.phone}</span>${esc(o.phone)} ${fxPct(o.phone)}<a class="wib" href="tel:${esc(o.phone)}" data-a="wtel" data-id="${o.id}" title="Call">${IC.phone}</a><a class="wib wag" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener" title="WhatsApp">${IC.wa2}</a></div><div class="wad"><span class="wic">${IC.pin}</span><span title="${esc(o.addr)}">${esc(o.addr)}</span></div></td>
 ${H('calls')?'':`<td><button class="wcall" style="background:${c[1]};color:${c[2]}" data-a="wtel2" data-id="${o.id}">${c[0]}</button>${lc?`<small class="note" style="display:block;margin-top:4px">${esc(lc.by)}<br>${ago(lc.at)}</small>`:''}</td>`}
@@ -4255,7 +4265,7 @@ case 'ofclear':Object.assign(S.ol,{zone:'',src:'',user:'',pid:'',q:''});render()
 case 'omore':S.ol.n+=50;render();break;
 case 'oact':S.oam=!S.oam;S.ovm=false;if(S.ol)S.ol.f=false;render();break;
 case 'oview':S.ovm=!S.ovm;S.oam=false;render();break;
-case 'osort':S.ol.sort=el.dataset.k=='t'?(S.ol.sort=='tdesc'?'tasc':'tdesc'):(S.ol.sort=='dnew'?'dold':'dnew');render();break;
+case 'osort':S.ol.sort=el.dataset.k=='t'?(S.ol.sort=='tdesc'?'tasc':'tdesc'):(S.ol.sort=='snew'?'sold':'snew');render();break;
 case 'olall':{const {L}=olFilter(S.ol);if(el.checked){L.forEach(o=>S.sel.add(o.id));S.oam=true;S.ol.f=false}else{S.sel.clear();S.oam=false}render();break}
 case 'olselall':{const L=S.actIds||[];const all=L.every(i=>S.sel.has(i));if(all)S.sel.clear();else L.forEach(i=>S.sel.add(i));render();break}
 case 'opr':olPrint(el.dataset.k);break;
