@@ -631,6 +631,9 @@ footer a:hover,footer .fl:hover{color:#fff}
 .cfsg .cffoot{padding-bottom:90px}}
 .ssr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}.boot{min-height:80vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif}.boot b{font-size:30px;font-weight:800;letter-spacing:5px;color:#A60002}.boot small{color:#888;font-size:13px;letter-spacing:1px}.boot i{width:26px;height:26px;border:3px solid #eee;border-top-color:#A60002;border-radius:50%;animation:bspin .8s linear infinite}@keyframes bspin{to{transform:rotate(360deg)}}
 .catdesc{margin:28px 0 6px;padding:20px 22px;background:#fff;border:1px solid #eee;border-radius:16px;line-height:1.75;color:#333;font-size:15px}
+.cobtn{height:58px;font-size:18px}
+input.bad,textarea.bad{border-color:#A60002!important;box-shadow:0 0 0 3px rgba(166,0,2,.15)}
+@media (max-width:760px){#cof{padding-bottom:4px}.cobar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);box-shadow:0 -6px 18px rgba(0,0,0,.08);transition:transform .2s}.cobar .cobtn{height:54px;font-size:17px;box-shadow:0 6px 16px rgba(166,0,2,.25)}body.cokb .cobar{transform:translateY(120%)}body:has(.cobar) main,body:has(.cobar) footer{padding-bottom:90px}body:has(.cobar) #fchat{bottom:calc(92px + env(safe-area-inset-bottom))}body:has(.cobar) .toast{bottom:96px}body.cokb #fchat{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -896,7 +899,7 @@ return `<div class="wrap"><div class="co"><form class="f" id="cof" novalidate><h
 <h2 class="st">Delivery Area</h2><div class="opts"><button type="button" class="opt ${S.zone=='in'?'on':''}" data-a="zone" data-z="in"><b>Inside Dhaka</b><span>1–2 days</span><strong>${freeDel()?'Free':tk(sh.in)}</strong></button><button type="button" class="opt ${S.zone=='out'?'on':''}" data-a="zone" data-z="out"><b>Outside Dhaka</b><span>2–4 days</span><strong>${freeDel()?'Free':tk(sh.out)}</strong></button></div>
 <h2 class="st">Payment Method</h2><div class="opts">${ps.cod?`<button type="button" class="opt ${S.pay=='cod'?'on':''}" data-a="pay" data-p="cod"><b>Cash on Delivery</b><span>Pay when you receive</span></button>`:''}${ps.ssl?`<button type="button" class="opt ${S.pay=='ssl'?'on':''}" data-a="pay" data-p="ssl"><b>Online Payment</b><span>bKash, Nagad, Card via SSLCommerz</span></button>`:''}</div>
 <label style="margin-top:8px">Order note (optional)<input id="cnote" value="${esc(dr.note||'')}" placeholder="Anything we should know?"></label>
-<div class="err" id="cerr"></div><button class="btn p w" style="height:58px;font-size:18px" type="submit" ${S.busy?'disabled':''}>${S.busy?'Placing your order…':'Confirm Order · '+tk(t.total)}</button>
+<div class="err" id="cerr"></div><div class="cobar"><button class="btn p w cobtn" type="submit" ${S.busy?'disabled':''}>${S.busy?'Placing your order…':'Confirm Order · '+tk(t.total)}</button></div>
 <p class="note" style="text-align:center;margin:0">🔒 Your information is safe. Check the product at your door before paying.</p></form>
 <aside class="sum"><b style="font-size:18px">Order Summary</b>${L.map(c=>{const p=P(c.pid);return `<div class="ci"><span class="th">${pic(c.img,p.name,bag(p.t,c.hex))}</span><span><b style="font-size:14.5px">${esc(p.name)}</b><br><span class="note">${esc(c.v)} · Qty ${c.qty}</span></span><b>${tk(unit(c)*c.qty)}</b></div>`}).join('')}
 <div style="display:flex;gap:8px;margin:14px 0"><input id="cpn" placeholder="Coupon code" value="${esc(S.coupon||'')}" style="flex:1;height:44px;border:1.5px solid #d6d6d6;border-radius:12px;padding:0 12px"><button class="btn s k" data-a="coupon" type="button" style="height:44px">Apply</button></div>
@@ -1122,16 +1125,20 @@ function doSearch(q){q=q.trim().toLowerCase();const r=$('#sres');if(!q){r.innerH
 const m=D.products.filter(p=>(p.name+' '+(C(p.cat)?.name||'')).toLowerCase().includes(q));visSearch(q,m.length);r.innerHTML=m.length?`<div class="sr">${m.map(p=>`<div class="sri" data-a="prod" data-id="${p.id}"><span class="th">${pic(imgOf(p),p.name,bag(p.t,colors(p)[0]))}</span><span><b>${esc(p.name)}</b><br><span class="pr">${tk(p.price)}</span></span></div>`).join('')}</div>`:`<p style="margin-top:14px">No results for "<b>${esc(q)}</b>". Try "backpack" or "travel".</p>`}
 let incT,incLast='';function capture(){S.draft={name:$('#cn')?.value||'',phone:($('#cp')?.value||'').trim(),addr:$('#ca')?.value||'',note:$('#cnote')?.value||''};const d=S.draft;
 if(/^01[3-9]\d{8}$/.test(d.phone)){clearTimeout(incT);incT=setTimeout(()=>{const key=d.phone+d.name+d.addr;if(key==incLast)return;incLast=key;api('/api/incomplete',{body:{phone:d.phone,name:d.name,addr:d.addr,meta:getMeta(),items:lines().map(c=>({pid:c.pid,v:c.v,qty:c.qty}))}}).catch(()=>{})},1500)}}
-async function placeOrder(){const d=S.draft,er=$('#cerr');
-if(!d.name.trim())return er.textContent='Please enter your name.';
-if(!/^01[3-9]\d{8}$/.test(d.phone))return er.textContent='Please enter a valid 11-digit phone number (01XXXXXXXXX).';
-if(d.addr.trim().length<6)return er.textContent='Please enter your full address.';
+async function placeOrder(){const d=S.draft,er=$('#cerr');const bad=(id,m)=>{er.textContent=m;const f=$('#'+id);if(f){f.classList.add('bad');f.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>{try{f.focus({preventScroll:true})}catch(_){}},350);f.addEventListener('input',()=>f.classList.remove('bad'),{once:true})}};
+if(!d.name.trim())return bad('cn','Please enter your name.');
+if(!/^01[3-9]\d{8}$/.test(d.phone))return bad('cp','Please enter a valid 11-digit phone number (01XXXXXXXXX).');
+if(d.addr.trim().length<6)return bad('ca','Please enter your full address.');
 S.busy=true;render();clearTimeout(incT);let utm='';try{utm=sessionStorage.getItem('reenlo_utm')||''}catch(e){}
 try{const r=await orderPost({name:d.name,phone:d.phone,addr:d.addr,note:d.note,zone:S.zone,pay:S.pay,coupon:S.coupon||'',utm,meta:getMeta(),items:lines().map(c=>({pid:c.pid,v:c.v,qty:c.qty}))});
 const L0=lines(),t0=totals();const info={id:r.id,date:new Date().toISOString(),total:r.total,zone:S.zone,name:d.name,phone:d.phone,addr:d.addr,pay:r.gateway?'ssl':'cod',warn:r.warn,merged:r.merged?1:0,sub:t0.sub,ship:t0.ship,disc:t0.disc,coupon:S.coupon||'',items:L0.map(c=>{const p=P(c.pid),v=lineVar(c);return {pid:c.pid,name:p.name,v:c.v,img:imgOf(p,v),qty:c.qty,price:unit(c)}})};try{sessionStorage.setItem('reenlo_last',JSON.stringify(info))}catch(e){}
 if(!r.merged||r.added)trkBuy(info);if(!S.buyNow){cart=[];saveCart()}S.buyNow=null;S.draft=null;S.coupon=null;S.disc=0;S.busy=false;
 if(r.gateway){location.href=r.gateway;return}go('thanks',{order:info})}
-catch(e){S.busy=false;render();$('#cerr').textContent=e.message;try{D=await api('/api/store')}catch(x){}}}
+catch(e){S.busy=false;render();$('#cerr').textContent=e.message;try{$('#cerr').scrollIntoView({block:'center',behavior:'smooth'})}catch(_){}try{D=await api('/api/store')}catch(x){}}}
+
+/* checkout: hide the floating Confirm button while the phone keyboard is open */
+document.addEventListener('focusin',e=>{if(e.target.closest&&e.target.closest('#cof')&&e.target.matches('input:not([type=radio]):not([type=checkbox]),textarea'))document.body.classList.add('cokb')});
+document.addEventListener('focusout',e=>{if(e.target.closest&&e.target.closest('#cof'))setTimeout(()=>{const x=document.activeElement;if(!(x&&x.closest&&x.closest('#cof')&&x.matches('input,textarea')))document.body.classList.remove('cokb')},120)});
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,id=el.dataset.id;
 if(el.tagName=='SELECT'||(el.tagName=='INPUT'&&el.type!='checkbox'))return;
