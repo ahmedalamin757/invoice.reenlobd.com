@@ -680,6 +680,15 @@ body.hasmbn .main{padding-bottom:86px}body.hasmbn .toast{bottom:78px}
 .dpic{width:18px;text-align:center;color:#6b6472;flex:none}.dpi.on .dpic{color:#3b0a3d}.dpn{flex:1}.dpok{width:20px;height:20px;border-radius:50%;background:#3b0a3d;color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center}
 .dpx{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;padding:4px 12px 10px 42px}.dpx label{display:flex;flex-direction:column;font-size:12px;color:#666;gap:3px}.dpx input{margin:0;width:150px}
 @media (max-width:720px){.dpm{position:fixed;left:10px;right:10px;top:auto;bottom:10px;max-height:70vh;min-width:0}}
+.dpov{position:fixed;inset:0;z-index:200;background:rgba(20,10,25,.45);display:flex;align-items:center;justify-content:center;padding:16px;text-align:left;font-weight:400}
+.dpbox{background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.25);width:min(400px,100%);max-height:94vh;overflow:auto;color:#222}.dpbox.rng{width:min(780px,100%)}
+.dpbh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:18px 22px;border-bottom:1px solid #eee}.dpbh b{font-size:16px;display:flex;align-items:center;gap:8px}.dpbh .note{margin:6px 0 0 26px;font-size:13.5px}.dpx2{border:0;background:none;font-size:18px;cursor:pointer;color:#555;padding:2px 6px}
+.dpbb{position:relative;padding:18px 22px 22px}.dpcals{display:flex;gap:34px;justify-content:center}.dpcal{flex:1;max-width:320px}.dpch{text-align:center;font-weight:700;margin:6px 0 14px}
+.dpnav{position:absolute;top:22px;width:32px;height:32px;border:1px solid #eee;border-radius:8px;background:#fff;cursor:pointer;font-size:16px;color:#555}.dpnav.l{left:22px}.dpnav.r{right:22px}
+.dpgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px 2px}.dpw{text-align:center;font-size:12.5px;color:#777;padding:4px 0 8px}
+.dpd{height:40px;border:0;background:none;border-radius:8px;font:inherit;font-size:15px;cursor:pointer;color:#222}.dpd:hover:not(:disabled){background:#f3ecf5}.dpd.out{color:#8a8590}.dpd:disabled{color:#d6d2da;cursor:default}.dpd.tdy{font-weight:800}.dpd.inr{background:#efe4f1;border-radius:0}.dpd.sel,.dpd.sel:hover{background:#3b0a3d!important;color:#fff;font-weight:700;border-radius:8px}
+.dpbf{display:flex;justify-content:flex-end;gap:10px;padding:14px 22px;border-top:1px solid #eee}
+@media (max-width:720px){.dpbox.rng .dpcal+.dpcal{display:none}.dpbb{padding:16px 12px}.dpnav.l{left:12px}.dpnav.r{right:12px}.dpd{height:38px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -3986,25 +3995,41 @@ function dpPrev(k){k=String(k||'all');if(k=='all'||k=='life')return k;if(/^(toda
  if(k=='lyear')return cKey({from:(a.getFullYear()-1)+'-01-01',to:(a.getFullYear()-1)+'-12-31'});
  const fm=a.getDate()==1,lm=new Date(b.getFullYear(),b.getMonth(),b.getDate()+1).getDate()==1;if(fm&&lm){const n=(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth()+1;return cKey({from:dstr(new Date(a.getFullYear(),a.getMonth()-n,1)),to:dstr(new Date(a.getFullYear(),a.getMonth(),0))})}
  const days=Math.round((b-a)/864e5)+1;const pa=new Date(a);pa.setDate(pa.getDate()-days);const pb=new Date(a);pb.setDate(pb.getDate()-1);return cKey({from:dstr(pa),to:dstr(pb)})}
-function dpk(id,k,set){DP_SET[id]=set;k=String(k||'all');const open=S.dpo==id;const R=dRange(k);const sub=S.dpx&&S.dpx.id==id?S.dpx.m:'';const sel=x=>x==k;
+function dpk(id,k,set){DP_SET[id]=set;k=String(k||'all');const open=S.dpo==id;const R=dRange(k);const sel=x=>x==k;
  const item=([v,ic,n])=>`<button type="button" class="dpi ${sel(v)?'on':''}" data-a="dpset" data-k="${id}" data-v="${v}"><span class="dpic">${ic}</span><span class="dpn">${n}</span>${sel(v)?'<span class="dpok">✓</span>':''}</button>`;
  const menu=open?`<div class="dpm" role="menu">${DP_SECT.map(([h,L])=>`<div class="dps">${h?`<h6>${h}</h6>`:''}${L.map(item).join('')}</div>`).join('')}<div class="dps"><h6>CUSTOM</h6>
- <button type="button" class="dpi ${k.startsWith('d:')?'on':''}" data-a="dpsub" data-k="${id}" data-v="day"><span class="dpic">▦</span><span class="dpn">Select a date</span>${k.startsWith('d:')?'<span class="dpok">✓</span>':''}</button>${sub=='day'?`<div class="dpx"><input type="date" data-dpday="${id}" value="${R.from<='2000-01-01'?today:R.from}" max="${today}" aria-label="Date"></div>`:''}
- <button type="button" class="dpi ${k.startsWith('c:')?'on':''}" data-a="dpsub" data-k="${id}" data-v="range"><span class="dpic">▦</span><span class="dpn">Custom range</span>${k.startsWith('c:')?'<span class="dpok">✓</span>':''}</button>${sub=='range'?`<div class="dpx"><label>From<input type="date" id="dpf_${id}" value="${R.from<='2000-01-01'?dayAgo(29):R.from}"></label><label>To<input type="date" id="dpt_${id}" value="${R.to}"></label><button type="button" class="btn p s" data-a="dpapply" data-k="${id}">Apply</button></div>`:''}</div></div>`:'';
+ <button type="button" class="dpi ${k.startsWith('d:')?'on':''}" data-a="dpcal" data-k="${id}" data-v="day"><span class="dpic">▦</span><span class="dpn">Select a date</span>${k.startsWith('d:')?'<span class="dpok">✓</span>':''}</button><button type="button" class="dpi ${k.startsWith('c:')?'on':''}" data-a="dpcal" data-k="${id}" data-v="range"><span class="dpic">▦</span><span class="dpn">Custom range</span>${k.startsWith('c:')?'<span class="dpok">✓</span>':''}</button></div></div>`:'';
  const noPrev=k=='all'||k=='life';
- return `<span class="dpk"><button type="button" class="dpb dpp" data-a="dpprev" data-k="${id}" data-v="${k}" ${noPrev?'disabled':''} title="Previous period" aria-label="Previous period">‹</button><button type="button" class="dpb dpmain ${open?'on':''}" data-a="dptog" data-k="${id}" aria-haspopup="true" aria-expanded="${open}"><span class="dpic">▦</span><span>${esc(dpLabel(k))}</span><span class="dpcar">${open?'⌃':'⌄'}</span></button>${menu}</span>`}
+ return `<span class="dpk"><button type="button" class="dpb dpp" data-a="dpprev" data-k="${id}" data-v="${k}" ${noPrev?'disabled':''} title="Previous period" aria-label="Previous period">‹</button><button type="button" class="dpb dpmain ${open?'on':''}" data-a="dptog" data-k="${id}" aria-haspopup="true" aria-expanded="${open}"><span class="dpic">▦</span><span>${esc(dpLabel(k))}</span><span class="dpcar">${open?'⌃':'⌄'}</span></button>${menu}${dpCalHtml(id)}</span>`}
+/* calendar pop-ups: single day + range */
+const DP_MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const dpYm=(y,m)=>{const d=new Date(y,m,1);return [d.getFullYear(),d.getMonth()]};
+function dpMonthHtml(id,y,m,c){const first=new Date(y,m,1);const start=new Date(y,m,1-first.getDay());const lo=c.a&&c.b?(c.a<c.b?c.a:c.b):c.a,hi=c.a&&c.b?(c.a<c.b?c.b:c.a):c.a;let cells='';const n=Math.ceil((first.getDay()+new Date(y,m+1,0).getDate())/7)*7;
+ for(let i=0;i<n;i++){const d=new Date(start);d.setDate(start.getDate()+i);const ds=dstr(d);const out=d.getMonth()!=m,fut=ds>today;const sel=ds==lo||ds==hi,inr=lo&&hi&&ds>lo&&ds<hi;
+  cells+=`<button type="button" class="dpd${out?' out':''}${sel?' sel':''}${inr?' inr':''}${ds==today?' tdy':''}" data-a="dpday" data-k="${id}" data-v="${ds}" ${fut?'disabled':''} aria-label="${ds}">${d.getDate()}</button>`}
+ return `<div class="dpcal"><div class="dpch">${DP_MON[m]} ${y}</div><div class="dpgrid">${['Su','Mo','Tu','We','Th','Fr','Sa'].map(w=>`<span class="dpw">${w}</span>`).join('')}${cells}</div></div>`}
+function dpCalHtml(id){const c=S.dpc;if(!c||c.id!=id)return '';const [y,m]=c.ym;const [y2,m2]=dpYm(y,m+1);const rng=c.m=='range';
+ const us=d=>{const x=new Date(d+'T00:00:00');return x.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};const lo=c.a&&c.b?(c.a<c.b?c.a:c.b):c.a,hi=c.a&&c.b?(c.a<c.b?c.b:c.a):c.a;const lbl=c.a?us(lo)+' — '+(c.b?us(hi):'…'):'Choose the first day';
+ return `<div class="dpov" data-dpov="${id}"><div class="dpbox ${rng?'rng':''}" role="dialog" aria-label="${rng?'Select date range':'Select a date'}"><div class="dpbh"><div><b><span class="dpic">▦</span> ${rng?'Select date range':'Select a date'}</b>${rng?`<div class="note">${esc(lbl)}</div>`:''}</div><button type="button" class="dpx2" data-a="dpclose" data-k="${id}" aria-label="Close">✕</button></div>
+ <div class="dpbb"><button type="button" class="dpnav l" data-a="dpnav" data-k="${id}" data-v="-1" aria-label="Previous month">‹</button><button type="button" class="dpnav r" data-a="dpnav" data-k="${id}" data-v="1" aria-label="Next month">›</button><div class="dpcals">${dpMonthHtml(id,y,m,c)}${rng?dpMonthHtml(id,y2,m2,c):''}</div></div>
+ ${rng?`<div class="dpbf"><button type="button" class="btn" data-a="dpclose" data-k="${id}">Cancel</button><button type="button" class="btn p" data-a="dpok" data-k="${id}" ${c.a?'':'disabled'}>Apply Range</button></div>`:''}</div></div>`}
+function dpOpenCal(id,mode,k){const R=/^[cd]:/.test(k)?dRange(k):null;const base=R?new Date(R.from+'T00:00:00'):new Date();S.dpc={id,m:mode,ym:[base.getFullYear(),base.getMonth()],a:R?R.from:'',b:R?R.to:''};if(mode=='day'&&R&&!k.startsWith('d:'))S.dpc.a=S.dpc.b='';S.dpo=null;S.dpx=null;render()}
 function dpApply(id,v){const f=DP_SET[id];S.dpo=null;S.dpx=null;if(f)f(v);render()}
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-a]');const a=el&&el.dataset.a;
- if(a&&/^dp(tog|set|prev|sub|apply)$/.test(a)){const id=el.dataset.k;e.preventDefault();
+ if(a&&/^dp(tog|set|prev|cal|day|nav|ok|close)$/.test(a)){const id=el.dataset.k;e.preventDefault();
+  if(a=='dpcal'){const k=(el.closest('.dpk').querySelector('.dpp')||{}).dataset;dpOpenCal(id,el.dataset.v,k?k.v:'');return}
+  if(a=='dpclose'){S.dpc=null;render();return}
+  if(a=='dpnav'){const c=S.dpc;if(c){c.ym=dpYm(c.ym[0],c.ym[1]+(+el.dataset.v));render()}return}
+  if(a=='dpday'){const c=S.dpc;if(!c)return;const v=el.dataset.v;if(c.m=='day'){S.dpc=null;dpApply(id,'d:'+v);return}if(!c.a||c.b){c.a=v;c.b=''}else{c.b=v}render();return}
+  if(a=='dpok'){const c=S.dpc;if(!c||!c.a)return;const f=c.b?(c.a<c.b?c.a:c.b):c.a,t=c.b?(c.a<c.b?c.b:c.a):c.a;S.dpc=null;dpApply(id,cKey({from:f,to:t}));return}
+
   if(a=='dptog'){S.dpo=S.dpo==id?null:id;S.dpx=null;render()}
   else if(a=='dpset')dpApply(id,el.dataset.v);
   else if(a=='dpprev')dpApply(id,dpPrev(el.dataset.v));
-  else if(a=='dpsub'){S.dpx=S.dpx&&S.dpx.id==id&&S.dpx.m==el.dataset.v?null:{id,m:el.dataset.v};render()}
-  else if(a=='dpapply'){const f=(document.getElementById('dpf_'+id)||{}).value,t=(document.getElementById('dpt_'+id)||{}).value;if(!f||!t){toast('Choose both dates');return}dpApply(id,cKey(f<=t?{from:f,to:t}:{from:t,to:f}))}
   return}
+ if(S.dpc&&e.target.classList&&e.target.classList.contains('dpov')){S.dpc=null;render();return}
  if(S.dpo&&!(e.target.closest&&e.target.closest('.dpk'))){S.dpo=null;S.dpx=null;render()}});
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.dpday&&t.value)dpApply(t.dataset.dpday,'d:'+t.value)});
-document.addEventListener('keydown',e=>{if(e.key=='Escape'&&S.dpo){S.dpo=null;S.dpx=null;render()}});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&(S.dpo||S.dpc)){S.dpo=null;S.dpx=null;S.dpc=null;render()}});
 const inR=(o,r)=>{const d=(o.date||'').slice(0,10);return d>=r.from&&d<=r.to};
 const inP=(o,r)=>{const d=(o.date||'').slice(0,10);return d>=r.pfrom&&d<=r.pto};
 const dcost=o=>cost(o);
