@@ -631,9 +631,9 @@ footer a:hover,footer .fl:hover{color:#fff}
 .cfsg .cffoot{padding-bottom:90px}}
 .ssr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}.boot{min-height:80vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif}.boot b{font-size:30px;font-weight:800;letter-spacing:5px;color:#A60002}.boot small{color:#888;font-size:13px;letter-spacing:1px}.boot i{width:26px;height:26px;border:3px solid #eee;border-top-color:#A60002;border-radius:50%;animation:bspin .8s linear infinite}@keyframes bspin{to{transform:rotate(360deg)}}
 .catdesc{margin:28px 0 6px;padding:20px 22px;background:#fff;border:1px solid #eee;border-radius:16px;line-height:1.75;color:#333;font-size:15px}
-.cobtn{height:58px;font-size:18px}
+.cobtn{height:58px;font-size:18px}.coinl{display:none}
 input.bad,textarea.bad{border-color:#A60002!important;box-shadow:0 0 0 3px rgba(166,0,2,.15)}
-@media (max-width:760px){#cof{padding-bottom:4px}.cobar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:10px 14px max(10px,calc(env(safe-area-inset-bottom) * .55));background:#fff;box-shadow:0 -6px 18px rgba(0,0,0,.08);transition:transform .2s}.cobar .cobtn{height:54px;font-size:17px;box-shadow:0 6px 16px rgba(166,0,2,.25)}body.cokb .cobar{transform:translateY(120%)}body:has(.cobar) main,body:has(.cobar) footer{padding-bottom:90px}body:has(.cobar) #fchat{bottom:calc(92px + env(safe-area-inset-bottom))}body:has(.cobar) .toast{bottom:96px}body.cokb #fchat{display:none}}
+@media (max-width:760px){#cof{padding-bottom:4px}.cobar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:10px 14px max(10px,calc(env(safe-area-inset-bottom) * .55));background:#fff;box-shadow:0 -6px 18px rgba(0,0,0,.08);transition:transform .2s}.cobar .cobtn{height:54px;font-size:17px;box-shadow:0 6px 16px rgba(166,0,2,.25)}body.cokb .cobar,body.coinv .cobar{transform:translateY(120%)}.coinl{display:flex;align-items:center;justify-content:center;height:54px;font-size:17px;margin-top:4px}body:has(.cobar) main,body:has(.cobar) footer{padding-bottom:90px}body:has(.cobar) #fchat{bottom:calc(92px + env(safe-area-inset-bottom))}body:has(.cobar) .toast{bottom:96px}body.cokb #fchat{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -899,7 +899,7 @@ return `<div class="wrap"><div class="co"><form class="f" id="cof" novalidate><h
 <h2 class="st">Delivery Area</h2><div class="opts"><button type="button" class="opt ${S.zone=='in'?'on':''}" data-a="zone" data-z="in"><b>Inside Dhaka</b><span>1–2 days</span><strong>${freeDel()?'Free':tk(sh.in)}</strong></button><button type="button" class="opt ${S.zone=='out'?'on':''}" data-a="zone" data-z="out"><b>Outside Dhaka</b><span>2–4 days</span><strong>${freeDel()?'Free':tk(sh.out)}</strong></button></div>
 <h2 class="st">Payment Method</h2><div class="opts">${ps.cod?`<button type="button" class="opt ${S.pay=='cod'?'on':''}" data-a="pay" data-p="cod"><b>Cash on Delivery</b><span>Pay when you receive</span></button>`:''}${ps.ssl?`<button type="button" class="opt ${S.pay=='ssl'?'on':''}" data-a="pay" data-p="ssl"><b>Online Payment</b><span>bKash, Nagad, Card via SSLCommerz</span></button>`:''}</div>
 <label style="margin-top:8px">Order note (optional)<input id="cnote" value="${esc(dr.note||'')}" placeholder="Anything we should know?"></label>
-<div class="err" id="cerr"></div><div class="cobar"><button class="btn p w cobtn" type="submit" ${S.busy?'disabled':''}>${S.busy?'Placing your order…':'Confirm Order · '+tk(t.total)}</button></div>
+<div class="err" id="cerr"></div><button class="btn p w cobtn coinl" type="submit" ${S.busy?'disabled':''}>${S.busy?'Placing your order…':'Confirm Order · '+tk(t.total)}</button><div class="cobar"><button class="btn p w cobtn" type="submit" ${S.busy?'disabled':''}>${S.busy?'Placing your order…':'Confirm Order · '+tk(t.total)}</button></div>
 <p class="note" style="text-align:center;margin:0">🔒 Your information is safe. Check the product at your door before paying.</p></form>
 <aside class="sum"><b style="font-size:18px">Order Summary</b>${L.map(c=>{const p=P(c.pid);return `<div class="ci"><span class="th">${pic(c.img,p.name,bag(p.t,c.hex))}</span><span><b style="font-size:14.5px">${esc(p.name)}</b><br><span class="note">${esc(c.v)} · Qty ${c.qty}</span></span><b>${tk(unit(c)*c.qty)}</b></div>`}).join('')}
 <div style="display:flex;gap:8px;margin:14px 0"><input id="cpn" placeholder="Coupon code" value="${esc(S.coupon||'')}" style="flex:1;height:44px;border:1.5px solid #d6d6d6;border-radius:12px;padding:0 12px"><button class="btn s k" data-a="coupon" type="button" style="height:44px">Apply</button></div>
@@ -1136,9 +1136,18 @@ if(!r.merged||r.added)trkBuy(info);if(!S.buyNow){cart=[];saveCart()}S.buyNow=nul
 if(r.gateway){location.href=r.gateway;return}go('thanks',{order:info})}
 catch(e){S.busy=false;render();$('#cerr').textContent=e.message;try{$('#cerr').scrollIntoView({block:'center',behavior:'smooth'})}catch(_){}try{D=await api('/api/store')}catch(x){}}}
 
-/* checkout: hide the floating Confirm button while the phone keyboard is open */
-document.addEventListener('focusin',e=>{if(e.target.closest&&e.target.closest('#cof')&&e.target.matches('input:not([type=radio]):not([type=checkbox]),textarea'))document.body.classList.add('cokb')});
-document.addEventListener('focusout',e=>{if(e.target.closest&&e.target.closest('#cof'))setTimeout(()=>{const x=document.activeElement;if(!(x&&x.closest&&x.closest('#cof')&&x.matches('input,textarea')))document.body.classList.remove('cokb')},120)});
+/* checkout floating Confirm button: hide only while the phone keyboard is really open (works with autofill), and when the in-page button is already on screen */
+(()=>{const vv=window.visualViewport;let maxH=window.innerHeight;let raf=0;
+const chk=()=>{raf=0;const b=document.body;if(!document.querySelector('.cobar')){b.classList.remove('cokb','coinv');return}
+ let kb=false;if(vv){maxH=Math.max(maxH,vv.height,window.innerHeight*0.9);const ae=document.activeElement;kb=vv.height<maxH-120&&!!(ae&&ae.matches&&ae.matches('input,textarea,select'))}
+ b.classList.toggle('cokb',kb);
+ const il=document.querySelector('.coinl');let inv=false;if(il&&il.offsetParent){const r=il.getBoundingClientRect(),h=vv?vv.height:window.innerHeight;inv=r.top<h-8&&r.bottom>0}
+ b.classList.toggle('coinv',inv)};
+const q=()=>{if(!raf)raf=requestAnimationFrame(chk)};
+if(vv){vv.addEventListener('resize',q);vv.addEventListener('scroll',q)}
+window.addEventListener('scroll',q,{passive:true});window.addEventListener('resize',q);window.addEventListener('orientationchange',()=>{maxH=0;setTimeout(q,400)});
+['focusin','focusout','input','change','click'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(q,60),true));
+new MutationObserver(q).observe(document.body,{childList:true,subtree:false});setInterval(()=>{if(document.querySelector('.cobar'))q()},1500)})();
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,id=el.dataset.id;
 if(el.tagName=='SELECT'||(el.tagName=='INPUT'&&el.type!='checkbox'))return;
