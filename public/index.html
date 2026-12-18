@@ -634,6 +634,68 @@ footer a:hover,footer .fl:hover{color:#fff}
 .cobtn{height:58px;font-size:18px}.coinl{display:none}
 input.bad,textarea.bad{border-color:#A60002!important;box-shadow:0 0 0 3px rgba(166,0,2,.15)}
 @media (max-width:760px){#cof{padding-bottom:4px}.cobar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:10px 14px max(10px,calc(env(safe-area-inset-bottom) * .55));background:#fff;box-shadow:0 -6px 18px rgba(0,0,0,.08);transition:transform .2s}.cobar .cobtn{height:54px;font-size:17px;box-shadow:0 6px 16px rgba(166,0,2,.25)}body.cokb .cobar,body.coinv .cobar{transform:translateY(120%)}.coinl{display:flex;align-items:center;justify-content:center;height:54px;font-size:17px;margin-top:4px}body:has(.cobar) main,body:has(.cobar) footer{padding-bottom:90px}body:has(.cobar) #fchat{bottom:calc(92px + env(safe-area-inset-bottom))}body:has(.cobar) .toast{bottom:96px}body.cokb #fchat{display:none}}
+
+/* ---- premium look for the classic landing page ---- */
+:where(img[srcset]){height:auto}
+.cfx{background:#f7f4f2;color:#1b1b1b}
+.cfx .cfhero{padding:22px 14px 40px;background:linear-gradient(180deg,#fff 0,#fff 55%,#f7f4f2 100%)}
+.cfx .cfhero .cfw{max-width:760px;gap:22px}
+.cfx .cflogo img{width:auto;min-width:0;height:46px}
+.cfx .cfh1{font-size:44px;line-height:1.28;letter-spacing:-.3px;color:#141414}.cfx .cfr{color:#A60002}
+.cfx .cfhimg{border-radius:18px;box-shadow:0 22px 44px -24px rgba(60,10,10,.45);height:auto}
+.cfx .cfpx{position:relative;background:#fff;border:1px solid #f0e6e6;border-radius:22px;padding:22px 18px 18px;box-shadow:0 18px 40px -26px rgba(60,10,10,.35);display:flex;flex-direction:column;gap:6px}
+.cfx .cfpxb{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:#A60002;color:#fff;font:800 15px/1 var(--cff),sans-serif;padding:8px 16px;border-radius:999px;box-shadow:0 8px 18px -8px rgba(166,0,2,.7);white-space:nowrap}
+.cfx .cfah{font-size:30px;color:#333}.cfx .cfah+.cfah{font-size:34px;color:#111}
+.cfx .cfoff{display:grid;grid-template-columns:1fr 1fr;gap:10px;font:700 16px/1.35 var(--cff),sans-serif}
+.cfx .cfoff li{border:0!important;background:#fff;border-radius:14px;padding:12px 12px 12px 44px;position:relative;box-shadow:0 6px 18px -12px rgba(0,0,0,.25);text-align:left;display:flex;align-items:center}
+.cfx .cfoff li:before{content:'✓';position:absolute;left:12px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;background:#e9f7ee;color:#15803d;font:900 13px/22px sans-serif;text-align:center}
+.cfx .cfcar{max-width:560px;margin:6px auto 0;width:100%}
+.cfx .cftrack{gap:14px;align-items:center}.cfx .cfslide{flex-basis:100%}
+.cfx .cfslide img{border-radius:22px;box-shadow:0 26px 50px -30px rgba(40,10,10,.5);background:#fff}
+.cfx .cfarr{width:42px;height:42px;background:#fff;color:#A60002;font-size:28px;box-shadow:0 8px 20px -8px rgba(0,0,0,.35)}
+.cfx .cfdots{margin-top:14px}.cfx .cfdots button{width:8px;height:8px;background:#A60002;opacity:.25;transition:.25s}.cfx .cfdots button.on{opacity:1;width:24px;border-radius:6px}
+.cfx .cfbw{margin:6px 0 4px}
+.cfx .cfbtn{position:relative;overflow:hidden;background:linear-gradient(135deg,#c40007,#A60002 55%,#7d0002);color:#fff;border:0;border-radius:999px;padding:18px 40px;font:800 22px/1 var(--cff),sans-serif;letter-spacing:.3px;box-shadow:0 16px 30px -14px rgba(166,0,2,.75),inset 0 1px 0 rgba(255,255,255,.25)}
+.cfx .cfbtn svg{width:22px;height:22px}
+.cfx .cfbtn:after{content:'';position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);animation:cfshine 3.2s ease-in-out infinite}
+@keyframes cfshine{0%,60%{left:-60%}100%{left:130%}}
+.cfx .cfbtn:hover{background:linear-gradient(135deg,#d0000a,#b00003 55%,#8a0003);color:#fff;transform:translateY(-1px);animation:none}
+.cfx .cffeat{background:#f7f4f2;padding:44px 14px}.cfx .cffeat .cfw{max-width:760px}
+.cfx .cfh2{font-size:30px;color:#141414;margin-bottom:22px}.cfx .cfh2:after{content:'';display:block;width:64px;height:4px;border-radius:4px;background:#A60002;margin:12px auto 0}
+.cfx .cflist{display:grid;gap:12px;margin-bottom:28px}
+.cfx .cflist li{border:0!important;background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 8px 22px -16px rgba(0,0,0,.3);font-size:18px;font-weight:600;line-height:1.5}
+.cfx .cflist i{width:28px;height:28px;border-radius:50%;background:#A60002;color:#fff;align-items:center;justify-content:center;margin-top:0;font-size:15px}.cfx .cflist i svg{width:15px;height:15px;fill:#fff;color:#fff}
+.cfx .cflist .cfr{color:#A60002}
+.cfx .cfwhy{background:#fff}
+.cfx .cfform{background:linear-gradient(180deg,#f7f4f2,#f3e9e9);border-top:0;padding:30px 14px 50px}
+.cfx .cfcard{max-width:980px;margin:0 auto;border:0;border-top:6px solid #A60002;border-radius:26px;padding:34px 34px 38px;box-shadow:0 40px 80px -45px rgba(60,10,10,.45)}
+.cfx .cfh2f{font-size:34px;color:#141414}.cfx .cfh2f:after{content:'';display:block;width:64px;height:4px;border-radius:4px;background:#A60002;margin:12px auto 0}
+.cfx .cfsh{font-size:17px;color:#141414;margin:20px 0 12px}
+.cfx .cfopt{border:1.5px solid #ebe5e5;border-radius:16px;padding:10px 12px;transition:.2s}.cfx .cfopt.on{border-color:#A60002;box-shadow:0 0 0 3px rgba(166,0,2,.12);background:#fffafa}
+.cfx .cfopt.on .cfrad{border-color:#A60002}.cfx .cfsel img{width:64px;height:64px;border-radius:12px}.cfx .cfon em{color:#A60002;font-weight:800}
+.cfx .cfq{border-radius:10px;overflow:hidden;border-color:#ebe5e5}.cfx .cfq button{background:#faf7f7}
+.cfx .cff{font-size:15px;font-weight:600}
+.cfx .cff input{height:52px;border:1.5px solid #e2dada;border-radius:14px;background:#fcfbfb;font-size:16px;transition:.2s}
+.cfx .cff input:focus{border-color:#A60002;box-shadow:0 0 0 4px rgba(166,0,2,.12);background:#fff}
+.cfx .cftab th,.cfx .cftab td{border-color:#f1ecec}.cfx .cftab .tot th,.cfx .cftab .tot td{font-size:20px;color:#A60002}
+.cfx .cfpay{background:#faf7f7;border:1px solid #f1ecec;border-radius:16px}
+.cfx .cfpbox{border-radius:12px}
+.cfx .cfplace{background:linear-gradient(135deg,#c40007,#A60002 55%,#7d0002);color:#fff;border-radius:16px;padding:18px;font-size:20px;font-weight:800;box-shadow:0 16px 30px -14px rgba(166,0,2,.75);transition:.2s}
+.cfx .cfplace:hover{transform:translateY(-1px);color:#fff}
+.cfx .cfnote{display:block;font-size:15px;font-weight:500;color:#555}
+.cfx .lperr{color:#A60002;font-weight:700}
+.cfstk{display:none}
+@media(max-width:767px){
+ .cfx .cfh1{font-size:31px}.cfx .cflogo img{height:38px}.cfx .cfhimg{height:auto;object-fit:contain}
+ .cfx .cfah{font-size:21px}.cfx .cfah+.cfah{font-size:24px}.cfx .cfoff{font-size:14px;gap:8px}.cfx .cfoff li{padding:10px 8px 10px 38px}.cfx .cfoff li:before{left:9px}
+ .cfx .cfbtn{font-size:19px;padding:16px 30px}.cfx .cfh2{font-size:23px}.cfx .cflist li{font-size:16px;padding:12px 13px}
+ .cfx .cfform{padding:18px 10px 40px}.cfx .cfcard{padding:24px 14px 26px;border-radius:20px}.cfx .cfh2f{font-size:25px}
+ .cfx .cfarr{width:34px;height:34px;font-size:22px;background:rgba(255,255,255,.8)}.cfx .cfarr.l{left:6px}.cfx .cfarr.r{right:6px}
+ .cfstk{display:block;position:fixed;left:0;right:0;bottom:0;z-index:45;padding:10px 12px max(10px,calc(env(safe-area-inset-bottom) * .55));background:#fff;box-shadow:0 -8px 24px rgba(0,0,0,.08);transition:transform .25s}
+ .cfstk a{display:flex;align-items:center;justify-content:center;gap:10px;height:54px;border-radius:16px;background:linear-gradient(135deg,#c40007,#A60002 55%,#7d0002);color:#fff;text-decoration:none;font:800 18px var(--cff),sans-serif;box-shadow:0 12px 24px -12px rgba(166,0,2,.8)}
+ .cfstk a svg{width:20px;height:20px}.cfstk b{background:rgba(255,255,255,.18);padding:4px 10px;border-radius:999px;font-size:15px}
+ body.cfstk-off .cfstk{transform:translateY(130%)}.cfx .cffoot{padding-bottom:90px}
+}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -1050,13 +1112,13 @@ const feats=lines2(L.features).map(x=>{const [a,...b]=x.split('|');return [a.tri
 const bans=L.banners||[];const per=Math.max(1,+L.ctaEvery||3);const groups=[];for(let i=0;i<bans.length;i+=per)groups.push(bans.slice(i,i+per));
 const tel=String(L.helpPhone||F.phone||'');const sel=ps.find(p=>q[p.id]>0);
 const BL=L.style=='blocks'&&String(L.layout||'').trim();const SG=L.style=='signature';
-lpFont(L.font||'Baloo Da 2');return `<div class="cf${BL?' cfbl':''}${SG?' cfsg':''}" style="--cff:'${esc(L.font||'Baloo Da 2')}'">${SG?cfSig(L,price):BL?cfBlocks(L,price):`<section class="cfs cfhero"><div class="cfw">
+lpFont(L.font||'Baloo Da 2');return `<div class="cf${BL?' cfbl':''}${SG?' cfsg':''}${!BL&&!SG?' cfx':''}" style="--cff:'${esc(L.font||'Baloo Da 2')}'">${SG?cfSig(L,price):BL?cfBlocks(L,price):`<section class="cfs cfhero"><div class="cfw">
 ${lpLg(L)?`<div class="cflogo"><img src="${esc(IM(lpLg(L),400))}" alt="REENLO"></div>`:''}
 <h1 class="cfh1">${redMark(L.headline)}</h1>
 ${L.heroImg?`<img class="cfhimg" ${SS(L.heroImg,'(max-width:700px) 100vw, 700px')} alt="" fetchpriority="high">`:''}
-${L.oldPrice?`<h2 class="cfah">${esc(L.oldLabel||'')} <span class="cfhl x">${bn(L.oldPrice)} টাকা<svg viewBox="0 0 500 150" preserveAspectRatio="none"><path d="M497.4,23.9C301.6,40,155.9,80.6,4,144.4"/><path d="M14.1,27.6c204.5,20.3,393.8,74,467.3,111.7"/></svg></span></h2>`:''}
+<div class="cfpx">${L.oldPrice>price&&price?`<span class="cfpxb">${bn(Math.round((1-price/L.oldPrice)*100))}% ছাড়</span>`:''}${L.oldPrice?`<h2 class="cfah">${esc(L.oldLabel||'')} <span class="cfhl x">${bn(L.oldPrice)} টাকা<svg viewBox="0 0 500 150" preserveAspectRatio="none"><path d="M497.4,23.9C301.6,40,155.9,80.6,4,144.4"/><path d="M14.1,27.6c204.5,20.3,393.8,74,467.3,111.7"/></svg></span></h2>`:''}
 ${price?`<h2 class="cfah">${esc(L.offerLabel||'')} <span class="cfhl o">${bn(price)} টাকা<svg viewBox="0 0 500 150" preserveAspectRatio="none"><path d="M325,18C228.7-0.6,51.4,21.1,14,73.5C-15.9,115.4,63.2,134.4,177,139.5c117.6,5.3,281.1-9.3,317.5-47.7C557.9,24.6,422.6,17.8,325,18"/></svg></span></h2>`:''}
-<ul class="cfoff">${lines2(L.offers).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+</div><ul class="cfoff">${lines2(L.offers).map(x=>`<li>${esc(String(x).replace(/(\d+)\s*(?=[\u0980-\u09FF])/g,(m,d)=>bn(d)+' '))}</li>`).join('')}</ul>
 ${cfCar(L.gallery||[],'g')}${cfBtn(L.cta)}
 ${groups.map((g,i)=>cfCar(g,'b'+i)+cfBtn(L.cta)).join('')}</div></section>
 ${feats.length?`<section class="cfs cffeat"><div class="cfw"><h2 class="cfh2">${esc(L.featTitle)}</h2><ul class="cflist">${feats.map(f=>`<li><i>${CHK_I}</i><span><b class="cfr">${esc(f[0])}</b>${f[1]?' – '+esc(f[1]):''}</span></li>`).join('')}</ul>${cfBtn(L.cta)}</div></section>`:''}
@@ -1064,18 +1126,18 @@ ${lines2(L.why).length?`<section class="cfs cfwhy"><div class="cfw"><h2 class="c
 <section class="cfform" id="ordernow"><div class="cfw"><div class="cfcard"><h2 class="cfh2f">${esc(L.formTitle)}</h2>
 <form id="lpf" class="cfco" novalidate><div class="cfcol">
 ${BL||SG?'<h3 class="cfsh">'+(SG?'রং বেছে নিন':'Choose Your Style')+'</h3>':''}<div class="cfopts">${ps.map(p=>{const v=p.vars[0];const n=q[p.id]||0;const out=avail(v)<=0;const im=imgOf(p,v);return `<div class="cfopt ${n?'on':''} ${out?'out':''}"><button type="button" class="cfsel" data-a="cfsel" data-id="${p.id}" ${out?'disabled':''}><span class="cfrad"></span>${im?`<img src="${esc(IM(im,200))}" alt="" loading="lazy">`:''}<span class="cfon"><b>${esc(p.name)}</b><em>${tk(p.price)}${out?' · Out of stock':''}</em></span></button>${n?`<div class="cfq"><button type="button" data-a="lpq" data-id="${p.id}" data-d="-1" aria-label="Less">−</button><b>${n}</b><button type="button" data-a="lpq" data-id="${p.id}" data-d="1" aria-label="More">+</button></div>`:''}</div>`}).join('')}</div>
-<h3 class="cfsh">${SG?'ডেলিভারির তথ্য':BL?'Billing &amp; Shipping':'Billing details'}</h3>
+<h3 class="cfsh">${SG?'ডেলিভারির তথ্য':BL?'Billing &amp; Shipping':'ডেলিভারির তথ্য'}</h3>
 <label class="cff">${esc(L.nameLabel)} <abbr>*</abbr><input id="lpn" autocomplete="name" value="${esc(dr.name||'')}"></label>
 <label class="cff">${esc(L.addrLabel)} <abbr>*</abbr><input id="lpa" autocomplete="street-address" value="${esc(dr.addr||'')}"></label>
 <label class="cff">${esc(L.phoneLabel)} <abbr>*</abbr><input id="lpp" type="tel" inputmode="numeric" maxlength="11" autocomplete="tel" value="${esc(dr.phone||'')}"></label>
-${t.free?'':`<div class="cfzone"><span>Delivery area</span><label><input type="radio" name="cfz" data-a="lpzone" data-z="in" ${S.lpZone=='in'?'checked':''}> ঢাকার ভেতরে — ${tk(D.settings.ship.in)}</label><label><input type="radio" name="cfz" data-a="lpzone" data-z="out" ${S.lpZone!='in'?'checked':''}> ঢাকার বাইরে — ${tk(D.settings.ship.out)}</label></div>`}
-</div><div class="cfcol cfrev"><h3 class="cfsh">Your order</h3>
-<table class="cftab"><thead><tr><th>Product</th><th>Subtotal</th></tr></thead><tbody>${lpLines(L).map(c=>{const p=P(c.pid);return `<tr><td>${esc(p.name)} <strong>× ${c.qty}</strong></td><td>${tk(unit(c)*c.qty)}</td></tr>`}).join('')||'<tr><td colspan="2">একটি পণ্য বেছে নিন</td></tr>'}</tbody>
-<tfoot><tr><th>Subtotal</th><td>${tk(t.sub)}</td></tr><tr><th>Shipping</th><td>${t.ship?tk(t.ship):'ডেলিভারি চার্জ সম্পূর্ণ ফ্রি'}</td></tr><tr class="tot"><th>Total</th><td>${tk(t.total)}</td></tr></tfoot></table>
-<div class="cfpay"><label class="cfpm"><input type="radio" checked> ${BL||SG?'ক্যাশ অন ডেলিভারি':'Cash on delivery'}</label><div class="cfpbox">${esc(L.payNote)}</div>
+${t.free?'':`<div class="cfzone"><span>${BL?'Delivery area':'ডেলিভারি এলাকা'}</span><label><input type="radio" name="cfz" data-a="lpzone" data-z="in" ${S.lpZone=='in'?'checked':''}> ঢাকার ভেতরে — ${tk(D.settings.ship.in)}</label><label><input type="radio" name="cfz" data-a="lpzone" data-z="out" ${S.lpZone!='in'?'checked':''}> ঢাকার বাইরে — ${tk(D.settings.ship.out)}</label></div>`}
+</div><div class="cfcol cfrev"><h3 class="cfsh">${BL?'Your order':'আপনার অর্ডার'}</h3>
+<table class="cftab"><thead><tr><th>${BL?'Product':'পণ্য'}</th><th>${BL?'Subtotal':'মূল্য'}</th></tr></thead><tbody>${lpLines(L).map(c=>{const p=P(c.pid);return `<tr><td>${esc(p.name)} <strong>× ${c.qty}</strong></td><td>${tk(unit(c)*c.qty)}</td></tr>`}).join('')||'<tr><td colspan="2">একটি পণ্য বেছে নিন</td></tr>'}</tbody>
+<tfoot><tr><th>${BL?'Subtotal':'সাবটোটাল'}</th><td>${tk(t.sub)}</td></tr><tr><th>${BL?'Shipping':'ডেলিভারি চার্জ'}</th><td>${t.ship?tk(t.ship):'ডেলিভারি চার্জ সম্পূর্ণ ফ্রি'}</td></tr><tr class="tot"><th>${BL?'Total':'সর্বমোট'}</th><td>${tk(t.total)}</td></tr></tfoot></table>
+<div class="cfpay"><label class="cfpm"><input type="radio" checked> ক্যাশ অন ডেলিভারি</label><div class="cfpbox">${esc(L.payNote)}</div>
 ${(BL||SG)&&L.showPolicy&&pageOf('refund').body?`<div class="cfpolbox"><b>${esc(L.policyTitle||pageOf('refund').title)}</b><div class="rich">${md(pageOf('refund').body)}</div></div>`:''}${L.agree?`<label class="cfag"><input type="checkbox" id="lpag" ${dr.ag?'checked':''}> <span>${esc(L.agree)}</span> <a data-a="lppol">(read)</a> <abbr>*</abbr></label>`:''}
 <p class="lperr" id="lperr"></p><button class="cfplace" ${S.busy?'disabled':''}>${S.busy?'Placing order…':esc(L.btn)}${S.busy?'':` ${tk(t.total)}`}</button></div></div></form>
-<h3 class="cfnote">${esc(L.confirmNote)}</h3></div></div></section>
+<h3 class="cfnote">${esc(L.confirmNote)}</h3></div></div></section>${!BL&&!SG?`<div class="cfstk" id="cfstk"><a data-a="lpgo" href="#ordernow">${CART_I}<span>${esc(L.cta)}</span>${price?`<b>${tk(price)}</b>`:''}</a></div>`:''}
 <footer class="cffoot"><div class="cfw"><div class="cffr"><ul class="cfci">${tel?`<li>${I.phone}<a href="tel:${esc(tel.replace(/[^\d+]/g,''))}">${esc(tel)}</a></li>`:''}${F.email?`<li>✉ <a href="mailto:${esc(F.email)}">${esc(F.email)}</a></li>`:''}${F.addr?`<li>📍 ${esc(F.addr)}</li>`:''}</ul>
 <nav class="cfnav">${['privacy','refund','terms'].map(k=>`<a data-a="page" data-id="${k}">${esc(pageOf(k).title)}</a>`).join('')}</nav></div>${F.copy?`<p class="cfcopy">${esc(F.copy)}</p>`:''}</div></footer>${SG&&price?sgSticky(L,price):''}</div>`}
 function cfAfter(){document.querySelectorAll('.cfcar').forEach(c=>{const tr=c.querySelector('.cftrack');const dots=[...c.querySelectorAll('.cfdots button')];const upd=()=>{const w=tr.firstElementChild?.getBoundingClientRect().width||1;const i=Math.round(tr.scrollLeft/w);dots.forEach((d,j)=>d.classList.toggle('on',j==i))};tr.addEventListener('scroll',()=>{clearTimeout(tr._t);tr._t=setTimeout(upd,60)},{passive:true});upd()})}
@@ -1148,6 +1210,10 @@ if(vv){vv.addEventListener('resize',q);vv.addEventListener('scroll',q)}
 window.addEventListener('scroll',q,{passive:true});window.addEventListener('resize',q);window.addEventListener('orientationchange',()=>{maxH=0;setTimeout(q,400)});
 ['focusin','focusout','input','change','click'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(q,60),true));
 new MutationObserver(q).observe(document.body,{childList:true,subtree:false});setInterval(()=>{if(document.querySelector('.cobar'))q()},1500)})();
+
+/* landing page: hide the sticky order bar while the order form is on screen */
+(()=>{let raf=0;const chk=()=>{raf=0;const s=document.getElementById('cfstk');if(!s){document.body.classList.remove('cfstk-off');return}const f=document.getElementById('ordernow');let on=false;if(f){const r=f.getBoundingClientRect();on=r.top<innerHeight*0.85&&r.bottom>innerHeight*0.2}document.body.classList.toggle('cfstk-off',on)};
+const q=()=>{if(!raf)raf=requestAnimationFrame(chk)};window.addEventListener('scroll',q,{passive:true});window.addEventListener('resize',q);setInterval(q,1200)})();
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,id=el.dataset.id;
 if(el.tagName=='SELECT'||(el.tagName=='INPUT'&&el.type!='checkbox'))return;
