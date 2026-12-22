@@ -254,7 +254,20 @@ const productPublic = p => { const { cost, costBase, ...rest } = p; rest.vars = 
 /* What website visitors may see: never cost price, supplier/restock details or other internal fields. */
 const storeData = () => ({ settings: settingsPublic(), products: all('products').filter(x => x.active && x.pub !== 0).map(productStore), reviews: all('reviews').filter(r => r.ok).map(({ phone, ...r }) => r), dims: kget('imgdim', {}) || {} });
 const productStore = p => { const { rs, notes, log, ...rest } = productPublic(p); return rest; };
-const orderTotal = o => o.items.reduce((a, c) => a + c.price * c.qty, 0) + o.ship - (o.disc || 0);
+const exCr = o => o && o.ex ? Math.max(0, +o.ex.cr || 0) : 0;
+const orderTotal = o => o.items.reduce((a, c) => a + c.price * c.qty, 0) + o.ship - (o.disc || 0) - exCr(o);
+/* Exchange: the new order carries o.ex = { of: original order id, back: items coming back, why, cr: their value (credited), rcv, good }. */
+const EX_WHY = ['Size', 'Colour', 'Defect / damaged', 'Did not like it', 'Wrong item sent', 'Other'];
+function exSet(o, b, who) { if (b.ex === undefined && (b.src === undefined || str(b.src, 40) === 'Exchange')) return null; const want = (b.src !== undefined ? str(b.src, 40) : o.src) === 'Exchange' && b.ex && b.ex.of;
+  if (!want) { if (o.ex && !o.ex.rcv) { const og = get('orders', o.ex.of); if (og) { og.exTo = (og.exTo || []).filter(x => x !== o.id); og.log.push(bdNow() + ' Exchange #' + o.id + ' unlinked (' + who + ')'); put('orders', og); } delete o.ex; } return null; }
+  if (o.ex && o.ex.rcv) return null; const og = get('orders', +b.ex.of); if (!og || og.id === o.id) return 'Original order #' + b.ex.of + ' was not found.'; if (og.ex) return 'Order #' + og.id + ' is itself an exchange — link the first order instead.';
+  const back = []; for (const r of Array.isArray(b.ex.back) ? b.ex.back : []) { const it = og.items.find(i => (r.pid ? i.pid === +r.pid : i.name === r.name) && String(i.v || '') === String(r.v || '')); const q = Math.min(Math.max(0, Math.round(num(r.qty))), it ? it.qty : 0); if (it && q) back.push({ pid: it.pid, v: it.v, name: it.name, img: it.img || '', qty: q, price: +it.price || 0, cost: +(it.cost ?? 0) || 0 }); }
+  if (!back.length) return 'Choose at least one item the customer is sending back.';
+  const sub = o.items.reduce((s, c) => s + c.price * c.qty, 0); const val = back.reduce((s, x) => s + x.price * x.qty, 0);
+  const prev = o.ex && o.ex.of === og.id ? o.ex : null; o.ex = { of: og.id, back, why: EX_WHY.includes(b.ex.why) ? b.ex.why : 'Other', cr: Math.min(val, sub), val, at: prev ? prev.at : bdNow(), by: prev ? prev.by : who };
+  if (!prev) { if (o.exOf && o.exOf !== og.id) { const old = get('orders', o.exOf); if (old) { old.exTo = (old.exTo || []).filter(x => x !== o.id); put('orders', old); } } o.exOf = og.id; og.exTo = [...new Set([...(og.exTo || []), o.id])]; og.log.push(bdNow() + ' 🔁 Exchanged — new order #' + o.id + ' (' + who + ')'); put('orders', og);
+    const line = 'এক্সচেঞ্জ: পুরোনো পণ্য ফেরত আনবেন — ' + back.map(x => x.name + ' x' + x.qty).join(', '); if (!o.cn && !/এক্সচেঞ্জ/.test(o.snote || '')) o.snote = (line + (o.snote ? ' | ' + o.snote : '')).slice(0, 350); }
+  return null; }
 function priceItems(items, admin) {
   const out = [];
   for (const it of (Array.isArray(items) ? items : []).slice(0, 20)) {
@@ -1828,6 +1841,7 @@ async function api(req, res, url) {
       const o = { id: nextId('orders', 1001), date: bdNow(), name: str(b.name, 80), phone: str(b.phone, 11), addr: str(b.addr, 300), zone, pay: 'cod', paid: 0, note: str(b.note, 300), snote: str(b.snote, 350), items, ship, disc: Math.max(0, num(b.disc)), adv: Math.max(0, num(b.adv)), cour: str(b.cour, 30) || 'Steadfast', pre: b.otype === 'pre' || b.pre ? 1 : 0, cross: b.cross ? 1 : 0, email: str(b.email, 120), ref: str(b.ref, 300), tran: str(b.tran, 60), pm: str(b.pm, 30), tags: Array.isArray(b.tags) ? b.tags.map(t => str(t, 24)).filter(Boolean).slice(0, 8) : [],
         status: b.otype === 'manual' ? 'Pending' : 'Confirmed', list: b.otype === 'manual' ? 'web' : 'main', src: inc ? 'Incomplete' : (str(b.src, 30) || 'Phone'), camp: '', staff: u.id, cn: '', notes: str(b.inote, 300) ? [bdNow() + ' ' + who + ': ' + str(b.inote, 300)] : [], log: [bdNow() + (inc ? ' Created from incomplete checkout by ' : ' Manual order by ') + who] };
       { const dm = dmByName(o.cour); if (dm && !dm.pref) o.dm = dm.id; }
+      { const er = exSet(o, b, who); if (er) return send(res, 400, { error: er }); if (o.ex) o.log.push(bdNow() + ' 🔁 Exchange for order #' + o.ex.of + ' — ' + o.ex.why); }
       put('orders', o); moveStock(items, -1, 'Order #' + o.id, who); if (inc) { inc.st = 'Converted'; inc.order = o.id; put('incomplete', inc); } logAct(who, (inc ? 'Recovered incomplete → #' : 'Created manual order #') + o.id); return send(res, 200, o); }
     if (parts[1] === 'bulk') { const ids = (b.ids || []).map(Number); if (ids.length > 1 && deny('a.bulk')) return; if (b.status) for (const id of ids) { const o = get('orders', id); if (o && o.status !== b.status && stDeny(o.status, b.status)) return; } let n = 0; for (const id of ids) { const o = get('orders', id); if (!o) continue;
         if (b.status && o.status !== b.status) { setStatus(o, b.status, who); n++; } if (b.pre !== undefined && !!o.pre !== !!b.pre) { o.pre = b.pre ? 1 : 0; o.log.push(bdNow() + (o.pre ? ' Marked as preorder' : ' Removed from preorder') + ' (' + who + ')'); n++; } if (b.staff !== undefined) { o.staff = +b.staff; o.log.push(bdNow() + ' Assigned by ' + who); } if (b.tag) { o.tags = [...new Set([...(o.tags || []), str(b.tag, 24)])].slice(0, 8); } if (b.printed) { o.printed = 1; o.log.push(bdNow() + ' Invoice printed by ' + who); } put('orders', o); }
@@ -1877,6 +1891,8 @@ async function api(req, res, url) {
     if (b.cour !== undefined && !o.cn) { const dm = dmByName(o.cour); o.dm = dm ? dm.id : undefined; }
     if (b.creason) { o.creason = str(b.creason, 60); o.cnote = str(b.cnote, 300); o.log.push(bdNow() + ' Cancel reason: ' + o.creason + (o.cnote ? ' — ' + o.cnote : '') + ' (' + who + ')'); }
     if (b.snote !== undefined) o.snote = str(b.snote, 350);
+    { const er = exSet(o, b, who); if (er) return send(res, 400, { error: er }); }
+    if (b.exrcv && o.ex && !o.ex.rcv) { o.ex.rcv = bdNow(); o.ex.good = b.exrcv.good ? 1 : 0; o.ex.rby = who; if (o.ex.good) moveStock(o.ex.back, +1, 'Exchange return #' + o.id, who); o.log.push(bdNow() + ' 🔁 Old item received from the customer — ' + (o.ex.good ? 'back in stock' : 'damaged, not restocked') + ' (' + who + ')'); }
     for (const [k, n] of [['email', 120], ['ref', 300], ['tran', 60], ['pm', 30]]) if (b[k] !== undefined) o[k] = str(b[k], n);
     if (b.pre !== undefined) o.pre = b.pre ? 1 : 0; if (b.cross !== undefined) o.cross = b.cross ? 1 : 0;
     if (b.save) o.log.push(bdNow() + ' Order details saved by ' + who);
