@@ -1413,7 +1413,7 @@ const CV_DEF = { trigger: 'Placed', mode: 'builtin', gtm: '', woo: 1, admin: 1, 
 function cvcfg() { let c = kget('convt', {}) || {}; if (!c.v2) { c = { ...c, v2: 1, trigger: 'Placed' }; kset('convt', c); } const o = { ...CV_DEF, ...c }; o.ev = { ...CV_DEF.ev, ...(c.ev || {}) }; for (const k of ['meta', 'tiktok', 'ga4', 'gads']) o[k] = { ...CV_DEF[k], ...(c[k] || {}) }; return o; }
 const sha = v => crypto.createHash('sha256').update(String(v).trim().toLowerCase()).digest('hex');
 const CV_LATER = { Confirmed: ['Confirmed', 'Processing', 'Packed', 'Shipped', 'Delivered', 'Partial'], Packed: ['Packed', 'Shipped', 'Delivered', 'Partial'], Shipped: ['Shipped', 'Delivered', 'Partial'], Delivered: ['Delivered', 'Partial'] };
-const CV_N = { meta: { view: 'ViewContent', cart: 'AddToCart', checkout: 'InitiateCheckout', purchase: 'Purchase', delivered: 'OrderDelivered', returned: 'OrderReturned' },
+const CV_N = { meta: { page: 'PageView', view: 'ViewContent', cart: 'AddToCart', checkout: 'InitiateCheckout', purchase: 'Purchase', delivered: 'OrderDelivered', returned: 'OrderReturned' },
   tiktok: { view: 'ViewContent', cart: 'AddToCart', checkout: 'InitiateCheckout', purchase: 'CompletePayment', delivered: 'OrderDelivered', returned: 'OrderReturned' },
   ga4: { purchase: 'purchase', delivered: 'order_delivered', returned: 'order_returned' }, gads: { delivered: 'Order Delivered' } };
 const CV_PL = ['meta', 'tiktok', 'ga4', 'gads'];
@@ -1428,7 +1428,7 @@ function cvCtx(o, ev, eid) { const m = o.meta || {}; const ph = /^01\d{9}$/.test
     ph, fn: nm[0] || '', ln: nm.slice(1).join(' '), ct, m, ip: o.ip || '', ua: m.ua || '', url: m.entry || SITE() }; }
 async function cvMeta(c, x, test) { const name = CV_N.meta[x.ev]; const body = { data: [{ event_name: name, event_time: Math.floor(Date.now() / 1000), event_id: x.eid, action_source: 'website', event_source_url: x.url,
     user_data: { ph: x.ph ? [sha(x.ph)] : undefined, fn: x.fn ? [sha(x.fn)] : undefined, ln: x.ln ? [sha(x.ln)] : undefined, ct: x.ct ? [sha(x.ct)] : undefined, country: [sha('bd')], external_id: x.ph ? [sha(x.ph)] : x.m.did ? [sha(x.m.did)] : undefined, fbp: x.m.fbp || undefined, fbc: x.m.fbc || undefined, client_ip_address: x.ip || undefined, client_user_agent: x.ua || undefined },
-    custom_data: { currency: 'BDT', value: x.value, ...(x.oid ? { order_id: x.oid } : {}), content_type: 'product', content_ids: x.items.map(i => i.id), contents: x.items.map(i => ({ id: i.id, quantity: i.qty, item_price: i.price })), num_items: x.items.reduce((a, i) => a + i.qty, 0) } }], access_token: c.token };
+    custom_data: x.ev === 'page' ? undefined : { currency: 'BDT', value: x.value, ...(x.oid ? { order_id: x.oid } : {}), content_type: 'product', content_ids: x.items.map(i => i.id), contents: x.items.map(i => ({ id: i.id, quantity: i.qty, item_price: i.price })), num_items: x.items.reduce((a, i) => a + i.qty, 0) } }], access_token: c.token };
   if (test || c.test) body.test_event_code = test || c.test;
   let r; try { r = await fetch((process.env.GRAPH_BASE || 'https://graph.facebook.com') + '/v22.0/' + encodeURIComponent(c.pixel) + '/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(20000) }); } catch (e) { throw new Error('Could not reach Meta (network error)'); }
   const j = await r.json().catch(() => ({})); if (j.error) throw new Error(j.error.code === 190 ? 'Meta access token is invalid or expired — paste a new one.' : 'Meta: ' + (j.error.error_user_msg || j.error.message)); return name + ' · received ' + (j.events_received ?? '?'); }
@@ -1448,7 +1448,7 @@ async function cvGads(c, x) { const gc = x.m.gclid || '', gb = x.m.gbraid || '',
   if (j && j.partialFailureError && j.partialFailureError.message) throw new Error('Google Ads: ' + String(j.partialFailureError.message).slice(0, 200)); return 'Order Delivered · uploaded'; }
 const CV_FN = { meta: cvMeta, tiktok: cvTikTok, ga4: cvGa4, gads: cvGads };
 const cvWants = (k, ev) => !!CV_N[k][ev];
-async function cvSendX(x, opt) { opt = opt || {}; const c = cvcfg(); const out = []; if (!opt.test && !c.ev[x.ev]) return out;
+async function cvSendX(x, opt) { opt = opt || {}; const c = cvcfg(); const out = []; if (!opt.test && x.ev !== 'page' && !c.ev[x.ev]) return out;
   for (const k of CV_PL) { if (opt.only && opt.only !== k) continue; if (!cvWants(k, x.ev)) continue; const p = c[k]; if (!opt.test && !cvReady(k, p)) continue;
     if (opt.test && !(k === 'ga4' ? p.mid && p.secret : k === 'gads' ? p.acc && p.del : p.pixel && p.token)) { out.push({ plat: k, ok: 0, err: 'Fill in the ID and token first' }); continue; }
     const key = 'cv:' + k + ':' + x.ev + ':' + x.oid; const logIt = ['purchase', 'delivered', 'returned'].includes(x.ev) || opt.test;
@@ -1466,7 +1466,7 @@ function cvFire(o, s) { try { const c = cvcfg();
   if (c.trigger !== 'Placed' && (CV_LATER[c.trigger] || CV_LATER.Confirmed).includes(s)) setTimeout(() => { const x = get('orders', o.id); if (x && cvIsWeb(x) && (CV_LATER[c.trigger] || []).includes(x.status)) cvSendX(cvCtx(x, 'purchase')).catch(() => { }); }, 2000);
   const ev = s === 'Delivered' ? 'delivered' : ['Returned', 'Partial', 'Lost'].includes(s) ? 'returned' : ''; if (!ev || !c.ev[ev]) return;
   setTimeout(() => { const x = get('orders', o.id); if (x && x.status === s && cvIsWeb(x)) cvSendX(cvCtx(x, ev)).catch(() => { }); }, 2000); } catch (e) { } }
-async function cvBrowserEv(req, b) { const c = cvcfg(); const ev = ['view', 'cart', 'checkout'].includes(b.ev) ? b.ev : ''; if (!ev || !c.ev[ev]) return; if (!['meta', 'tiktok'].some(k => cvReady(k, c[k]))) return;
+async function cvBrowserEv(req, b) { const c = cvcfg(); const ev = ['page', 'view', 'cart', 'checkout'].includes(b.ev) ? b.ev : ''; if (!ev || (ev !== 'page' && !c.ev[ev])) return; if (ev === 'page' && c.mode === 'gtm') return; if (!['meta', 'tiktok'].some(k => cvReady(k, c[k]))) return;
   const m = b.meta && typeof b.meta === 'object' ? b.meta : {}; const items = (Array.isArray(b.items) ? b.items : []).slice(0, 20).map(i => ({ id: str(i.id, 60), name: str(i.name, 120), variant: str(i.variant, 40), qty: Math.max(1, Math.min(99, Math.round(num(i.qty)) || 1)), price: Math.max(0, Math.round(num(i.price))) })).filter(i => i.id);
   const x = { ev, eid: str(b.eid, 80) || 'reenlo_' + ev + '_' + Date.now(), oid: '', value: Math.max(0, Math.round(num(b.value))) || items.reduce((a, i) => a + i.price * i.qty, 0), items, ph: '', fn: '', ln: '', ct: '', m: { fbp: str(m.fbp, 80), fbc: str(m.fbc, 200), ttp: str(m.ttp, 100), ttclid: str(m.ttclid, 200), did: str(m.did, 64) }, ip: ipOf(req), ua: str(req.headers['user-agent'], 300), url: str(b.url, 500) || SITE() };
   await cvSendX(x, { only: undefined }); }
