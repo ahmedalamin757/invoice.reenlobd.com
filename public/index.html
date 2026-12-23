@@ -711,6 +711,13 @@ input.bad,textarea.bad{border-color:#A60002!important;box-shadow:0 0 0 3px rgba(
 .qbo:hover{border-color:#A60002;background:#fffafa}.qbo:disabled{opacity:.5;cursor:not-allowed}
 .qbo img,.qbo i{width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none;background:#f5f2f2}
 .qbo span{flex:1;min-width:0}.qbo b{display:block;font-weight:700}.qbo em{font-style:normal;color:#A60002;font-weight:800;font-size:14px}.qbo u{text-decoration:none;font-size:22px;color:#A60002}
+
+/* after-purchase offer */
+.upbar{display:flex;gap:14px;align-items:center;background:linear-gradient(135deg,#fff6f6,#fff);border:1.5px dashed #e7b3b3;border-radius:16px;padding:14px 16px;margin:0 0 18px}
+.upbar b{display:block;font-size:15px;line-height:1.45;color:#141414}.upbar small{display:block;color:#666;font-size:13px;margin-top:2px}.upbar em{font-style:normal;font-weight:800;color:#A60002;font-variant-numeric:tabular-nums}
+.upgi{flex:none;width:42px;height:42px;border-radius:12px;background:#A60002;color:#fff;display:flex;align-items:center;justify-content:center}.upgi svg{width:22px;height:22px}
+.pcb.upb{background:#11713c;box-shadow:0 8px 18px -10px rgba(17,113,60,.8);font-size:13px}.pcb.upb:hover{background:#0c5c30}
+.upn{display:block;text-align:center;color:#11713c;font-size:11.5px;font-weight:700;margin:-2px 0 8px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -993,10 +1000,27 @@ return `<div class="wrap"><div class="co"><form class="f" id="cof" novalidate><h
 <div class="row"><span>Subtotal</span><b>${tk(t.sub)}</b></div><div class="row"><span>Delivery (${S.zone=='in'?'Inside':'Outside'} Dhaka)</span><b>${t.ship?tk(t.ship):'<span style="color:#11713c">Free</span>'}</b></div>${t.disc?`<div class="row" style="color:#11713c"><span>Discount (${esc(S.coupon)})</span><b>−${tk(t.disc)}</b></div>`:''}<div class="row t"><span>Total</span><span>${tk(t.total)}</span></div></aside></div></div>`}
 function thxT(){return D.settings.thanks||{}}
 function fill(t,o){const eta=o.zone=='in'?thxT().etaIn:o.zone?thxT().etaOut:'';return esc(String(t||'')).replace(/\{name\}/g,esc(o.name?o.name.trim().split(/\s+/)[0]:'')).replace(/\{order\}/g,esc(o.id||'')).replace(/\{phone\}/g,esc(o.phone||'')).replace(/\{total\}/g,'<b>'+tk(o.total||0)+'</b>').replace(/\{eta\}/g,'<b>'+esc(eta||'')+'</b>').replace(/, !/g,'!').replace(/\s+!/g,'!')}
+/* ---------- After-purchase offer (thank-you page) ---------- */
+const UPC=()=>D.settings.upsell||{};
+const catTop=id=>{let c=D.settings.cats.find(x=>x.id==id),n=0;while(c&&c.parent&&n++<5){const q=D.settings.cats.find(x=>x.id==c.parent);if(!q)break;c=q}return c?c.id:id};
+const pTops=p=>new Set((p.cats&&p.cats.length?p.cats:[p.cat]).filter(Boolean).map(catTop));
+function upRel(items,n){if(!n)return[];const bought=new Set(items.map(i=>i.pid));const bt=new Set(items.flatMap(i=>{const p=P(i.pid);return p?[...pTops(p)]:[]}));const R=UPC().rules||{};
+ const want=new Set([...bt].flatMap(c=>R[c]||[]));const ok=p=>!bought.has(p.id)&&p.vars.some(v=>avail(v)>0);const other=p=>![...pTops(p)].some(c=>bt.has(c));
+ let L=want.size?D.products.filter(p=>ok(p)&&[...pTops(p)].some(c=>want.has(c))):[];
+ for(const f of [p=>ok(p)&&other(p)&&p.feat,p=>ok(p)&&other(p),p=>ok(p)])if(L.length<n)L=L.concat(D.products.filter(p=>f(p)&&!L.includes(p)));return L.slice(0,n)}
+const upOn=o=>{const c=UPC();return !!(c.on&&o&&o.ak&&o.at&&o.pay!='fail'&&o.pay!='cancel'&&o.pay!='paid'&&Date.now()-o.at<c.mins*60e3&&(o.ups||0)<(c.max||3))};
+const upLeft=o=>{const s=Math.max(0,Math.round(((UPC().mins||10)*60e3-(Date.now()-o.at))/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const upD=pr=>{const c=UPC();return !c.dOn||!c.dVal?0:Math.min(pr-1,c.dType=='pct'?Math.round(pr*c.dVal/100):c.dVal)};
+const upTxt=()=>{const c=UPC();return c.dOn&&c.dVal?(c.dType=='pct'?c.dVal+'% ছাড়':tk(c.dVal)+' ছাড়'):''};
+function upCard(p){const h=card(p);const pr=p.price,d=upD(pr);return h.replace(/<button type="button" class="pcb"[\s\S]*?<\/button>/,`<button type="button" class="pcb upb" data-a="upadd" data-id="${p.id}">${CART_I}<span>এই অর্ডারে যোগ করুন${d?' · '+tk(pr-d):''}</span></button><small class="upn">ডেলিভারি চার্জ লাগবে না${d?' · '+tk(d)+' ছাড়':''}</small>`)}
+async function upAdd(p,v){const o=S.order;if(!upOn(o)){toast('অফারের সময় শেষ');render();return}if(S.upBusy)return;S.upBusy=1;
+ try{const r=await api('/api/orders/addon',{body:{id:o.aid||o.id,ak:o.ak,pid:p.id,v:v.n}});o.items=[...(o.items||[]),{...r.item}];o.sub=(o.sub||0)+r.item.price;o.total=r.total;o.ups=(o.ups||0)+1;
+  try{sessionStorage.setItem('reenlo_last',JSON.stringify(o))}catch(e){}toast('✓ '+p.name+' আপনার অর্ডারে যোগ হয়েছে — ডেলিভারি চার্জ লাগবে না');render();scrollTo({top:0,behavior:'smooth'})}
+ catch(x){toast(x.message);if(/time|সময়|processed/.test(x.message)){o.ak='';render()}}finally{S.upBusy=0}}
+setInterval(()=>{if(S.view!='thanks'||!S.order||!S.order.ak)return;const t=document.getElementById('uptm');if(!upOn(S.order)){if(t||document.querySelector('.upb'))render();return}if(t)t.textContent=upLeft(S.order)},1000);
 function vThanks(){const o=S.order;if(!o)return vHome();const bad=o.pay=='fail'||o.pay=='cancel',paid=o.pay=='paid';const T=thxT(),F=D.settings.footer||{};
 const items=o.items||[];const tot=o.total||0;const steps=String(T.steps||'').split('\n').map(x=>x.trim()).filter(Boolean);
-const pc=p=>(p.cats&&p.cats.length?p.cats:[p.cat]).filter(Boolean);const relIds=new Set(items.map(i=>i.pid));const cs=new Set(items.flatMap(i=>{const p=P(i.pid);return p?pc(p):[]}));
-let rel=D.products.filter(p=>!relIds.has(p.id)&&[...cs].some(c=>inCat(p,c)));if(rel.length<+T.relCount)rel=rel.concat(bestSelling().filter(p=>!relIds.has(p.id)&&!rel.includes(p)));rel=rel.slice(0,+T.relCount||0);
+const rel=upRel(items,+T.relCount||0);const UO=upOn(o);
 const tel=String(T.helpPhone||F.phone||'').replace(/[^\d+]/g,'');
 const conf=bad||!T.confetti?'':`<div class="confetti" aria-hidden="true">${Array.from({length:22},(_,i)=>`<i style="left:${(i*4.6+3)%100}%;background:${['#A60002','#e8a500','#11713c','#d9c6a5','#A60002'][i%5]};animation-delay:${(i%7)*.12}s;--r:${(i*47)%360}deg"></i>`).join('')}</div>`;
 const acts=[T.showTrack&&`<button class="btn p" data-a="trackme" data-ph="${esc(o.phone||'')}">${esc(T.btnTrack)}</button>`,T.showReceipt&&items.length&&`<button class="btn k" data-a="receipt">${I.doc} ${esc(T.btnReceipt)}</button>`,T.wa&&`<a class="btn wa" href="https://wa.me/${esc(T.wa)}?text=${encodeURIComponent(String(T.waMsg||'').replace(/\{order\}/g,o.id))}" target="_blank" rel="noopener">${I.wa} ${esc(T.btnWa)}</a>`,T.showShop&&`<button class="btn" data-a="home">${esc(T.btnShop)}</button>`].filter(Boolean);
@@ -1007,14 +1031,14 @@ return `<div class="thx">${conf}<div class="wrap">
 ${T.showSteps||T.callTitle?`<div class="tcard tsteps">${T.showSteps&&steps.length?`<ol style="grid-template-columns:repeat(${steps.length},1fr)">${steps.map((x,i)=>`<li class="${i==0?'done':i==1?'next':''}"><span>${i==0?'✓':i+1}</span><em>${esc(x)}</em></li>`).join('')}</ol>`:''}
 ${T.callTitle?`<div class="tcall"><span class="tci">${I.phone}</span><div><b>${fill(T.callTitle,o)}</b>${T.callText?`<p>${fill(T.callText,o)}</p>`:''}</div></div>`:''}</div>`:''}
 <div class="tgrid"><div class="tcard"><h3>${esc(T.summaryTitle)}</h3>
-${items.length?`<div class="titems">${items.map(i=>`<div class="titem"><span class="tim">${i.img?`<img src="${esc(IM(i.img,200))}" alt="" loading="lazy">`:''}<em>${i.qty}</em></span><div><b>${esc(i.name)}</b>${i.v&&i.v!='Default'?`<small>${esc(String(i.v).replace('|',' · '))}</small>`:''}</div><span class="tpr">${tk(i.price*i.qty)}</span></div>`).join('')}</div>`:''}
+${items.length?`<div class="titems">${items.map(i=>`<div class="titem"><span class="tim">${i.img?`<img src="${esc(IM(i.img,200))}" alt="" loading="lazy">`:''}<em>${i.qty}</em></span><div><b>${esc(i.name)}</b>${i.v&&i.v!='Default'?`<small>${esc(String(i.v).replace('|',' · '))}</small>`:''}</div><span class="tpr">${i.was&&i.was>i.price?`<s style="color:#999;font-weight:500;margin-right:4px">${tk(i.was)}</s>`:''}${tk(i.price*i.qty)}</span></div>`).join('')}</div>${o.ups?`<p style="margin:8px 0 0;color:#11713c;font-weight:700;font-size:13px">🎁 ${o.ups} টি পণ্য একই পার্সেলে যোগ হয়েছে — বাড়তি ডেলিভারি চার্জ লাগবে না</p>`:''}`:''}
 ${o.sub!=null?`<div class="row"><span>Subtotal</span><b>${tk(o.sub)}</b></div><div class="row"><span>Delivery</span><b>${o.ship?tk(o.ship):'<span style="color:#11713c">Free</span>'}</b></div>${o.disc?`<div class="row" style="color:#11713c"><span>Discount${o.coupon?' ('+esc(o.coupon)+')':''}</span><b>−${tk(o.disc)}</b></div>`:''}`:''}
 ${tot?`<div class="row t"><span>Total</span><span>${tk(tot)}</span></div>`:''}
 <div class="tpay ${paid?'ok':''}">${paid?fill(T.paidNote,o):fill(T.codNote,o)}</div>${o.warn?`<p class="note">${esc(o.warn)}</p>`:''}</div>
 <div class="tside">${o.addr||o.phone?`<div class="tcard"><h3>${esc(T.deliveryTitle)}</h3><p class="tad"><b>${esc(o.name||'')}</b><br>${esc(o.phone||'')}<br>${esc(o.addr||'')}</p>${T.helpText?`<p class="note" style="margin:8px 0 0">${esc(T.helpText)} <a href="tel:${esc(tel)}" style="color:#A60002;font-weight:800">${esc(T.helpPhone||F.phone||'')}</a></p>`:''}</div>`:''}
 ${acts.length?`<div class="tcard tact">${acts.join('')}</div>`:''}</div></div>
 ${!bad&&T.code?`<div class="tgift"><div class="tgl"><span class="tgi">${I.gift}</span><div><small>${esc(T.couponTitle)}</small><h3>${esc(T.note||'')}</h3>${T.couponRule?`<p>${esc(T.couponRule)}</p>`:''}</div></div><div class="tgr"><div class="tcode"><b>${esc(T.code)}</b></div><button type="button" class="btn s" data-a="cpycode" data-id="${esc(T.code)}">${esc(T.couponBtn||'Copy code')}</button></div></div>`:''}
-</div>${T.showRel&&rel.length&&!bad?`<section class="sec" style="padding-bottom:0"><div class="wrap"><div class="sh"><h2>${esc(T.relTitle)}</h2><a data-a="all" class="note" style="color:#A60002;font-weight:800;cursor:pointer">View all →</a></div><div class="grid">${rel.map(card).join('')}</div></div></section>`:''}</div>`}
+</div>${T.showRel&&rel.length&&!bad?`<section class="sec" style="padding-bottom:0"><div class="wrap">${UO?`<div class="upbar"><span class="upgi">${I.gift}</span><div><b>এই অর্ডারেই আরেকটা যোগ করুন — ডেলিভারি চার্জ লাগবে না${upTxt()?' · '+upTxt():''}</b><small>একই পার্সেলে আসবে। অফার শেষ হবে <em id="uptm">${upLeft(o)}</em> পরে</small></div></div>`:''}<div class="sh"><h2>${esc(T.relTitle)}</h2><a data-a="all" class="note" style="color:#A60002;font-weight:800;cursor:pointer">View all →</a></div><div class="grid">${rel.map(p=>UO?upCard(p):card(p)).join('')}</div></div></section>`:''}</div>`}
 function receiptHtml(o){const T=thxT();const items=o.items||[];const paid=o.pay=='paid';const d=o.date?new Date(o.date):new Date();const ds=d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
 const sub=o.sub!=null?o.sub:items.reduce((a,i)=>a+i.price*i.qty,0);const tot=o.total||sub;const money=n=>'৳'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const waves=T.rcWaves?`<svg class="rcw" viewBox="0 0 200 1000" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h120C60 180 150 330 80 520S40 820 110 1000H0z" fill="#fbeaea"/><path d="M0 0h70C20 200 110 380 40 560S10 850 60 1000H0z" fill="#f6efe4"/><path d="M0 0h30C-5 260 60 430 15 600S0 880 25 1000H0z" fill="#f3d6d6"/></svg>`:'';
@@ -1088,7 +1112,7 @@ if(d.addr.trim().length<6)return er.textContent='সম্পূর্ণ ঠি
 if(L.agree&&$('#lpag')&&!d.ag)return er.textContent='অর্ডার করতে পলিসিতে সম্মতি দিন (টিক চিহ্ন)।';
 const t=lpTotals(L);S.busy=true;render();let utm='';try{utm=sessionStorage.getItem('reenlo_utm')||''}catch(e){}
 try{const r=await orderPost({name:d.name,phone:d.phone,addr:d.addr,note:'Landing page: /'+L.slug,zone:S.lpZone=='in'?'in':'out',pay:'cod',coupon:'',utm:utm||('landing:'+L.slug),meta:getMeta(),items:Ls});
-const info={id:r.id,date:new Date().toISOString(),total:r.total,zone:S.lpZone=='in'?'in':'out',name:d.name,phone:d.phone,addr:d.addr,pay:'cod',warn:r.warn,sub:t.sub,ship:t.ship,disc:0,coupon:'',items:Ls.map(c=>{const p=P(c.pid),v=lineVar(c);return {pid:c.pid,name:p.name,v:c.v,img:imgOf(p,v),qty:c.qty,price:unit(c)}})};
+const info={id:r.id,aid:r.aid||'',ak:r.ak||'',at:Date.now(),date:new Date().toISOString(),total:r.total,zone:S.lpZone=='in'?'in':'out',name:d.name,phone:d.phone,addr:d.addr,pay:'cod',warn:r.warn,sub:t.sub,ship:t.ship,disc:0,coupon:'',items:Ls.map(c=>{const p=P(c.pid),v=lineVar(c);return {pid:c.pid,name:p.name,v:c.v,img:imgOf(p,v),qty:c.qty,price:unit(c)}})};
 try{sessionStorage.setItem('reenlo_last',JSON.stringify(info))}catch(e){}if(!r.merged||r.added)trkBuy(info);S.busy=false;S.lpd=null;S.lpq=null;go('thanks',{order:info});scrollTo(0,0)}
 catch(x){S.busy=false;render();setTimeout(()=>{const e=$('#lperr');if(e)e.textContent=x.message;lpHelp(x.message)},30)}}
 /* ---------- landing: classic (CartFlows-style) ---------- */
@@ -1219,7 +1243,7 @@ if(!/^01[3-9]\d{8}$/.test(d.phone))return bad('cp','Please enter a valid 11-digi
 if(d.addr.trim().length<6)return bad('ca','Please enter your full address.');
 S.busy=true;render();clearTimeout(incT);let utm='';try{utm=sessionStorage.getItem('reenlo_utm')||''}catch(e){}
 try{const r=await orderPost({name:d.name,phone:d.phone,addr:d.addr,note:d.note,zone:S.zone,pay:S.pay,coupon:S.coupon||'',utm,meta:getMeta(),items:lines().map(c=>({pid:c.pid,v:c.v,qty:c.qty}))});
-const L0=lines(),t0=totals();const info={id:r.id,date:new Date().toISOString(),total:r.total,zone:S.zone,name:d.name,phone:d.phone,addr:d.addr,pay:r.gateway?'ssl':'cod',warn:r.warn,merged:r.merged?1:0,sub:t0.sub,ship:t0.ship,disc:t0.disc,coupon:S.coupon||'',items:L0.map(c=>{const p=P(c.pid),v=lineVar(c);return {pid:c.pid,name:p.name,v:c.v,img:imgOf(p,v),qty:c.qty,price:unit(c)}})};try{sessionStorage.setItem('reenlo_last',JSON.stringify(info))}catch(e){}
+const L0=lines(),t0=totals();const info={id:r.id,aid:r.aid||'',ak:r.ak||'',at:Date.now(),date:new Date().toISOString(),total:r.total,zone:S.zone,name:d.name,phone:d.phone,addr:d.addr,pay:r.gateway?'ssl':'cod',warn:r.warn,merged:r.merged?1:0,sub:t0.sub,ship:t0.ship,disc:t0.disc,coupon:S.coupon||'',items:L0.map(c=>{const p=P(c.pid),v=lineVar(c);return {pid:c.pid,name:p.name,v:c.v,img:imgOf(p,v),qty:c.qty,price:unit(c)}})};try{sessionStorage.setItem('reenlo_last',JSON.stringify(info))}catch(e){}
 if(!r.merged||r.added)trkBuy(info);if(!S.buyNow){cart=[];saveCart()}S.buyNow=null;S.draft=null;S.coupon=null;S.disc=0;S.busy=false;
 if(r.gateway){location.href=r.gateway;return}go('thanks',{order:info})}
 catch(e){S.busy=false;render();$('#cerr').textContent=e.message;try{$('#cerr').scrollIntoView({block:'center',behavior:'smooth'})}catch(_){}try{D=await api('/api/store')}catch(x){}}}
@@ -1262,6 +1286,9 @@ case 'lpzone':lpCap();S.lpZone=el.dataset.z;render();break;
 case 'close':closeAll();break;case 'home':go('home');break;
 case 'cat':go('list',{cat:id||null,f:null});break;case 'all':go('list',{cat:null,f:null});break;
 case 'prod':if(e.target.closest('.qa'))return;go('product',{pid:+id,img:0,color:null,size:null,qty:1});break;
+case 'upadd':{e.stopPropagation();const p=P(+id);if(!p)break;const ok=p.vars.filter(v=>avail(v)>0);if(!ok.length){toast('Sold out');break}if(ok.length==1){upAdd(p,ok[0]);break}
+modal(`<div class="qbm"><div class="qbh"><b>${esc(p.name)}</b><button type="button" class="qbx" data-a="mclose" aria-label="Close">✕</button></div><p class="qbs">রং / সাইজ বেছে নিন — এই অর্ডারেই যোগ হবে</p><div class="qbl">${p.vars.map(v=>{const n=avail(v)>0,im=imgOf(p,v),pr=v.price!=null?v.price:p.price;return `<button type="button" class="qbo" data-a="upv" data-id="${p.id}" data-v="${esc(v.n)}"${n?'':' disabled'}>${im?`<img ${SS(im,'64px',200)} alt="">`:`<i style="background:${esc(v.hex||'#ddd')}"></i>`}<span><b>${esc([colOf(p,v),v.size].filter(Boolean).join(' · ')||v.n)}</b><em>${n?tk(pr-upD(pr)):'Sold out'}</em></span>${n?'<u>›</u>':''}</button>`}).join('')}</div></div>`);break}
+case 'upv':{e.stopPropagation();const p=P(+id),v=p&&p.vars.find(x=>x.n==el.dataset.v);closeModal();if(v&&avail(v)>0)upAdd(p,v);break}
 case 'qbuy':{e.stopPropagation();const p=P(+id);if(!p)break;const ok=p.vars.filter(v=>avail(v)>0);if(!ok.length){toast('Sold out');break}
 if(ok.length==1){qBuy(p,ok[0]);break}
 modal(`<div class="qbm"><div class="qbh"><b>${esc(p.name)}</b><button type="button" class="qbx" data-a="mclose" aria-label="Close">✕</button></div><p class="qbs">Choose an option</p><div class="qbl">${p.vars.map(v=>{const n=avail(v)>0,im=imgOf(p,v);return `<button type="button" class="qbo" data-a="qbv" data-id="${p.id}" data-v="${esc(v.n)}"${n?'':' disabled'}>${im?`<img ${SS(im,'64px',200)} alt="">`:`<i style="background:${esc(v.hex||'#ddd')}"></i>`}<span><b>${esc([colOf(p,v),v.size].filter(Boolean).join(' · ')||v.n)}</b><em>${n?tk(v.price!=null?v.price:p.price):'Sold out'}</em></span>${n?'<u>›</u>':''}</button>`}).join('')}</div></div>`);break}
