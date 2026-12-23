@@ -5042,8 +5042,20 @@ toast('Uploading…');const data=await new Promise(ok=>{const r=new FileReader()
 try{const r=await api('/api/admin/upload',{data});const inp=$(`#herof [data-h="${t.dataset.up}"][data-k="img"]`);if(inp)inp.value=r.url;const hero=collectHero($('#herof'));D.settings.hero=hero;render();toast('Uploaded — press Save banner to publish')}catch(x){toast(x.message)}});
 async function boot(){try{const s=await api('/api/setup');if(s.needed){showSetup();return}}catch(e){}
 try{await load();if(!navRestore()){if(D.hr&&D.hr.gate)S.v='myatt';render()}}catch(e){if(!D)showLogin()}}
-function navHash(){let h=S.v;if(S.v=='oed'&&S.oe){if(S.oe.mode=='order'||S.oe.mode=='inc')h=S.oe.mode+'/'+S.oe.id;else h=S.oe.back||'webo'}else if(S.v=='webo'&&S.wo&&S.wo.tab)h='webo/'+encodeURIComponent(S.wo.tab);else if(S.v=='guard'&&S.gt)h='guard/'+S.gt;else if(S.v=='inbox'&&S.ib&&S.ib.id)h='inbox/'+S.ib.id;else if(S.v=='hratt'&&S.haemp)h='hratt/'+S.haemp;else if(S.v=='aibot'&&S.abt)h='aibot/'+S.abt;else if(S.v=='web'&&S.wsec)h='web/'+S.wsec;if(location.hash.slice(1)!==h)try{history.replaceState(null,'','#'+h)}catch(e){}}
-addEventListener('hashchange',()=>{if(D)navRestore()});
+function navCalc(){let h=S.v;if(S.v=='oed'&&S.oe){if(S.oe.mode=='order'||S.oe.mode=='inc')h=S.oe.mode+'/'+S.oe.id;else h=S.oe.back||'webo'}else if(S.v=='webo'&&S.wo&&S.wo.tab)h='webo/'+encodeURIComponent(S.wo.tab);else if(S.v=='guard'&&S.gt)h='guard/'+S.gt;else if(S.v=='inbox'&&S.ib&&S.ib.id)h='inbox/'+S.ib.id;else if(S.v=='hratt'&&S.haemp)h='hratt/'+S.haemp;else if(S.v=='aibot'&&S.abt)h='aibot/'+S.abt;else if(S.v=='web'&&S.wsec)h='web/'+S.wsec;return h}
+/* Browser history: a new page (another view, or another order) is pushed so the phone's Back button returns to it;
+   small changes inside a page (tab, filter) only replace the address. An open side panel or popup gets its own
+   history step, so Back closes it first. */
+const NAV_H={backP:false,pend:null,ov:false,pop:false};
+const navKey=h=>{const [v,x]=String(h||'').split('/');return (v=='order'||v=='inc')?v+'/'+x:v};
+function navApply(h){const cur=decodeURIComponent(location.hash.slice(1));if(cur===h)return;try{if(navKey(cur)!==navKey(h)&&cur)history.pushState({p:1},'','#'+h);else history.replaceState(history.state,'','#'+h)}catch(e){}}
+function navHash(){const h=navCalc();if(NAV_H.backP){NAV_H.pend=h;return}if(NAV_H.ov&&decodeURIComponent(location.hash.slice(1))!==h){NAV_H.ov=false;try{history.replaceState({p:1},'','#'+h)}catch(e){}return}navApply(h)}
+addEventListener('popstate',e=>{if(!D)return;
+ if(NAV_H.backP){NAV_H.backP=false;if(NAV_H.pend){const h=NAV_H.pend;NAV_H.pend=null;navApply(h)}return}
+ const pane=$('#pane'),md=$('#modal');if(NAV_H.ov&&((pane&&pane.classList.contains('on'))||(md&&md.classList.contains('on')))){NAV_H.ov=false;NAV_H.pop=true;try{if(md.classList.contains('on'))closeModal();else closePane()}finally{NAV_H.pop=false}return}
+ NAV_H.ov=false;if(decodeURIComponent(location.hash.slice(1))!==navCalc())navRestore()});
+addEventListener('hashchange',()=>{if(D&&decodeURIComponent(location.hash.slice(1))!==navCalc())navRestore()});
+(()=>{const watch=()=>{const pane=$('#pane'),md=$('#modal');if(!pane||!md)return setTimeout(watch,300);let was=false;new MutationObserver(()=>{const open=pane.classList.contains('on')||md.classList.contains('on');if(open&&!was){if(!NAV_H.ov){try{history.pushState({ov:1},'',location.href);NAV_H.ov=true}catch(e){}}}else if(!open&&was){if(NAV_H.ov&&!NAV_H.pop){NAV_H.ov=false;NAV_H.backP=true;history.back()}}was=open}).observe(pane,{attributes:true,attributeFilter:['class']});new MutationObserver(()=>{const open=pane.classList.contains('on')||md.classList.contains('on');if(open&&!was){if(!NAV_H.ov){try{history.pushState({ov:1},'',location.href);NAV_H.ov=true}catch(e){}}}else if(!open&&was){if(NAV_H.ov&&!NAV_H.pop){NAV_H.ov=false;NAV_H.backP=true;history.back()}}was=open}).observe(md,{attributes:true,attributeFilter:['class']})};watch()})();
 function navRestore(){const h=decodeURIComponent(location.hash.slice(1));if(!h)return false;const [v,a]=h.split('/');
 if((v=='order'||v=='inc')&&a){const ok=v=='order'?D.orders.some(x=>x.id==a):(D.incomplete||[]).some(x=>x.id==a);if(!ok)return false;S.v=v=='inc'?'inc':'webo';openEd(v,+a);return true}
 S.v=v;if(v=='webo'&&a){S.wo={tab:a,q:'',call:'',sort:'new',n:50,f:false,src:'',zone:'',site:'',pid:''}}if(v=='guard'&&a)S.gt=a;if(v=='inbox'&&a)ibS().id=+a;if(v=='hratt'&&a)S.haemp=+a;if(v=='aibot'&&a)S.abt=a;if(v=='web')S.wsec=a||'';render();return true}
