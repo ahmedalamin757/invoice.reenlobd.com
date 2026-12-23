@@ -29,14 +29,15 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 @media(min-width:901px){
 .app{grid-template-columns:68px minmax(0,1fr)}.app>div{grid-column:2;min-width:0}body.sbpin .app{grid-template-columns:252px minmax(0,1fr)}
 .side{position:fixed;left:0;top:0;bottom:0;width:68px;overflow:hidden;z-index:70;transition:width .2s ease .18s,box-shadow .2s ease .18s;scrollbar-width:none}.side::-webkit-scrollbar{display:none}
-.side:hover,body.sbpin .side{width:252px;overflow-y:auto;transition-delay:.06s}.side:hover{box-shadow:10px 0 34px rgba(17,17,17,.13)}body.sbpin .side:hover{box-shadow:none}
+.side:hover,body.sbopen .side,body.sbpin .side{width:252px;overflow-y:auto;transition-delay:.06s}.side:hover,body.sbopen .side{box-shadow:10px 0 34px rgba(17,17,17,.13)}body.sbpin .side:hover,body.sbopen .side{box-shadow:none}
 .sbpinb{display:flex!important}
 .side .nl,.side .sbh img,.side .tag,.side .navc,.sbpinb{transition:opacity .15s ease .1s}
-body:not(.sbpin) .side:not(:hover) .nl,body:not(.sbpin) .side:not(:hover) .sbh img,body:not(.sbpin) .side:not(:hover) .tag,body:not(.sbpin) .side:not(:hover) .navc,body:not(.sbpin) .side:not(:hover) .sbpinb{opacity:0;transition-delay:0s}
-body:not(.sbpin) .side:not(:hover) h6{font-size:0;height:1px;background:#efefef;margin:10px 12px;overflow:hidden}
-body:not(.sbpin) .side:not(:hover) .navsub{display:none}
-body:not(.sbpin) .side:not(:hover) .cnt{position:absolute;left:28px;top:3px;font-size:9.5px;padding:0 5px;line-height:15px;min-width:15px;text-align:center;border:2px solid #fff}
-body:not(.sbpin) .side:not(:hover) .navg{margin-top:4px}
+body:not(.sbpin):not(.sbopen) .side:not(:hover) .nl,body:not(.sbpin):not(.sbopen) .side:not(:hover) .sbh img,body:not(.sbpin):not(.sbopen) .side:not(:hover) .tag,body:not(.sbpin):not(.sbopen) .side:not(:hover) .navc,body:not(.sbpin):not(.sbopen) .side:not(:hover) .sbpinb{opacity:0;transition-delay:0s}
+body:not(.sbpin):not(.sbopen) .side:not(:hover) h6{font-size:0;height:1px;background:#efefef;margin:10px 12px;overflow:hidden}
+body:not(.sbpin):not(.sbopen) .side:not(:hover) .navsub{display:none}
+body:not(.sbpin):not(.sbopen) .side:not(:hover) .cnt{position:absolute;left:28px;top:3px;font-size:9.5px;padding:0 5px;line-height:15px;min-width:15px;text-align:center;border:2px solid #fff}
+body:not(.sbpin):not(.sbopen) .side:not(:hover) .navg{margin-top:4px}
+@media (hover:none){body:not(.sbopen):not(.sbpin) .side:hover{width:68px;overflow:hidden;box-shadow:none}body:not(.sbopen):not(.sbpin) .side:hover .nl,body:not(.sbopen):not(.sbpin) .side:hover .sbh img,body:not(.sbopen):not(.sbpin) .side:hover .tag,body:not(.sbopen):not(.sbpin) .side:hover .navc,body:not(.sbopen):not(.sbpin) .side:hover .sbpinb{opacity:0}body:not(.sbopen):not(.sbpin) .side:hover .navsub{display:none}}
 }
 .top{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:10px clamp(12px,2.5vw,28px)}
 .top .gs{flex:1;max-width:420px;height:42px;border:1px solid #e2e2e2;border-radius:12px;padding:0 14px;background:var(--bg)}
@@ -5050,6 +5051,16 @@ if(!$('#modal').classList.contains('on')&&!S.sel.size&&!document.activeElement?.
 setInterval(async()=>{if(!D||document.hidden||$('#modal').classList.contains('on'))return;const before=D.orders.length;try{await load();if(D.orders.length>before)toast('🛒 '+(D.orders.length-before)+' new order'+(D.orders.length-before>1?'s':''));if(!S.sel.size&&!document.activeElement?.matches('input,textarea,select'))render();if(S.open)openOrder(S.open)}catch(e){}},45000);
 boot();
 }
+</script>
+<script>
+/* Touch screens (e.g. a phone in "desktop site" mode) have no real hover: the first tap opens the side menu without following the link,
+   taps inside it then work normally, and a tap outside (or picking a page) closes it. */
+(()=>{let touch=false;const side=()=>document.getElementById('side');const wide=()=>matchMedia('(min-width:901px)').matches;
+ document.addEventListener('touchstart',e=>{touch=true;const s=side();if(!s||!wide()||document.body.classList.contains('sbpin'))return;if(!s.contains(e.target)&&document.body.classList.contains('sbopen'))document.body.classList.remove('sbopen')},{capture:true,passive:true});
+ document.addEventListener('click',e=>{const s=side();if(!touch||!s||!wide()||document.body.classList.contains('sbpin')||!s.contains(e.target))return;
+  if(!document.body.classList.contains('sbopen')){e.preventDefault();e.stopPropagation();document.body.classList.add('sbopen');return}
+  const go=e.target.closest('a[href],[data-a]');if(go&&!go.matches('[data-a=navgrp],[data-a=sbpin]'))setTimeout(()=>document.body.classList.remove('sbopen'),60)},true);
+})();
 </script>
 </body>
 </html>
