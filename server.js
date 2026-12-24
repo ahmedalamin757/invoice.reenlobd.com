@@ -1380,7 +1380,7 @@ async function wImportProducts(site, create) { const map = kget('woomap:' + site
       for (const v of vs) { const n = vName(v); const m = p.vars.find(x => (v.sku && x.sku && x.sku.toUpperCase() === v.sku.toUpperCase())) || p.vars.find(x => wNorm(x.n) === wNorm(n)) || p.vars.find(x => wNorm(n).includes(wNorm(x.color || x.n))) || p.vars[0]; if (m) map[w.id + ':' + v.id] = { pid: p.id, v: m.n }; } }
     page++; }
   kset('woomap:' + site.id, map); return { seen, linked, made }; }
-const W_ST = { pending: 'Pending', processing: 'Pending', 'on-hold': 'Pending', completed: 'Delivered', cancelled: 'Cancelled', failed: 'Cancelled', refunded: 'Returned', 'checkout-draft': '' };
+const W_ST = { pending: 'Pending', processing: 'Pending', 'on-hold': 'Pending', completed: 'Delivered', delivered: 'Delivered', partial: 'Partial', cancelled: 'Cancelled', failed: 'Cancelled', refunded: 'Returned', 'checkout-draft': '' };
 const MERGE_ST = ['Pending'];
 const wRefs = o => [o.woo, ...(o.wooX || [])].filter(Boolean);
 function mTarget(phone, notId) { if (gguard().merge === 0 || !/^01\d{9}$/.test(phone || '')) return null; return all('orders').filter(x => x.id !== notId && x.phone === phone && MERGE_ST.includes(x.status) && !x.cn && x.pay !== 'ssl' && !x.paid).sort((a, b) => a.id - b.id)[0] || null; }
@@ -1421,10 +1421,10 @@ async function wImportOrders(site, opt) { let page = 1, pages = 1, made = 0, see
   let last = site.last || '';
   while (page <= pages && page <= (opt.maxPages || 200)) { const r = await wReq(site, 'orders', { ...P, page }); pages = r.pages; for (const w of r.j) { seen++; made += wImportOrder(site, w, !!opt.live); if ((w.date_created_gmt || '') > last) last = w.date_created_gmt; } page++; }
   return { seen, made, last }; }
-const W_OUT_P = { Confirmed: 'confirmed', Processing: 'confirmed', Packed: 'ready-to-ship', Shipped: 'shipped', Delivered: 'completed', Partial: 'completed', Cancelled: 'cancelled', 'Pending Cancel': 'cancelled', Returned: 'returned', 'Pending Return': 'returned', Lost: 'returned', 'On Hold': 'on-hold', 'No Answer': 'on-hold', 'Good No Response': 'on-hold', 'Advance Payment': 'on-hold' };
+const W_OUT_P = { Confirmed: 'confirmed', Processing: 'confirmed', Packed: 'ready-to-ship', Shipped: 'shipped', Delivered: 'delivered', Partial: 'partial', Cancelled: 'cancelled', 'Pending Cancel': 'cancelled', Returned: 'returned', 'Pending Return': 'returned', Lost: 'returned', 'On Hold': 'on-hold', 'No Answer': 'on-hold', 'Good No Response': 'on-hold', 'Advance Payment': 'on-hold' };
 const W_OUT = { Confirmed: 'processing', Processing: 'processing', Packed: 'processing', Shipped: 'processing', Delivered: 'completed', Partial: 'completed', Cancelled: 'cancelled', 'Pending Cancel': 'cancelled', Returned: 'cancelled', 'Pending Return': 'cancelled', Lost: 'cancelled', 'On Hold': 'on-hold', 'No Answer': 'on-hold', 'Good No Response': 'on-hold', 'Advance Payment': 'on-hold' };
 function wSync(o, s, force) { for (const ref of wRefs(o)) wSync1(o, ref, s, force); }
-function wSync1(o, ref, s, force) { const site = wsites().find(x => x.id === ref.s); if (!site || site.sync === 0 || !site.ck) return; const ws = (site.plugin ? W_OUT_P : W_OUT)[s]; if (!ws || (ws === ref.st && !force)) return;
+function wSync1(o, ref, s, force) { const site = wsites().find(x => x.id === ref.s); if (!site || site.sync === 0 || !site.ck) return; let ws = (site.plugin ? W_OUT_P : W_OUT)[s]; if ((ws === 'delivered' || ws === 'partial') && !(String(site.plugin.ver || '') >= '1.0.4')) ws = 'completed'; /* older plugins don't know Delivered / Partial */ if (!ws || (ws === ref.st && !force)) return;
   setTimeout(async () => { const cur = get('orders', o.id); if (!cur || cur.status !== s) return; const note = 'REENLO: ' + s + (s === 'Shipped' && cur.track ? ' — ' + (cur.cour || 'Steadfast') + ' ' + cur.track : '') + (cur.merged ? ' (REENLO order #' + cur.id + ')' : '');
     const mine = x => wRefs(x).find(r => r.s === ref.s && r.id === ref.id);
     try { await wReq(site, 'orders/' + ref.id, {}, 'PUT', { status: ws }); wReq(site, 'orders/' + ref.id + '/notes', {}, 'POST', { note }).catch(() => { }); const x = get('orders', o.id); const r = x && mine(x); if (r) { r.st = ws; x.log.push(bdNow() + ' WooCommerce ' + site.name + ' #' + r.n + ' set to “' + ws + '”'); put('orders', x); } }

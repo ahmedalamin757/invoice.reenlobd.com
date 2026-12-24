@@ -2,13 +2,13 @@
 /**
  * Plugin Name: REENLO Connect
  * Description: Connects this WooCommerce store to the REENLO admin: instant order sync, REENLO order statuses, order protection (duplicate / block / fake-order shield / OTP) and incomplete-checkout capture.
- * Version: 1.0.3
+ * Version: 1.0.4
  * Author: REENLO
  * Requires Plugins: woocommerce
  * WC requires at least: 6.0
  */
 if (!defined('ABSPATH')) exit;
-define('RNC_VER', '1.0.3');
+define('RNC_VER', '1.0.4');
 define('RNC_SERVER', '{{SERVER}}');
 define('RNC_SITE', '{{SITE}}');
 define('RNC_SECRET', '{{SECRET}}');
@@ -60,7 +60,7 @@ function rnc_cart_items() {
 }
 
 /* ---------- REENLO order statuses ---------- */
-function rnc_statuses() { return array('wc-confirmed' => 'Confirmed', 'wc-ready-to-ship' => 'Ready to ship', 'wc-shipped' => 'Shipped', 'wc-returned' => 'Returned'); }
+function rnc_statuses() { return array('wc-confirmed' => 'Confirmed', 'wc-ready-to-ship' => 'Ready to ship', 'wc-shipped' => 'Shipped', 'wc-delivered' => 'Delivered', 'wc-partial' => 'Partial delivered', 'wc-returned' => 'Returned'); }
 add_filter('woocommerce_register_shop_order_post_statuses', function ($s) {
 	foreach (rnc_statuses() as $k => $l) {
 		$s[$k] = array('label' => $l, 'public' => false, 'exclude_from_search' => false, 'show_in_admin_all_list' => true, 'show_in_admin_status_list' => true,
