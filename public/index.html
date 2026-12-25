@@ -456,6 +456,28 @@ h2.st{font-size:20px;margin:22px 0 10px;font-weight:900}
 footer{background:var(--ink);color:#d8d8d8;margin-top:40px}
 .fg{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:30px;padding-block:48px 30px}
 @media(max-width:800px){.fg{grid-template-columns:1fr}}
+footer.rf{background:#A60002;color:#fff;margin-top:40px}
+.rf .rfg{display:grid;grid-template-columns:1.15fr 1.6fr .85fr .95fr .8fr;gap:34px;padding:52px 0 34px}
+.rf .rflogo{height:46px;max-width:230px;object-fit:contain;object-position:left;filter:brightness(0) invert(1);display:block}
+.rf .rftag{margin:16px 0 0;font-size:21px;font-weight:800;color:#fff;letter-spacing:.2px}
+.rf .rfab{margin:12px 0 0;color:rgba(255,255,255,.86);line-height:1.65;font-size:15px;max-width:38ch}
+.rf .rfsoc{display:flex;gap:12px;margin-top:22px}
+.rf .rfsoc a{width:46px;height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.35);display:grid;place-items:center;background:transparent;transition:background .2s}
+.rf .rfsoc a:hover{background:rgba(255,255,255,.12)}
+.rf .rfsoc svg{width:20px;height:20px;fill:#fff}
+.rf .rfcs{display:grid;gap:12px;align-content:start}
+.rf .rfc{display:flex;gap:16px;align-items:center;padding:16px 18px;border:1px solid rgba(255,255,255,.3);border-radius:14px;color:#fff;text-decoration:none;background:rgba(255,255,255,.04)}
+.rf a.rfc:hover{background:rgba(255,255,255,.1)}
+.rf .rfi{width:26px;flex:none;display:grid;place-items:center}.rf .rfi svg{width:24px;height:24px;color:#fff;stroke:#fff}
+.rf .rfc b{display:block;font-size:12.5px;letter-spacing:1.4px;text-transform:uppercase;font-weight:900;margin-bottom:3px}
+.rf .rfc>span>span{font-size:15.5px;line-height:1.5;color:rgba(255,255,255,.92)}
+.rf h4{color:#fff;margin:0 0 14px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.3);font-size:15px;letter-spacing:2px;text-transform:uppercase;font-weight:900}
+.rf .fl{display:block;color:rgba(255,255,255,.9);text-decoration:none;padding:7px 0;cursor:pointer;font-size:15.5px}
+.rf .fl:hover{color:#fff;text-decoration:underline}
+.rf .rfg.nocards{grid-template-columns:1.3fr 1fr 1fr 1fr}
+.rf .rfcopy{border-top:1px solid rgba(255,255,255,.3);padding:20px 0 26px;color:rgba(255,255,255,.82);font-size:14px}
+@media(max-width:1000px){.rf .rfg{grid-template-columns:1fr 1fr;gap:30px 28px}.rf .rfb,.rf .rfcs{grid-column:1/-1}}
+@media(max-width:760px){.rf .rfg{padding:40px 0 26px}.rf .rflogo{height:38px}.rf .rftag{font-size:20px}.rf .rfcopy{padding-bottom:96px}}
 footer h4{color:#fff;margin:0 0 12px;font-size:16px}
 footer a,footer .fl{display:block;color:#d8d8d8;text-decoration:none;padding:4px 0;cursor:pointer}
 footer a:hover,footer .fl:hover{color:#fff}
@@ -911,13 +933,25 @@ return `<div class="pc" data-a="prod" data-id="${p.id}"><div class="im${p.protec
 <h3>${esc(p.name)}</h3>${r.n?stars(r.a,r.n):''}<div class="pr">${new Set(p.vars.map(v=>v.price??p.price)).size>1?'<span style="font-size:.8em;color:var(--mut)">From </span>':''}${tk(p.price)}${p.cmp>p.price?`<s>${tk(p.cmp)}</s>`:''}</div>${p.freeShip?'<div class="fd">Free Delivery</div>':''}<button type="button" class="pcb" data-a="qbuy" data-id="${p.id}"${st<=0?' disabled':''}>${st<=0?'Sold out':CART_I+'<span>Order Now</span>'}</button></div>`}
 const PI={truck:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 6.5A1.5 1.5 0 0 1 3.5 5h10A1.5 1.5 0 0 1 15 6.5V8h3.1a1.5 1.5 0 0 1 1.2.6l2.4 3.2a1.5 1.5 0 0 1 .3.9v3.3a1.5 1.5 0 0 1-1.5 1.5h-.6a2.9 2.9 0 0 1-5.6 0H9.4a2.9 2.9 0 0 1-5.6 0h-.3A1.5 1.5 0 0 1 2 16zM15 10v2.5h4.6L17.7 10zM6.6 16.2a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4m10.6 0a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4"/></svg>',thumb:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 10.5A1.5 1.5 0 0 1 3.5 9h2A1.5 1.5 0 0 1 7 10.5v9A1.5 1.5 0 0 1 5.5 21h-2A1.5 1.5 0 0 1 2 19.5zM9 10l3.6-6.3a1.9 1.9 0 0 1 3.5 1.3L15.4 9h4.4a2.2 2.2 0 0 1 2.1 2.7l-1.6 7.5A2.3 2.3 0 0 1 18 21H10.5A1.5 1.5 0 0 1 9 19.5z"/></svg>',return:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 3.5a1 1 0 0 1 1.6-.8l7 5.7a1 1 0 0 1 0 1.6l-7 5.7a1 1 0 0 1-1.6-.8V12C8.5 12 5.3 14 3.6 18.6a.6.6 0 0 1-1.1-.2C2 10.4 7.2 6.8 14 6.6z"/></svg>',shield:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5zm-1.2 13.6-3.4-3.4 1.4-1.4 2 2 4.6-4.6 1.4 1.4z"/></svg>',cod:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 7.5A2.5 2.5 0 0 1 4.5 5h15A2.5 2.5 0 0 1 22 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 16.5zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8"/></svg>',bolt:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2 4 13.5h6.5L9.5 22 20 9.5h-6.6z"/></svg>',swap:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>',star:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/></svg>'};
 function promise(){const L=(D.settings.promise||[]).filter(x=>x&&x.t);if(!L.length)return '';return `<section class="promise"><div class="wrap pgrid">${L.map(x=>`<div class="pcard"><span class="pic">${PI[x.icon]||PI.star}</span><div><h3>${esc(x.t)}</h3>${x.d?`<p>${esc(x.d)}</p>`:''}</div></div>`).join('')}</div></section>`}
-function footer(){const F=D.settings.footer||{};const tel=String(F.phone||'').replace(/[^\d+]/g,'');
+function footer(){const F=D.settings.footer||{};const tel=String(F.phone||'').replace(/[^\d+]/g,'');const SH=F.show||{};
 const soc=[[F.fb,'Facebook',I.fb],[F.ig,'Instagram',I.ig],[F.tt,'TikTok',I.tt]].filter(x=>x[0]);
-return promise()+`<footer><div class="wrap fg"><div><img src="${esc(IM(F.logo||LW,400))}" alt="REENLO" loading="lazy" style="height:22px;max-width:200px;object-fit:contain;object-position:left">${F.tagline?`<p style="margin:12px 0 0;color:#fff;font-weight:800">${esc(F.tagline)}</p>`:''}${F.about?`<p class="note" style="color:#a8a8a8;max-width:34ch">${esc(F.about)}</p>`:''}
-${soc.length?`<div class="soc">${soc.map(x=>`<a href="${esc(x[0])}" target="_blank" rel="noopener" aria-label="${x[1]}">${x[2]}</a>`).join('')}</div>`:''}</div>
-<div><h4>Contact</h4>${F.phone?`<a href="tel:${esc(tel)}">${esc(F.phone)}</a>`:''}${F.email?`<a href="mailto:${esc(F.email)}">${esc(F.email)}</a>`:''}${F.addr?`<span class="fl">${esc(F.addr)}</span>`:''}</div>
-<div><h4>Information</h4>${['privacy','refund','terms'].map(k=>`<span class="fl" data-a="page" data-id="${k}">${esc(pageOf(k).title)}</span>`).join('')}<span class="fl" data-a="track">Track Order</span><span class="fl" data-a="page" data-id="contact">${esc(pageOf('contact').title)}</span></div></div>
-${F.copy?`<div class="copy">${esc(F.copy)}</div>`:''}</footer>`}
+const pin='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+ mail='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
+const wa=F.wa||((D.settings.fchat||{}).wa||{}).num||'';const waN=String(wa).replace(/\D/g,'').replace(/^0/,'880');
+const card=(ic,t,v,href)=>`<${href?`a href="${esc(href)}"`:'div'} class="rfc"><span class="rfi">${ic}</span><span><b>${esc(t)}</b><span>${v}</span></span></${href?'a':'div'}>`;
+const lk=(t,u)=>/^\//.test(u)?`<a class="fl" href="${esc(u)}" data-a="nav" data-id="${esc(u)}">${esc(t)}</a>`:/^(https:\/\/|tel:|mailto:)/.test(u)?`<a class="fl" href="${esc(u)}"${/^https/.test(u)?' target="_blank" rel="noopener"':''}>${esc(t)}</a>`:'';
+const custom=txt=>String(txt||'').split('\n').map(l=>{const k=l.indexOf('|');return k>0?lk(l.slice(0,k).trim(),l.slice(k+1).trim()):''}).join('');
+const topc=(D.settings.cats||[]).filter(c=>!c.parent);
+const auto=[`<span class="fl" data-a="home">Home</span><span class="fl" data-a="cat" data-id="">All Collection</span>${topc.map(c=>`<span class="fl" data-a="cat" data-id="${esc(c.id)}">${esc(c.name)}</span>`).join('')}`,
+ `${['privacy','refund','terms'].map(k=>`<span class="fl" data-a="page" data-id="${k}">${esc(pageOf(k).title)}</span>`).join('')}${waN?`<a class="fl" href="https://wa.me/${esc(waN)}" target="_blank" rel="noopener">WhatsApp Support</a>`:''}`,
+ `${pageOf('about').title?`<span class="fl" data-a="page" data-id="about">${esc(pageOf('about').title)}</span>`:''}<span class="fl" data-a="track">Track Order</span><span class="fl" data-a="page" data-id="contact">${esc(pageOf('contact').title)}</span>`];
+const COLT=['Shop','Support','Company'];const cols=[0,1,2].map(i=>{const c=(F.cols||[])[i]||{};if(c.on===0)return '';const body=(c.links||'').trim()?custom(c.links):auto[i];return `<div class="rfl"><h4>${esc(c.t||COLT[i])}</h4>${body}</div>`}).join('');
+const cards=SH.cards===0?'':`${F.addr?card(pin,F.lLoc||'Our Location',esc(F.addr)):''}${F.phone?card(I.phone,F.lCall||'Call Us',esc(F.phone),'tel:'+tel):''}${F.email?card(mail,F.lMail||'Email Us',esc(F.email),'mailto:'+F.email):''}`;
+return promise()+`<footer class="rf"${F.bg?` style="background:${esc(F.bg)}"`:''}><div class="wrap"><div class="rfg${cards?'':' nocards'}">
+<div class="rfb"><img src="${esc(IM(F.logo||LW,400))}" alt="REENLO" loading="lazy" class="rflogo">${SH.tag===0?'':`<p class="rftag">${esc(F.tagline||'Carry Your Confidence')}</p>`}${F.about&&SH.about!==0?`<p class="rfab">${esc(F.about)}</p>`:''}
+${soc.length&&SH.soc!==0?`<div class="rfsoc">${soc.map(x=>`<a href="${esc(x[0])}" target="_blank" rel="noopener" aria-label="${x[1]}">${x[2]}</a>`).join('')}</div>`:''}</div>
+${cards?`<div class="rfcs">${cards}</div>`:''}${cols}
+</div><div class="rfcopy">${esc(F.copy||('© '+new Date().getFullYear()+' REENLO. All rights reserved.'))}</div></div></footer>`}
 const pageOf=k=>((D.settings.pages||{})[k])||{title:(PAGES[k]||[])[0]||'',body:(PAGES[k]||[])[1]||''};
 function md(t){const out=[];let list=null;const flush=()=>{if(list){out.push('<ul>'+list.join('')+'</ul>');list=null}};
 String(t||'').split(/\n{2,}/).forEach(block=>{const lines=block.split('\n');let para=[];const fp=()=>{if(para.length){out.push('<p>'+para.join('<br>')+'</p>');para=[]}};
@@ -1278,6 +1312,7 @@ const q=()=>{if(!raf)raf=requestAnimationFrame(chk)};window.addEventListener('sc
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,id=el.dataset.id;
 if(el.tagName=='SELECT'||(el.tagName=='INPUT'&&el.type!='checkbox'))return;
 switch(a){
+case 'nav':{e.preventDefault();const st=fromPath(id||'/');go(st.view,st);window.scrollTo(0,0)}break;
 case 'menu':open('#mdr');break;case 'cart':renderCart();open('#cdr');break;
 case 'search':open('#so');$('#ov').classList.remove('on');doSearch('');setTimeout(()=>$('#sin')?.focus(),250);break;
 case 'cpyord':case 'cpycode':{const txt=id;(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Copied: '+txt),()=>toast(txt));break}
