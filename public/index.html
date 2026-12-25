@@ -155,6 +155,7 @@ header.h{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px soli
 .lbl{font-weight:800;font-size:14px}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
 .trust{border:1.5px solid var(--gray);border-radius:18px;padding:6px 16px}
+.tbox{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:4px 0 8px}.tbox>div,.tbox>a{display:flex;gap:12px;align-items:center;padding:16px 14px;border:1px solid #e8e8e8;border-radius:14px;background:#fff;font-weight:700;font-size:15.5px;line-height:1.35;color:var(--ink);text-decoration:none;min-height:76px}.tbox svg{flex:none;width:24px;height:24px;color:var(--red)}@media(max-width:380px){.tbox>div,.tbox>a{padding:14px 12px;gap:10px;font-size:14.5px}}
 .trust div{display:flex;gap:12px;align-items:center;padding:10px 0;font-weight:700;font-size:14.5px;border-bottom:1px solid var(--gray)}
 .trust div:last-child{border:0}
 .trust svg{flex:none;width:22px;height:22px;color:var(--red)}
@@ -1017,7 +1018,7 @@ ${zs.length?`<div class="lbl" style="margin-top:${cs.length>1?4:16}px">Size: <sp
 ${cs.length>1||zs.length?'':'<div style="height:14px"></div>'}
 <div class="buyrow"><div class="qty" aria-label="Quantity"><button data-a="pq" data-d="-1" aria-label="Decrease quantity">−</button><span>${S.qty}</span><button data-a="pq" data-d="1" aria-label="Increase quantity">+</button></div><button class="btn cartb" data-a="add" ${avail(vr)<=0?'disabled':''}>${I.cart}Add to cart</button></div>
 <button class="btn p onow" data-a="buy" ${avail(vr)<=0?'disabled':''}>Order Now</button>
-<div class="trust">${D.settings.trust.map((t,i)=>`<div>${tr[i%tr.length]}${esc(t)}</div>`).join('')}</div>
+${(()=>{const ph=(D.settings.footer||{}).phone||'';const L=(D.settings.tbox||['15-Day Replacement','Check at door before paying','100% genuine product','{phone}']).map(t=>t.replace('{phone}',ph).trim()).filter(Boolean);const ic=t=>/replac|return|exchange/i.test(t)?I.swap:/door|check/i.test(t)?I.eye:/genuine|original|authentic/i.test(t)?I.shield:/^[+\d][\d\s-]{6,}$|call|phone/i.test(t)?I.phone:/cash|cod/i.test(t)?I.cod:/deliver|ship/i.test(t)?I.truck:I.shield;return L.length?`<div class="tbox">${L.map(t=>{const num=/^[+\d][\d\s-]{6,}$/.test(t);return num?`<a href="tel:${esc(t.replace(/[^\d+]/g,''))}">${I.phone}<span>${esc(t)}</span></a>`:`<div>${ic(t)}<span>${esc(t)}</span></div>`}).join('')}</div>`:''})()}
 <details class="acc"><summary>Description</summary>${p.descHtml?`<div class="rich">${p.descHtml}</div>`:''}${p.descHtml?'':`<p class="desc">`}${p.descHtml?'':esc((p.desc||'').replace(/\n{2,}/g,'\n')||`The ${p.name} is designed for everyday confidence — clean lines, durable materials and smart storage so everything has its place.`)}${p.descHtml?'':'</p>'}</details>
 ${Object.keys(p.spec||{}).length?`<details class="acc"><summary>Specifications</summary><table class="spec">${Object.entries(p.spec).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table></details>`:''}
 <details class="acc"><summary>Delivery &amp; Returns</summary><p>Inside Dhaka ${tk(D.settings.ship.in)} (1–2 days). Outside Dhaka ${tk(D.settings.ship.out)} (2–4 days). Check the product at your door before paying. 15-day replacement guarantee on every product.</p></details></div></div>
