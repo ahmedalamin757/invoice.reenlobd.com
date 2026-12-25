@@ -517,7 +517,7 @@ footer.rf.sg{--rfbg:#A60002;background:var(--rfbg);color:#fff;margin-top:40px;ov
 .rf.sg .rfcopy{color:rgba(255,255,255,.8);font-size:13.5px}
 .rf.sg .rfbdg{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#fff;background:rgba(255,255,255,.12);padding:7px 14px;border-radius:999px}
 .rf.sg .rfbdg svg{width:17px;height:17px;color:#fff}
-.rf.sg .rfwm{font-weight:900;font-size:clamp(84px,19.5vw,290px);line-height:.74;letter-spacing:-.04em;color:rgba(255,255,255,.07);text-align:center;margin-bottom:-.06em;user-select:none;pointer-events:none;white-space:nowrap}
+.rf.sg .rfwm{display:flex;justify-content:center;padding:10px 0 0;margin-bottom:-2.5%;user-select:none;pointer-events:none;line-height:0}.rf.sg .rfwm img{width:92%;max-width:1150px;height:auto;filter:brightness(0) invert(1);opacity:.08;display:block}
 @media(max-width:1000px){.rf.sg .rfg,.rf.sg .rfg.nolines{grid-template-columns:1fr 1fr;gap:34px}.rf.sg .rfcols{grid-column:1/-1}}
 @media(max-width:760px){.rf.sg .rfcta{flex-direction:column;align-items:flex-start;padding:36px 0 28px}.rf.sg .rfbtns{width:100%;display:grid;grid-template-columns:1fr 1fr}.rf.sg .rfbtn{justify-content:center;padding:0 12px;font-size:14.5px}
 .rf.sg .rfg,.rf.sg .rfg.nolines{grid-template-columns:1fr;gap:28px;padding:30px 0 20px}.rf.sg .rflogo{height:34px}
@@ -1023,7 +1023,7 @@ return promise()+`<footer class="rf sg"${F.bg?` style="--rfbg:${esc(F.bg)}"`:''}
 <div class="rfb"><img src="${esc(IM(F.logo||LW,400))}" alt="REENLO" loading="lazy" class="rflogo">${SH.cta===0&&SH.tag!==0?`<p class="rftag">${esc(F.tagline||'Carry Your Confidence')}</p>`:''}${F.about&&SH.about!==0?`<p class="rfab">${esc(F.about)}</p>`:''}
 ${soc.length&&SH.soc!==0?`<div class="rfsoc">${soc.map(x=>`<a href="${esc(x[0])}" target="_blank" rel="noopener" aria-label="${x[1]}">${x[2]}</a>`).join('')}</div>`:''}</div>
 ${lines?`<div class="rfcs">${lines}</div>`:''}<div class="rfcols">${cols}</div>
-</div></div><div class="rfbot"><div class="wrap"><div class="rfbr"><span class="rfcopy">${esc(F.copy||('© '+new Date().getFullYear()+' REENLO. All rights reserved.'))}</span>${SH.bdg===0?'':`<span class="rfbdg">${I.cod}${esc(F.bdg||'Cash on Delivery · Delivery all over Bangladesh')}</span>`}</div>${SH.wm===0?'':`<div class="rfwm" aria-hidden="true">REENLO</div>`}</div></div></footer>`}
+</div></div><div class="rfbot"><div class="wrap"><div class="rfbr"><span class="rfcopy">${esc(F.copy||('© '+new Date().getFullYear()+' REENLO. All rights reserved.'))}</span>${SH.bdg===0?'':`<span class="rfbdg">${I.cod}${esc(F.bdg||'Cash on Delivery · Delivery all over Bangladesh')}</span>`}</div>${SH.wm===0?'':`<div class="rfwm" aria-hidden="true"><img src="${esc(IM(F.logo||LW,960))}" alt="" loading="lazy"></div>`}</div></div></footer>`}
 const pageOf=k=>((D.settings.pages||{})[k])||{title:(PAGES[k]||[])[0]||'',body:(PAGES[k]||[])[1]||''};
 function md(t){const out=[];let list=null;const flush=()=>{if(list){out.push('<ul>'+list.join('')+'</ul>');list=null}};
 String(t||'').split(/\n{2,}/).forEach(block=>{const lines=block.split('\n');let para=[];const fp=()=>{if(para.length){out.push('<p>'+para.join('<br>')+'</p>');para=[]}};
