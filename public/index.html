@@ -457,28 +457,75 @@ h2.st{font-size:20px;margin:22px 0 10px;font-weight:900}
 footer{background:var(--ink);color:#d8d8d8;margin-top:40px}
 .fg{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:30px;padding-block:48px 30px}
 @media(max-width:800px){.fg{grid-template-columns:1fr}}
-footer.rf{background:#A60002;color:#fff;margin-top:40px}
-.rf .rfg{display:grid;grid-template-columns:1.15fr 1.6fr .85fr .95fr .8fr;gap:34px;padding:52px 0 34px}
-.rf .rflogo{height:46px;max-width:230px;object-fit:contain;object-position:left;filter:brightness(0) invert(1);display:block}
-.rf .rftag{margin:16px 0 0;font-size:21px;font-weight:800;color:#fff;letter-spacing:.2px}
-.rf .rfab{margin:12px 0 0;color:rgba(255,255,255,.86);line-height:1.65;font-size:15px;max-width:38ch}
-.rf .rfsoc{display:flex;gap:12px;margin-top:22px}
-.rf .rfsoc a{width:46px;height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.35);display:grid;place-items:center;background:transparent;transition:background .2s}
-.rf .rfsoc a:hover{background:rgba(255,255,255,.12)}
-.rf .rfsoc svg{width:20px;height:20px;fill:#fff}
-.rf .rfcs{display:grid;gap:12px;align-content:start}
-.rf .rfc{display:flex;gap:16px;align-items:center;padding:16px 18px;border:1px solid rgba(255,255,255,.3);border-radius:14px;color:#fff;text-decoration:none;background:rgba(255,255,255,.04)}
+footer.rf.cl{background:#A60002;color:#fff;margin-top:40px}
+.rf.cl .rfg{display:grid;grid-template-columns:1.15fr 1.6fr .85fr .95fr .8fr;gap:34px;padding:52px 0 34px}
+.rf.cl .rflogo{height:46px;max-width:230px;object-fit:contain;object-position:left;filter:brightness(0) invert(1);display:block}
+.rf.cl .rftag{margin:16px 0 0;font-size:21px;font-weight:800;color:#fff;letter-spacing:.2px}
+.rf.cl .rfab{margin:12px 0 0;color:rgba(255,255,255,.86);line-height:1.65;font-size:15px;max-width:38ch}
+.rf.cl .rfsoc{display:flex;gap:12px;margin-top:22px}
+.rf.cl .rfsoc a{width:46px;height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.35);display:grid;place-items:center;background:transparent;transition:background .2s}
+.rf.cl .rfsoc a:hover{background:rgba(255,255,255,.12)}
+.rf.cl .rfsoc svg{width:20px;height:20px;fill:#fff}
+.rf.cl .rfcs{display:grid;gap:12px;align-content:start}
+.rf.cl .rfc{display:flex;gap:16px;align-items:center;padding:16px 18px;border:1px solid rgba(255,255,255,.3);border-radius:14px;color:#fff;text-decoration:none;background:rgba(255,255,255,.04)}
 .rf a.rfc:hover{background:rgba(255,255,255,.1)}
-.rf .rfi{width:26px;flex:none;display:grid;place-items:center}.rf .rfi svg{width:24px;height:24px;color:#fff;stroke:#fff}
-.rf .rfc b{display:block;font-size:12.5px;letter-spacing:1.4px;text-transform:uppercase;font-weight:900;margin-bottom:3px}
-.rf .rfc>span>span{font-size:15.5px;line-height:1.5;color:rgba(255,255,255,.92)}
-.rf h4{color:#fff;margin:0 0 14px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.3);font-size:15px;letter-spacing:2px;text-transform:uppercase;font-weight:900}
-.rf .fl{display:block;color:rgba(255,255,255,.9);text-decoration:none;padding:7px 0;cursor:pointer;font-size:15.5px}
-.rf .fl:hover{color:#fff;text-decoration:underline}
-.rf .rfg.nocards{grid-template-columns:1.3fr 1fr 1fr 1fr}
-.rf .rfcopy{border-top:1px solid rgba(255,255,255,.3);padding:20px 0 26px;color:rgba(255,255,255,.82);font-size:14px}
-@media(max-width:1000px){.rf .rfg{grid-template-columns:1fr 1fr;gap:30px 28px}.rf .rfb,.rf .rfcs{grid-column:1/-1}}
-@media(max-width:760px){.rf .rfg{padding:40px 0 26px}.rf .rflogo{height:38px}.rf .rftag{font-size:20px}.rf .rfcopy{padding-bottom:96px}}
+.rf.cl .rfi{width:26px;flex:none;display:grid;place-items:center}.rf.cl .rfi svg{width:24px;height:24px;color:#fff;stroke:#fff}
+.rf.cl .rfc b{display:block;font-size:12.5px;letter-spacing:1.4px;text-transform:uppercase;font-weight:900;margin-bottom:3px}
+.rf.cl .rfc>span>span{font-size:15.5px;line-height:1.5;color:rgba(255,255,255,.92)}
+.rf.cl h4{color:#fff;margin:0 0 14px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.3);font-size:15px;letter-spacing:2px;text-transform:uppercase;font-weight:900}
+.rf.cl .fl{display:block;color:rgba(255,255,255,.9);text-decoration:none;padding:7px 0;cursor:pointer;font-size:15.5px}
+.rf.cl .fl:hover{color:#fff;text-decoration:underline}
+.rf.cl .rfg.nocards{grid-template-columns:1.3fr 1fr 1fr 1fr}
+.rf.cl .rfcopy{border-top:1px solid rgba(255,255,255,.3);padding:20px 0 26px;color:rgba(255,255,255,.82);font-size:14px}
+@media(max-width:1000px){.rf.cl .rfg{grid-template-columns:1fr 1fr;gap:30px 28px}.rf.cl .rfb,.rf.cl .rfcs{grid-column:1/-1}}
+@media(max-width:760px){.rf.cl .rfg{padding:40px 0 26px}.rf.cl .rflogo{height:38px}.rf.cl .rftag{font-size:20px}.rf.cl .rfcopy{padding-bottom:96px}}
+footer.rf.sg{--rfbg:#A60002;background:var(--rfbg);color:#fff;margin-top:40px;overflow:hidden}
+.rf.sg .rfcta{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:46px 0 34px;border-bottom:1px solid rgba(255,255,255,.22)}
+.rf.sg .rfbig{margin:0;font-size:clamp(28px,3.6vw,46px);font-weight:900;line-height:1.05;letter-spacing:-.02em}
+.rf.sg .rfsub{margin:10px 0 0;color:rgba(255,255,255,.82);font-size:16px}
+.rf.sg .rfbtns{display:flex;gap:12px;flex-wrap:wrap}
+.rf.sg .rfbtn{display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 24px;border-radius:999px;font-weight:800;font-size:15.5px;text-decoration:none;white-space:nowrap;transition:transform .15s,background .15s}
+.rf.sg .rfbtn svg{width:20px;height:20px;flex:none}
+.rf.sg .rfbtn.w{background:#fff;color:var(--rfbg)}.rf.sg .rfbtn.w svg{fill:currentColor}
+.rf.sg .rfbtn.o{border:1.5px solid rgba(255,255,255,.7);color:#fff}.rf.sg .rfbtn.o svg{color:#fff;stroke:#fff}
+.rf.sg .rfbtn:hover{transform:translateY(-2px)}.rf.sg .rfbtn.o:hover{background:rgba(255,255,255,.1)}
+.rf.sg .rfg{display:grid;grid-template-columns:1.1fr 1fr 1.9fr;gap:44px;padding:42px 0 46px}
+.rf.sg .rfg.nolines{grid-template-columns:1.1fr 2fr}
+.rf.sg .rflogo{height:40px;max-width:220px;object-fit:contain;object-position:left;filter:brightness(0) invert(1);display:block}
+.rf.sg .rftag{margin:14px 0 0;font-size:19px;font-weight:800}
+.rf.sg .rfab{margin:14px 0 0;color:rgba(255,255,255,.84);line-height:1.65;font-size:15px;max-width:36ch}
+.rf.sg .rfsoc{display:flex;gap:10px;margin-top:20px}
+.rf.sg .rfsoc a{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;transition:background .2s,transform .15s}
+.rf.sg .rfsoc a:hover{background:#fff;transform:translateY(-2px)}.rf.sg .rfsoc a:hover svg{fill:var(--rfbg)}
+.rf.sg .rfsoc svg{width:18px;height:18px;fill:#fff}
+.rf.sg .rfcs{display:grid;gap:20px;align-content:start}
+.rf.sg .rfln{display:flex;gap:14px;align-items:flex-start;color:#fff;text-decoration:none}
+.rf.sg .rfln svg{width:20px;height:20px;flex:none;margin-top:3px;color:#fff;stroke:#fff;opacity:.9}
+.rf.sg .rfln small{display:block;font-size:11.5px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(255,255,255,.65);font-weight:800;margin-bottom:3px}
+.rf.sg .rfln>span{font-size:15.5px;line-height:1.5}
+.rf a.rfln:hover>span{text-decoration:underline}
+.rf.sg .rfcols{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.rf.sg .rfa summary{list-style:none;display:flex;justify-content:space-between;align-items:center;cursor:default}
+.rf.sg .rfa summary::-webkit-details-marker{display:none}
+.rf.sg .rfa h4{margin:0 0 16px;font-size:13px;letter-spacing:2.2px;text-transform:uppercase;font-weight:900;color:#fff;position:relative;padding-bottom:10px}
+.rf.sg .rfa h4::after{content:'';position:absolute;left:0;bottom:0;width:22px;height:3px;border-radius:3px;background:#fff}
+.rf.sg .rfa summary i{display:none}
+.rf.sg .fl{display:block;color:rgba(255,255,255,.86);text-decoration:none;padding:6px 0;cursor:pointer;font-size:15px;transition:color .15s,transform .15s}
+.rf.sg .fl:hover{color:#fff;transform:translateX(4px)}
+.rf.sg .rfbot{background:rgba(0,0,0,.16);position:relative}
+.rf.sg .rfbr{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:18px 0;position:relative;z-index:1}
+.rf.sg .rfcopy{color:rgba(255,255,255,.8);font-size:13.5px}
+.rf.sg .rfbdg{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#fff;background:rgba(255,255,255,.12);padding:7px 14px;border-radius:999px}
+.rf.sg .rfbdg svg{width:17px;height:17px;color:#fff}
+.rf.sg .rfwm{font-weight:900;font-size:clamp(84px,19.5vw,290px);line-height:.74;letter-spacing:-.04em;color:rgba(255,255,255,.07);text-align:center;margin-bottom:-.06em;user-select:none;pointer-events:none;white-space:nowrap}
+@media(max-width:1000px){.rf.sg .rfg,.rf.sg .rfg.nolines{grid-template-columns:1fr 1fr;gap:34px}.rf.sg .rfcols{grid-column:1/-1}}
+@media(max-width:760px){.rf.sg .rfcta{flex-direction:column;align-items:flex-start;padding:36px 0 28px}.rf.sg .rfbtns{width:100%;display:grid;grid-template-columns:1fr 1fr}.rf.sg .rfbtn{justify-content:center;padding:0 12px;font-size:14.5px}
+.rf.sg .rfg,.rf.sg .rfg.nolines{grid-template-columns:1fr;gap:28px;padding:30px 0 20px}.rf.sg .rflogo{height:34px}
+.rf.sg .rfcols{grid-template-columns:1fr;gap:0;border-top:1px solid rgba(255,255,255,.22)}
+.rf.sg .rfa{border-bottom:1px solid rgba(255,255,255,.22)}.rf.sg .rfa summary{cursor:pointer;padding:16px 0}.rf.sg .rfa h4{margin:0;padding:0}.rf.sg .rfa h4::after{display:none}
+.rf.sg .rfa summary i{display:block;width:14px;height:14px;position:relative}.rf.sg .rfa summary i::before,.rf.sg .rfa summary i::after{content:'';position:absolute;left:0;top:6px;width:14px;height:2px;background:#fff;border-radius:2px;transition:transform .2s}.rf.sg .rfa summary i::after{transform:rotate(90deg)}.rf.sg .rfa[open] summary i::after{transform:rotate(0)}
+.rf.sg .rfal{padding:0 0 14px}.rf.sg .rfbr{flex-direction:column;align-items:flex-start;padding:18px 0 6px}.rf.sg .rfbot{padding-bottom:44px}}
+@media(max-width:440px){.rf.sg .rfbtns{grid-template-columns:1fr}}
 footer h4{color:#fff;margin:0 0 12px;font-size:16px}
 footer a,footer .fl{display:block;color:#d8d8d8;text-decoration:none;padding:4px 0;cursor:pointer}
 footer a:hover,footer .fl:hover{color:#fff}
@@ -937,7 +984,8 @@ return `<div class="pc" data-a="prod" data-id="${p.id}"><div class="im${p.protec
 <h3>${esc(p.name)}</h3>${r.n?stars(r.a,r.n):''}<div class="pr">${new Set(p.vars.map(v=>v.price??p.price)).size>1?'<span style="font-size:.8em;color:var(--mut)">From </span>':''}${tk(p.price)}${p.cmp>p.price?`<s>${tk(p.cmp)}</s>`:''}</div>${p.freeShip?'<div class="fd">Free Delivery</div>':''}<button type="button" class="pcb" data-a="qbuy" data-id="${p.id}"${st<=0?' disabled':''}>${st<=0?'Sold out':CART_I+'<span>Order Now</span>'}</button></div>`}
 const PI={truck:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 6.5A1.5 1.5 0 0 1 3.5 5h10A1.5 1.5 0 0 1 15 6.5V8h3.1a1.5 1.5 0 0 1 1.2.6l2.4 3.2a1.5 1.5 0 0 1 .3.9v3.3a1.5 1.5 0 0 1-1.5 1.5h-.6a2.9 2.9 0 0 1-5.6 0H9.4a2.9 2.9 0 0 1-5.6 0h-.3A1.5 1.5 0 0 1 2 16zM15 10v2.5h4.6L17.7 10zM6.6 16.2a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4m10.6 0a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4"/></svg>',thumb:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 10.5A1.5 1.5 0 0 1 3.5 9h2A1.5 1.5 0 0 1 7 10.5v9A1.5 1.5 0 0 1 5.5 21h-2A1.5 1.5 0 0 1 2 19.5zM9 10l3.6-6.3a1.9 1.9 0 0 1 3.5 1.3L15.4 9h4.4a2.2 2.2 0 0 1 2.1 2.7l-1.6 7.5A2.3 2.3 0 0 1 18 21H10.5A1.5 1.5 0 0 1 9 19.5z"/></svg>',return:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 3.5a1 1 0 0 1 1.6-.8l7 5.7a1 1 0 0 1 0 1.6l-7 5.7a1 1 0 0 1-1.6-.8V12C8.5 12 5.3 14 3.6 18.6a.6.6 0 0 1-1.1-.2C2 10.4 7.2 6.8 14 6.6z"/></svg>',shield:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5zm-1.2 13.6-3.4-3.4 1.4-1.4 2 2 4.6-4.6 1.4 1.4z"/></svg>',cod:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 7.5A2.5 2.5 0 0 1 4.5 5h15A2.5 2.5 0 0 1 22 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 16.5zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8"/></svg>',bolt:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2 4 13.5h6.5L9.5 22 20 9.5h-6.6z"/></svg>',swap:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>',star:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/></svg>'};
 function promise(){const L=(D.settings.promise||[]).filter(x=>x&&x.t);if(!L.length)return '';return `<section class="promise"><div class="wrap pgrid">${L.map(x=>`<div class="pcard"><span class="pic">${PI[x.icon]||PI.star}</span><div><h3>${esc(x.t)}</h3>${x.d?`<p>${esc(x.d)}</p>`:''}</div></div>`).join('')}</div></section>`}
-function footer(){const F=D.settings.footer||{};const tel=String(F.phone||'').replace(/[^\d+]/g,'');const SH=F.show||{};
+function footer(){return (D.settings.footer||{}).design==='sig'?footerSg():footerCl()}
+function footerCl(){const F=D.settings.footer||{};const tel=String(F.phone||'').replace(/[^\d+]/g,'');const SH=F.show||{};
 const soc=[[F.fb,'Facebook',I.fb],[F.ig,'Instagram',I.ig],[F.tt,'TikTok',I.tt]].filter(x=>x[0]);
 const pin='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
  mail='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
@@ -951,11 +999,31 @@ const auto=[`<span class="fl" data-a="home">Home</span><span class="fl" data-a="
  `${pageOf('about').title?`<span class="fl" data-a="page" data-id="about">${esc(pageOf('about').title)}</span>`:''}<span class="fl" data-a="track">Track Order</span><span class="fl" data-a="page" data-id="contact">${esc(pageOf('contact').title)}</span>`];
 const COLT=['Shop','Support','Company'];const cols=[0,1,2].map(i=>{const c=(F.cols||[])[i]||{};if(c.on===0)return '';const body=(c.links||'').trim()?custom(c.links):auto[i];return `<div class="rfl"><h4>${esc(c.t||COLT[i])}</h4>${body}</div>`}).join('');
 const cards=SH.cards===0?'':`${F.addr?card(pin,F.lLoc||'Our Location',esc(F.addr)):''}${F.phone?card(I.phone,F.lCall||'Call Us',esc(F.phone),'tel:'+tel):''}${F.email?card(mail,F.lMail||'Email Us',esc(F.email),'mailto:'+F.email):''}`;
-return promise()+`<footer class="rf"${F.bg?` style="background:${esc(F.bg)}"`:''}><div class="wrap"><div class="rfg${cards?'':' nocards'}">
+return promise()+`<footer class="rf cl"${F.bg?` style="background:${esc(F.bg)}"`:''}><div class="wrap"><div class="rfg${cards?'':' nocards'}">
 <div class="rfb"><img src="${esc(IM(F.logo||LW,400))}" alt="REENLO" loading="lazy" class="rflogo">${SH.tag===0?'':`<p class="rftag">${esc(F.tagline||'Carry Your Confidence')}</p>`}${F.about&&SH.about!==0?`<p class="rfab">${esc(F.about)}</p>`:''}
 ${soc.length&&SH.soc!==0?`<div class="rfsoc">${soc.map(x=>`<a href="${esc(x[0])}" target="_blank" rel="noopener" aria-label="${x[1]}">${x[2]}</a>`).join('')}</div>`:''}</div>
 ${cards?`<div class="rfcs">${cards}</div>`:''}${cols}
 </div><div class="rfcopy">${esc(F.copy||('© '+new Date().getFullYear()+' REENLO. All rights reserved.'))}</div></div></footer>`}
+function footerSg(){const F=D.settings.footer||{};const tel=String(F.phone||'').replace(/[^\d+]/g,'');const SH=F.show||{};
+const soc=[[F.fb,'Facebook',I.fb],[F.ig,'Instagram',I.ig],[F.tt,'TikTok',I.tt]].filter(x=>x[0]);
+const pin='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+ mail='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
+const wa=F.wa||((D.settings.fchat||{}).wa||{}).num||'';const waN=String(wa).replace(/\D/g,'').replace(/^0/,'880');
+const lk=(t,u)=>/^\//.test(u)?`<a class="fl" href="${esc(u)}" data-a="nav" data-id="${esc(u)}">${esc(t)}</a>`:/^(https:\/\/|tel:|mailto:)/.test(u)?`<a class="fl" href="${esc(u)}"${/^https/.test(u)?' target="_blank" rel="noopener"':''}>${esc(t)}</a>`:'';
+const custom=txt=>String(txt||'').split('\n').map(l=>{const k=l.indexOf('|');return k>0?lk(l.slice(0,k).trim(),l.slice(k+1).trim()):''}).join('');
+const topc=(D.settings.cats||[]).filter(c=>!c.parent);
+const auto=[`<span class="fl" data-a="home">Home</span><span class="fl" data-a="cat" data-id="">All Collection</span>${topc.map(c=>`<span class="fl" data-a="cat" data-id="${esc(c.id)}">${esc(c.name)}</span>`).join('')}`,
+ `${['privacy','refund','terms'].map(k=>`<span class="fl" data-a="page" data-id="${k}">${esc(pageOf(k).title)}</span>`).join('')}${waN?`<a class="fl" href="https://wa.me/${esc(waN)}" target="_blank" rel="noopener">WhatsApp Support</a>`:''}`,
+ `${pageOf('about').title?`<span class="fl" data-a="page" data-id="about">${esc(pageOf('about').title)}</span>`:''}<span class="fl" data-a="track">Track Order</span><span class="fl" data-a="page" data-id="contact">${esc(pageOf('contact').title)}</span>`];
+const mob=window.matchMedia&&matchMedia('(max-width:760px)').matches;
+const COLT=['Shop','Support','Company'];const cols=[0,1,2].map(i=>{const c=(F.cols||[])[i]||{};if(c.on===0)return '';const body=(c.links||'').trim()?custom(c.links):auto[i];return `<details class="rfa"${mob?'':' open'}><summary><h4>${esc(c.t||COLT[i])}</h4><i aria-hidden="true"></i></summary><div class="rfal">${body}</div></details>`}).join('');
+const lines=SH.cards===0?'':[F.addr?`<div class="rfln">${pin}<span><small>${esc(F.lLoc||'Our Location')}</small>${esc(F.addr)}</span></div>`:'',F.phone?`<a class="rfln" href="tel:${esc(tel)}">${I.phone}<span><small>${esc(F.lCall||'Call Us')}</small>${esc(F.phone)}</span></a>`:'',F.email?`<a class="rfln" href="mailto:${esc(F.email)}">${mail}<span><small>${esc(F.lMail||'Email Us')}</small>${esc(F.email)}</span></a>`:''].join('');
+const cta=SH.cta===0?'':`<div class="rfcta"><div><p class="rfbig">${esc(F.tagline||'Carry Your Confidence')}</p><p class="rfsub">${esc(F.ctaS||'Questions about a bag? We are one tap away.')}</p></div><div class="rfbtns">${waN?`<a class="rfbtn w" href="https://wa.me/${esc(waN)}" target="_blank" rel="noopener">${I.wa}<span>${esc(F.bWa||'Chat on WhatsApp')}</span></a>`:''}${tel?`<a class="rfbtn o" href="tel:${esc(tel)}">${I.phone}<span>${esc(F.bCall||'Call us')}</span></a>`:''}</div></div>`;
+return promise()+`<footer class="rf sg"${F.bg?` style="--rfbg:${esc(F.bg)}"`:''}><div class="wrap">${cta}<div class="rfg${lines?'':' nolines'}">
+<div class="rfb"><img src="${esc(IM(F.logo||LW,400))}" alt="REENLO" loading="lazy" class="rflogo">${SH.cta===0&&SH.tag!==0?`<p class="rftag">${esc(F.tagline||'Carry Your Confidence')}</p>`:''}${F.about&&SH.about!==0?`<p class="rfab">${esc(F.about)}</p>`:''}
+${soc.length&&SH.soc!==0?`<div class="rfsoc">${soc.map(x=>`<a href="${esc(x[0])}" target="_blank" rel="noopener" aria-label="${x[1]}">${x[2]}</a>`).join('')}</div>`:''}</div>
+${lines?`<div class="rfcs">${lines}</div>`:''}<div class="rfcols">${cols}</div>
+</div></div><div class="rfbot"><div class="wrap"><div class="rfbr"><span class="rfcopy">${esc(F.copy||('© '+new Date().getFullYear()+' REENLO. All rights reserved.'))}</span>${SH.bdg===0?'':`<span class="rfbdg">${I.cod}${esc(F.bdg||'Cash on Delivery · Delivery all over Bangladesh')}</span>`}</div>${SH.wm===0?'':`<div class="rfwm" aria-hidden="true">REENLO</div>`}</div></div></footer>`}
 const pageOf=k=>((D.settings.pages||{})[k])||{title:(PAGES[k]||[])[0]||'',body:(PAGES[k]||[])[1]||''};
 function md(t){const out=[];let list=null;const flush=()=>{if(list){out.push('<ul>'+list.join('')+'</ul>');list=null}};
 String(t||'').split(/\n{2,}/).forEach(block=>{const lines=block.split('\n');let para=[];const fp=()=>{if(para.length){out.push('<p>'+para.join('<br>')+'</p>');para=[]}};
