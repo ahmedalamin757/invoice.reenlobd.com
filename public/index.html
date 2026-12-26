@@ -793,6 +793,68 @@ input.bad,textarea.bad{border-color:#A60002!important;box-shadow:0 0 0 3px rgba(
 /* mobile product gallery: edge-to-edge square photo on white, small square thumbnails in one scrolling row */
 @media(max-width:760px){.ppage .pp{padding-top:0!important}.ppage .gal .main{width:100vw;margin-left:calc(50% - 50vw);border-radius:0;background:#fff}
 .ppage .thumbs{gap:8px;margin-top:12px;padding-bottom:2px}.ppage .thumbs.few{justify-content:flex-start}.ppage .thumbs button{width:56px;height:56px;border-radius:4px;background:#fff;border:2px solid transparent}.ppage .thumbs button.on{border-color:var(--ink)}}
+/* ===== Landing look: REENLO Premium (works on Classic + Exact copy) ===== */
+.cf.cfpr{--pr:#A60002;--prd:#7f0002;--prs:#fff5f5;--prb:#f1dede;background:#fbf7f6;color:#1b1b1b}
+.cfpr .cfs{background:#fff}
+.cfpr .cfhero{padding:18px 16px 34px;background:radial-gradient(120% 70% at 50% 0,#fff 0,#fff 60%,#fbf1f0 100%)}
+.cfpr .cfhero .cfw,.cfpr .cfbw2{max-width:720px;margin:0 auto;gap:18px}
+.cfpr .cflogo img{width:auto;min-width:0;height:44px}
+.cfpr .cfh1{font-size:42px;line-height:1.25;letter-spacing:-.3px;color:#141414}
+.cfpr .cfr{color:var(--pr)}
+.cfpr .cfhimg,.cfpr .cfhero .cfbimg{width:100%;border-radius:20px;box-shadow:0 26px 50px -28px rgba(90,0,0,.55)}
+.cfpr .cfbimg{border-radius:18px}
+.cfpr .cfbsec .cfbimg{background:#fff;border:1px solid var(--prb);padding:10px;box-shadow:0 18px 40px -30px rgba(90,0,0,.5);max-width:560px;width:100%}
+.cfpr .cfah{font-size:30px;line-height:1.35;color:#2a2a2a;font-weight:700}
+.cfpr .cfah+.cfah{margin-top:-8px}
+.cfpr .cfhl.x{color:#8a8a8a;font-size:.86em}
+.cfpr .cfhl.x path{stroke:var(--pr)}
+.cfpr .cfhl.o{color:#fff;background:var(--pr);border-radius:14px;padding:.08em .45em;margin-left:.15em;box-shadow:0 12px 24px -12px rgba(166,0,2,.8)}
+.cfpr .cfhl.o svg{display:none}
+.cfpr .cfoff{display:grid;gap:8px;justify-content:center;font-size:18px}
+.cfpr .cfoff li{background:var(--prs);border:1px solid var(--prb);border-radius:12px;padding:9px 16px;text-align:left;font-weight:700}
+.cfpr .cfrows li{border-bottom:1px dashed var(--prb);padding:12px 0}
+.cfpr .cfrows li:last-child{border-bottom:0}
+.cfpr .cfbtn,.cfpr .cfbtn.alt{background:linear-gradient(180deg,#c00004,var(--pr));color:#fff;border:0;border-radius:16px;padding:18px 34px;font-size:24px;font-weight:700;letter-spacing:.3px;box-shadow:0 16px 30px -14px rgba(166,0,2,.85),inset 0 1px 0 rgba(255,255,255,.25);animation:none;width:min(100%,440px);justify-content:center}
+.cfpr .cfbtn svg{fill:currentColor;color:#fff}
+.cfpr .cfbtn:hover,.cfpr .cfbtn.alt:hover{background:var(--prd);color:#fff;border:0;transform:translateY(-2px);animation:none}
+.cfpr .cfbsec{padding:40px 16px}
+.cfpr .cfbsec:nth-of-type(odd){background:#fff8f7}
+.cfpr .cfh2,.cfpr .cfbh{font-size:34px;color:#141414;position:relative;padding-bottom:14px}
+.cfpr .cfh2::after,.cfpr .cfbh::after{content:'';position:absolute;left:50%;bottom:0;width:56px;height:4px;border-radius:4px;background:var(--pr);transform:translateX(-50%)}
+.cfpr .cflist li{background:#fff;border:1px solid var(--prb);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.cfpr .cflist i{color:#fff;background:var(--pr);border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-size:14px;margin-top:1px}
+.cfpr .cfwhy{background:#fff8f7}
+.cfpr .cfform{background:linear-gradient(180deg,#fbf1f0,#fbf7f6);border-top:0;padding:28px 16px 44px}
+.cfpr .cfcard{max-width:760px;margin:0 auto;border:1px solid var(--prb);border-top:6px solid var(--pr);border-radius:22px;padding:28px 26px 30px;box-shadow:0 40px 70px -40px rgba(90,0,0,.35)}
+.cfpr .cfh2f{font-size:32px;color:#141414;line-height:1.3}
+.cfpr .cfco{grid-template-columns:1fr;gap:6px}
+.cfpr .cfsh{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;color:#141414;margin:20px 0 12px}
+.cfpr .cfsh::before{content:'';width:4px;height:18px;border-radius:3px;background:var(--pr)}
+.cfpr .cfopt{border:1.5px solid #e7dede;border-radius:14px;padding:12px 14px}
+.cfpr .cfopt.on{border-color:var(--pr);box-shadow:0 0 0 3px rgba(166,0,2,.12);background:var(--prs)}
+.cfpr .cfopt.on .cfrad{border-color:var(--pr)}
+.cfpr .cfsel img{width:60px;height:60px;border-radius:10px}
+.cfpr .cfon em{color:var(--pr);font-weight:800}
+.cfpr .cfq{border-radius:10px;border-color:#e7dede;overflow:hidden}
+.cfpr .cff{font-weight:600;color:#333}
+.cfpr .cff input{height:52px;border:1.5px solid #e3d6d6;border-radius:12px;background:#fff;font-size:16px}
+.cfpr .cff input:focus{border-color:var(--pr);box-shadow:0 0 0 3px rgba(166,0,2,.12)}
+.cfpr .cfzone{gap:8px}
+.cfpr .cfzone label{border:1.5px solid #e7dede;border-radius:12px;padding:12px 14px;background:#fff;cursor:pointer}
+.cfpr .cfzone label:has(input:checked){border-color:var(--pr);background:var(--prs)}
+.cfpr .cfzone input{accent-color:var(--pr)}
+.cfpr .cfrev{background:#fcfafa;border:1px solid #f0e6e6;border-radius:16px;padding:6px 16px 16px;margin-top:14px}
+.cfpr .cftab .tot td{color:var(--pr);font-size:20px}
+.cfpr .cfpay{background:#fff;border:1px solid #f0e6e6;border-radius:14px}
+.cfpr .cfpm input{accent-color:var(--pr)}
+.cfpr .cfplace{background:linear-gradient(180deg,#c00004,var(--pr));color:#fff;border-radius:16px;padding:18px;font-size:19px;box-shadow:0 16px 30px -14px rgba(166,0,2,.85)}
+.cfpr .cfplace:hover{transform:translateY(-2px);color:#fff;background:var(--prd)}
+.cfpr .cfnote{font-size:15px;font-weight:600;color:#555}
+.cfprst{display:none}
+@media(max-width:767px){.cfpr .cfh1{font-size:30px}.cfpr .cfah{font-size:22px}.cfpr .cfoff{font-size:15px}.cfpr .cfbtn,.cfpr .cfbtn.alt{font-size:19px;padding:16px 22px}.cfpr .cfh2,.cfpr .cfbh{font-size:25px}.cfpr .cfh2f{font-size:24px}.cfpr .cfcard{padding:22px 14px 22px;border-radius:18px}.cfpr .cfform{padding:20px 10px 36px}.cfpr .cfbsec{padding:28px 14px}
+.cfprst{display:flex;position:fixed;left:12px;right:12px;bottom:12px;z-index:60;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(180deg,#c00004,#A60002);color:#fff;text-decoration:none;border-radius:16px;padding:14px 18px;font:700 17px var(--cff,'Hind Siliguri'),'Hind Siliguri',sans-serif;box-shadow:0 18px 34px -12px rgba(120,0,0,.7);transition:transform .25s,opacity .25s}
+.cfprst b{background:#fff;color:#A60002;border-radius:10px;padding:4px 10px;font-size:15px}
+.cfprst.hide{transform:translateY(140%);opacity:0;pointer-events:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -1277,7 +1339,7 @@ const feats=lines2(L.features).map(x=>{const [a,...b]=x.split('|');return [a.tri
 const bans=L.banners||[];const per=Math.max(1,+L.ctaEvery||3);const groups=[];for(let i=0;i<bans.length;i+=per)groups.push(bans.slice(i,i+per));
 const tel=String(L.helpPhone||F.phone||'');const sel=ps.find(p=>q[p.id]>0);
 const BL=L.style=='blocks'&&String(L.layout||'').trim();const SG=L.style=='signature';
-lpFont(L.font||'Baloo Da 2');return `<div class="cf${BL?' cfbl':''}${SG?' cfsg':''}${!BL&&!SG?' cfx':''}" style="--cff:'${esc(L.font||'Baloo Da 2')}'">${SG?cfSig(L,price):BL?cfBlocks(L,price):`<section class="cfs cfhero"><div class="cfw">
+const PR=L.skin==='premium'&&!SG;lpFont(L.font||'Baloo Da 2');return `${PR?`<a class="cfprst" data-a="lpgo" href="#ordernow"><span>${esc(L.cta||'অর্ডার করুন')}</span>${price?`<b>৳${bn(price)}</b>`:''}</a>`:''}<div class="cf${BL?' cfbl':''}${SG?' cfsg':''}${!BL&&!SG?' cfx':''}${PR?' cfpr':''}" style="--cff:'${esc(L.font||'Baloo Da 2')}'">${SG?cfSig(L,price):BL?cfBlocks(L,price):`<section class="cfs cfhero"><div class="cfw">
 ${lpLg(L)?`<div class="cflogo"><img src="${esc(IM(lpLg(L),400))}" alt="REENLO"></div>`:''}
 <h1 class="cfh1">${redMark(L.headline)}</h1>
 ${L.heroImg?`<img class="cfhimg" ${SS(L.heroImg,'(max-width:700px) 100vw, 700px')} alt="" fetchpriority="high">`:''}
@@ -1305,7 +1367,7 @@ ${(BL||SG)&&L.showPolicy&&pageOf('refund').body?`<div class="cfpolbox"><b>${esc(
 <h3 class="cfnote">${esc(L.confirmNote)}</h3></div></div></section>${!BL&&!SG?`<div class="cfstk" id="cfstk"><a data-a="lpgo" href="#ordernow">${CART_I}<span>${esc(L.cta)}</span>${price?`<b>${tk(price)}</b>`:''}</a></div>`:''}
 <footer class="cffoot"><div class="cfw"><div class="cffr"><ul class="cfci">${tel?`<li>${I.phone}<a href="tel:${esc(tel.replace(/[^\d+]/g,''))}">${esc(tel)}</a></li>`:''}${F.email?`<li>✉ <a href="mailto:${esc(F.email)}">${esc(F.email)}</a></li>`:''}${F.addr?`<li>📍 ${esc(F.addr)}</li>`:''}</ul>
 <nav class="cfnav">${['privacy','refund','terms'].map(k=>`<a data-a="page" data-id="${k}">${esc(pageOf(k).title)}</a>`).join('')}</nav></div>${F.copy?`<p class="cfcopy">${esc(F.copy)}</p>`:''}</div></footer>${SG&&price?sgSticky(L,price):''}</div>`}
-function cfAfter(){document.querySelectorAll('.cfcar').forEach(c=>{const tr=c.querySelector('.cftrack');const dots=[...c.querySelectorAll('.cfdots button')];const upd=()=>{const w=tr.firstElementChild?.getBoundingClientRect().width||1;const i=Math.round(tr.scrollLeft/w);dots.forEach((d,j)=>d.classList.toggle('on',j==i))};tr.addEventListener('scroll',()=>{clearTimeout(tr._t);tr._t=setTimeout(upd,60)},{passive:true});upd()})}
+function cfAfter(){{const st=document.querySelector('.cfprst'),fm=$('#ordernow');if(st&&fm){const up=()=>{if(!st.isConnected){removeEventListener('scroll',up);return}st.classList.toggle('hide',fm.getBoundingClientRect().top<innerHeight*.75)};addEventListener('scroll',up,{passive:true});up()}}document.querySelectorAll('.cfcar').forEach(c=>{const tr=c.querySelector('.cftrack');const dots=[...c.querySelectorAll('.cfdots button')];const upd=()=>{const w=tr.firstElementChild?.getBoundingClientRect().width||1;const i=Math.round(tr.scrollLeft/w);dots.forEach((d,j)=>d.classList.toggle('on',j==i))};tr.addEventListener('scroll',()=>{clearTimeout(tr._t);tr._t=setTimeout(upd,60)},{passive:true});upd()})}
 function carGo(k,d,abs){const c=document.querySelector(`.cfcar[data-car="${k}"] .cftrack`);if(!c)return;const w=c.firstElementChild.getBoundingClientRect().width;const max=c.scrollWidth-c.clientWidth;let x=abs!=null?abs*w:c.scrollLeft+d*w;if(abs==null){if(x>max+4)x=0;if(x<-4)x=max}c.scrollTo({left:x,behavior:'smooth'})}
 /* ---------- render ---------- */
 /* product gallery: thumbs, arrows, swipe, counter */
