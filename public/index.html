@@ -1020,6 +1020,18 @@ footer.rf.sm{margin-top:0}
 .so2.lo2,.pc .so2.lo2{top:52px}
 .gal .main .fdb{top:14px;right:12px;width:auto;height:auto}.gal .main .fdb .fdsv{width:104px;height:auto}
 @media(max-width:600px){.fdb,.pc .fdb{top:6px;right:4px;width:auto;height:auto;border:0}.fdb .fdsv,.pc .im .fdb .fdsv,.pc:hover .im .fdb .fdsv{width:62px}.so2.lo2,.pc .so2.lo2{top:44px}.gal .main .fdb{top:12px;right:10px}.gal .main .fdb .fdsv{width:92px;height:auto}}
+
+/* Home categories: image-only strip like grabgo (no title, no captions, thin borders, tight spacing) */
+.catsec{padding:6px 0 0!important}
+.catsec .cats.spin{padding:0;margin-block:0}
+.catsec .ctrack,.catsec .cats{gap:6px}
+.catsec .cat,.catsec .cat:hover{padding:0!important;border:1px solid #e6e1e1;border-radius:10px;background:#fff!important;overflow:hidden;box-shadow:none;transform:none}
+.catsec .cat .cim{border-radius:0!important;aspect-ratio:1!important}
+.catsec .cat:hover .cim img{transform:scale(1.04)}
+.catsec + .sec,.catsec + section{padding-top:22px}
+@media(max-width:600px){.catsec .ctrack .cat{width:40vw}.catsec .ctrack,.catsec .cats{gap:5px}.catsec .cat,.catsec .cat:hover{border-radius:8px}}
+
+.catsec .cats.spin{margin-inline:calc(50% - 50vw)!important;width:100vw}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -1273,11 +1285,10 @@ if(s.img)return `<div class="slide imgs" ${act} role="link" aria-label="${esc(s.
 return `<div class="slide${lt?' lt':''}" style="background:${esc(s.bg)}"><div class="txt">${s.tag?`<span class="htag">${esc(s.tag)}</span>`:''}<h1>${esc(s.h)}</h1><p>${esc(s.p)}</p><div class="hcta"><button class="btn ${s.bg.toUpperCase()=='#A60002'?'k':'p'}" ${act}>${esc(s.b)} →</button>${p?`<span class="hprice">${p.cmp>p.price?`<s>${tk(p.cmp)}</s> `:''}<b>${tk(p.price)}</b></span>`:''}</div></div>
 <div class="art">${img?`<div class="hcard" ${p?`data-a="prod" data-id="${p.id}"`:''}><img ${SS(img,'(max-width:700px) 86vw, 400px',960)} alt="${esc(p.name)}" ${i?'loading="lazy"':'fetchpriority="high"'}><span class="hname">${esc(p.name)}</span></div><span class="ring r1"></span><span class="ring r2"></span>`:bag(s.t,s.c,1)}</div></div>`}).join('')}</div>
 <div class="dots">${h.map((s,i)=>`<button data-a="dot" data-i="${i}" class="${i?'':'on'}" aria-label="Slide ${i+1}"></button>`).join('')}</div></section>
-<section class="sec"><div class="wrap"><div class="sh"><h2>Shop by Category</h2></div>${(()=>{const list=D.settings.cats.filter(c=>c.hero&&!c.parent);const cardOf=c=>`<button class="cat" data-a="cat" data-id="${esc(c.id)}"><span class="cim">${(()=>{const p=D.products.find(x=>inCat(x,c.id)&&imgOf(x));return pic(c.img||(p&&imgOf(p)),c.name,bag(catType(c.id),c.c))})()}</span><span class="cap"><span><b>${esc(c.name)}</b><small>${(n=>n?n+' styles':'Coming soon')(D.products.filter(p=>inCat(p,c.id)).length)}</small></span><i aria-hidden="true">→</i></span></button>`;
+<section class="sec catsec"><div class="wrap">${(()=>{const list=D.settings.cats.filter(c=>c.hero&&!c.parent);const cardOf=c=>`<button class="cat" data-a="cat" data-id="${esc(c.id)}" aria-label="${esc(c.name)}" title="${esc(c.name)}"><span class="cim">${(()=>{const p=D.products.find(x=>inCat(x,c.id)&&imgOf(x));return pic(c.img||(p&&imgOf(p)),c.name,bag(catType(c.id),c.c))})()}</span></button>`;
 if(!D.settings.catSpin||!list.length)return `<div class="cats">${list.map(cardOf).join('')}</div>`;
 const reps=Math.max(2,Math.ceil(8/list.length));const half=Array.from({length:reps},()=>list.map(cardOf).join('')).join('');
 return `<div class="cats spin" data-round="${(+D.settings.catSpeed||18)*reps}"><div class="ctrack">${half}${half}</div></div>`})()}</div></section>
-${trustBand()}
 ${homeRails()}`}
 function bestSelling(){return D.products.filter(p=>p.feat)}
 function rail(title,list,link){if(!list.length)return '';return `<section class="sec rsec"><div class="wrap"><div class="sh"><h2>${esc(title)}</h2><div class="sctl"><button class="rbtn" data-a="rprev" aria-label="Previous">‹</button><button class="rbtn" data-a="rnext" aria-label="Next">›</button>${link}</div></div><div class="rail">${list.map(card).join('')}</div></div></section>`}
