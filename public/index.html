@@ -875,18 +875,6 @@ input.bad,textarea.bad{border-color:#A60002!important;box-shadow:0 0 0 3px rgba(
 .pi .btn.onow{height:58px;font-size:17px;letter-spacing:2px;border-radius:14px}
 .msticky .bnb{height:48px;font-size:14px;letter-spacing:1.4px;border-radius:12px}
 @media(max-width:600px){.pcb{height:48px;font-size:13px;letter-spacing:1.2px;gap:8px;border-radius:12px}.pcb .bnbi{width:16px;height:16px}}
-footer.rf.sm{background:#A60002;color:#fff;margin-top:40px}
-.rf.sm .smr{display:flex;flex-direction:column;align-items:center;gap:16px;padding:32px 0 24px;text-align:center}
-.rf.sm .smc{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 32px;align-items:center}
-.rf.sm .smi{display:inline-flex;align-items:center;gap:9px;color:#fff;text-decoration:none;font-size:15px;line-height:1.45}
-.rf.sm .smi svg{width:18px;height:18px;flex:none;color:#fff;stroke:#fff;opacity:.9}
-.rf.sm a.smi:hover span{text-decoration:underline}
-.rf.sm .smp{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 12px}
-.rf.sm .smp .fl{color:rgba(255,255,255,.92);cursor:pointer;font-size:14.5px;padding:0}
-.rf.sm .smp .fl:hover{color:#fff;text-decoration:underline}
-.rf.sm .smp i{font-style:normal;color:rgba(255,255,255,.5)}
-.rf.sm .smcopy{border-top:1px solid rgba(255,255,255,.25);padding:16px 0 22px;color:rgba(255,255,255,.82);font-size:13.5px;text-align:center}
-@media(max-width:760px){.rf.sm .smr{padding:28px 0 20px;gap:18px}.rf.sm .smc{flex-direction:column;gap:12px}.rf.sm .smi{display:block;text-align:center}.rf.sm .smi svg{display:inline-block;vertical-align:-3px;margin-right:8px}.rf.sm .smcopy{padding-bottom:70px}}
 
 /* Card text like the WordPress site: lighter, centered */
 .pc h3{font-size:15px;font-weight:600;line-height:1.4;text-align:center;margin:12px 4px 6px;letter-spacing:.1px;color:#1b1b1b}
@@ -938,6 +926,34 @@ footer.rf.sm{background:#A60002;color:#fff;margin-top:40px}
 .msticky .btn:not(.bnb){border:1.5px solid #A60002;color:#A60002;background:#fff}
 .msticky .btn.bnb{letter-spacing:2px;box-shadow:0 8px 16px -12px rgba(166,0,2,.9),inset 0 1px 0 rgba(255,255,255,.2)!important}
 .msticky .bnb .bnbi{width:15px;height:15px}
+
+/* Footer "Simple" — premium red */
+footer.rf.sm{position:relative;color:#fff;margin-top:40px;padding:0;background:radial-gradient(120% 140% at 50% -20%,#c40007 0%,#A60002 45%,#7f0002 100%);border-top:1px solid rgba(255,255,255,.12)}
+footer.rf.sm:before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent)}
+.rf.sm .smr{display:flex;flex-direction:column;align-items:center;gap:26px;padding:46px 0 30px}
+.rf.sm .smc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;width:100%}
+.rf.sm .smc.n2{grid-template-columns:repeat(2,minmax(0,1fr));max-width:760px}.rf.sm .smc.n1{grid-template-columns:1fr;max-width:420px}
+.rf.sm .smi{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#fff;text-decoration:none;min-width:0;transition:background .2s,border-color .2s,transform .2s}
+.rf.sm a.smi:hover{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.28);transform:translateY(-2px)}
+.rf.sm .smic{flex:none;width:44px;height:44px;border-radius:50%;background:#fff;color:#A60002;display:grid;place-items:center;box-shadow:0 6px 14px -6px rgba(0,0,0,.35)}
+.rf.sm .smic svg{width:20px;height:20px}
+.rf.sm .smt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.rf.sm .smt small{font-size:11px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:rgba(255,255,255,.7)}
+.rf.sm .smt b{font-size:15px;font-weight:600;line-height:1.4;color:#fff;overflow-wrap:anywhere}
+.rf.sm .smp{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 0}
+.rf.sm .smp .fl{color:rgba(255,255,255,.9);cursor:pointer;font-size:13.5px;font-weight:500;letter-spacing:.3px;padding:2px 0;border-bottom:1px solid transparent;transition:color .2s,border-color .2s}
+.rf.sm .smp .fl:hover{color:#fff;border-bottom-color:rgba(255,255,255,.7)}
+.rf.sm .smp i{display:inline-block;width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.45);margin:0 16px}
+.rf.sm .smcopy{background:rgba(0,0,0,.18);border-top:1px solid rgba(255,255,255,.1);padding:16px 0;color:rgba(255,255,255,.78);font-size:12.5px;letter-spacing:.2px;text-align:center;line-height:1.6}
+@media(max-width:760px){
+.rf.sm .smr{gap:22px;padding:34px 0 24px}
+.rf.sm .smc,.rf.sm .smc.n2,.rf.sm .smc.n1{grid-template-columns:1fr;gap:10px;max-width:none}
+.rf.sm .smi{padding:13px 14px;border-radius:14px;gap:12px}
+.rf.sm .smic{width:40px;height:40px}.rf.sm .smic svg{width:18px;height:18px}
+.rf.sm .smt b{font-size:14.5px}
+.rf.sm .smp{gap:10px 22px}.rf.sm .smp .fl{font-size:13px}.rf.sm .smp i{display:none}
+.rf.sm .smcopy{font-size:12px;padding:14px 0 78px}
+}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -1129,13 +1145,15 @@ return `<div class="pc" data-a="prod" data-id="${p.id}"><div class="im${p.protec
 <h3>${esc(p.name)}</h3>${r.n?stars(r.a,r.n):''}<div class="pr">${new Set(p.vars.map(v=>v.price??p.price)).size>1?'<span style="font-size:.8em;color:var(--mut)">From </span>':''}${tk(p.price)}${p.cmp>p.price?`<s>${tk(p.cmp)}</s>`:''}</div>${p.freeShip?'<div class="fd">Free Delivery</div>':''}<button type="button" class="pcb" data-a="qbuy" data-id="${p.id}"${st<=0?' disabled':''}>${st<=0?'Sold out':BAG_I+'<span>Buy Now</span>'}</button></div>`}
 const PI={truck:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 6.5A1.5 1.5 0 0 1 3.5 5h10A1.5 1.5 0 0 1 15 6.5V8h3.1a1.5 1.5 0 0 1 1.2.6l2.4 3.2a1.5 1.5 0 0 1 .3.9v3.3a1.5 1.5 0 0 1-1.5 1.5h-.6a2.9 2.9 0 0 1-5.6 0H9.4a2.9 2.9 0 0 1-5.6 0h-.3A1.5 1.5 0 0 1 2 16zM15 10v2.5h4.6L17.7 10zM6.6 16.2a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4m10.6 0a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4"/></svg>',thumb:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 10.5A1.5 1.5 0 0 1 3.5 9h2A1.5 1.5 0 0 1 7 10.5v9A1.5 1.5 0 0 1 5.5 21h-2A1.5 1.5 0 0 1 2 19.5zM9 10l3.6-6.3a1.9 1.9 0 0 1 3.5 1.3L15.4 9h4.4a2.2 2.2 0 0 1 2.1 2.7l-1.6 7.5A2.3 2.3 0 0 1 18 21H10.5A1.5 1.5 0 0 1 9 19.5z"/></svg>',return:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 3.5a1 1 0 0 1 1.6-.8l7 5.7a1 1 0 0 1 0 1.6l-7 5.7a1 1 0 0 1-1.6-.8V12C8.5 12 5.3 14 3.6 18.6a.6.6 0 0 1-1.1-.2C2 10.4 7.2 6.8 14 6.6z"/></svg>',shield:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5zm-1.2 13.6-3.4-3.4 1.4-1.4 2 2 4.6-4.6 1.4 1.4z"/></svg>',cod:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 7.5A2.5 2.5 0 0 1 4.5 5h15A2.5 2.5 0 0 1 22 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 16.5zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8"/></svg>',bolt:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2 4 13.5h6.5L9.5 22 20 9.5h-6.6z"/></svg>',swap:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>',star:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/></svg>'};
 function promise(){const L=(D.settings.promise||[]).filter(x=>x&&x.t);if(!L.length)return '';return `<section class="promise"><div class="wrap pgrid">${L.map(x=>`<div class="pcard"><span class="pic">${PI[x.icon]||PI.star}</span><div><h3>${esc(x.t)}</h3>${x.d?`<p>${esc(x.d)}</p>`:''}</div></div>`).join('')}</div></section>`}
-function footer(){const d=(D.settings.footer||{}).design;return d==='sig'?footerSg():d==='simple'?footerSm():footerCl()}
+function footer(){const d=(D.settings.footer||{}).design;return (S.view==='home'?promise():'')+(d==='sig'?footerSg():d==='simple'?footerSm():footerCl())}
 /* Footer design "Simple": brand red, only address · phone · email, the policy pages and the copyright line */
 function footerSm(){const F=D.settings.footer||{};const tel=String(F.phone||'').replace(/[^\d+]/g,'');
-const pin='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',mail='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
-const C=[F.addr?`<span class="smi">${pin}<span>${esc(F.addr)}</span></span>`:'',F.phone?`<a class="smi" href="tel:${esc(tel)}">${I.phone}<span>${esc(F.phone)}</span></a>`:'',F.email?`<a class="smi" href="mailto:${esc(F.email)}">${mail}<span>${esc(F.email)}</span></a>`:''].filter(Boolean).join('');
-const pol=['privacy','refund','terms'].map(k=>`<span class="fl" data-a="page" data-id="${k}">${esc(pageOf(k).title)}</span>`).join('<i aria-hidden="true">·</i>');
-return promise()+`<footer class="rf sm"${F.bg?` style="background:${esc(F.bg)}"`:''}><div class="wrap"><div class="smr">${C?`<div class="smc">${C}</div>`:''}<nav class="smp">${pol}</nav></div><div class="smcopy">${esc(F.copy||('© '+new Date().getFullYear()+' REENLO. All rights reserved.'))}</div></div></footer>`}
+const sv=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const pin=sv('<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),ph=sv('<path d="M5 4h3.2l1.6 4-2 1.3a11 11 0 0 0 5 5l1.3-2 4 1.6V17a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/>'),mail=sv('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7.5 8.5 6 8.5-6"/>');
+const it=(tag,attr,ic,lb,v)=>`<${tag} class="smi"${attr}><span class="smic">${ic}</span><span class="smt"><small>${lb}</small><b>${esc(v)}</b></span></${tag}>`;
+const C=[F.addr?it('div','',pin,'Visit us',F.addr):'',F.phone?it('a',` href="tel:${esc(tel)}"`,ph,'Call us',F.phone):'',F.email?it('a',` href="mailto:${esc(F.email)}"`,mail,'Email us',F.email):''].filter(Boolean);
+const pol=['privacy','refund','terms'].map(k=>`<span class="fl" data-a="page" data-id="${k}">${esc(pageOf(k).title)}</span>`).join('<i aria-hidden="true"></i>');
+return `<footer class="rf sm"${F.bg?` style="background:${esc(F.bg)}"`:''}><div class="wrap"><div class="smr">${C.length?`<div class="smc n${C.length}">${C.join('')}</div>`:''}<nav class="smp" aria-label="Policies">${pol}</nav></div></div><div class="smcopy"><div class="wrap">${esc(F.copy||('© '+new Date().getFullYear()+' REENLO. All rights reserved.'))}</div></div></footer>`}
 function footerCl(){const F=D.settings.footer||{};const tel=String(F.phone||'').replace(/[^\d+]/g,'');const SH=F.show||{};
 const soc=[[F.fb,'Facebook',I.fb],[F.ig,'Instagram',I.ig],[F.tt,'TikTok',I.tt]].filter(x=>x[0]);
 const pin='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
@@ -1150,7 +1168,7 @@ const auto=[`<span class="fl" data-a="home">Home</span><span class="fl" data-a="
  `${pageOf('about').title?`<span class="fl" data-a="page" data-id="about">${esc(pageOf('about').title)}</span>`:''}<span class="fl" data-a="track">Track Order</span><span class="fl" data-a="page" data-id="contact">${esc(pageOf('contact').title)}</span>`];
 const COLT=['Shop','Support','Company'];const cols=[0,1,2].map(i=>{const c=(F.cols||[])[i]||{};if(c.on===0)return '';const body=(c.links||'').trim()?custom(c.links):auto[i];return `<div class="rfl"><h4>${esc(c.t||COLT[i])}</h4>${body}</div>`}).join('');
 const cards=SH.cards===0?'':`${F.addr?card(pin,F.lLoc||'Our Location',esc(F.addr)):''}${F.phone?card(I.phone,F.lCall||'Call Us',esc(F.phone),'tel:'+tel):''}${F.email?card(mail,F.lMail||'Email Us',esc(F.email),'mailto:'+F.email):''}`;
-return promise()+`<footer class="rf cl"${F.bg?` style="background:${esc(F.bg)}"`:''}><div class="wrap"><div class="rfg${cards?'':' nocards'}">
+return `<footer class="rf cl"${F.bg?` style="background:${esc(F.bg)}"`:''}><div class="wrap"><div class="rfg${cards?'':' nocards'}">
 <div class="rfb"><img src="${esc(IM(F.logo||LW,400))}" alt="REENLO" loading="lazy" class="rflogo">${SH.tag===0?'':`<p class="rftag">${esc(F.tagline||'Carry Your Confidence')}</p>`}${F.about&&SH.about!==0?`<p class="rfab">${esc(F.about)}</p>`:''}
 ${soc.length&&SH.soc!==0?`<div class="rfsoc">${soc.map(x=>`<a href="${esc(x[0])}" target="_blank" rel="noopener" aria-label="${x[1]}">${x[2]}</a>`).join('')}</div>`:''}</div>
 ${cards?`<div class="rfcs">${cards}</div>`:''}${cols}
@@ -1170,7 +1188,7 @@ const mob=window.matchMedia&&matchMedia('(max-width:760px)').matches;
 const COLT=['Shop','Support','Company'];const cols=[0,1,2].map(i=>{const c=(F.cols||[])[i]||{};if(c.on===0)return '';const body=(c.links||'').trim()?custom(c.links):auto[i];return `<details class="rfa"${mob?'':' open'}><summary><h4>${esc(c.t||COLT[i])}</h4><i aria-hidden="true"></i></summary><div class="rfal">${body}</div></details>`}).join('');
 const lines=SH.cards===0?'':[F.addr?`<div class="rfln">${pin}<span><small>${esc(F.lLoc||'Our Location')}</small>${esc(F.addr)}</span></div>`:'',F.phone?`<a class="rfln" href="tel:${esc(tel)}">${I.phone}<span><small>${esc(F.lCall||'Call Us')}</small>${esc(F.phone)}</span></a>`:'',F.email?`<a class="rfln" href="mailto:${esc(F.email)}">${mail}<span><small>${esc(F.lMail||'Email Us')}</small>${esc(F.email)}</span></a>`:''].join('');
 const cta=SH.cta===0?'':`<div class="rfcta"><div><p class="rfbig">${esc(F.tagline||'Carry Your Confidence')}</p><p class="rfsub">${esc(F.ctaS||'Questions about a bag? We are one tap away.')}</p></div><div class="rfbtns">${waN?`<a class="rfbtn w" href="https://wa.me/${esc(waN)}" target="_blank" rel="noopener">${I.wa}<span>${esc(F.bWa||'Chat on WhatsApp')}</span></a>`:''}${tel?`<a class="rfbtn o" href="tel:${esc(tel)}">${I.phone}<span>${esc(F.bCall||'Call us')}</span></a>`:''}</div></div>`;
-return promise()+`<footer class="rf sg"${F.bg?` style="--rfbg:${esc(F.bg)}"`:''}><div class="wrap">${cta}<div class="rfg${lines?'':' nolines'}">
+return `<footer class="rf sg"${F.bg?` style="--rfbg:${esc(F.bg)}"`:''}><div class="wrap">${cta}<div class="rfg${lines?'':' nolines'}">
 <div class="rfb"><img src="${esc(IM(F.logo||LW,400))}" alt="REENLO" loading="lazy" class="rflogo">${SH.cta===0&&SH.tag!==0?`<p class="rftag">${esc(F.tagline||'Carry Your Confidence')}</p>`:''}${F.about&&SH.about!==0?`<p class="rfab">${esc(F.about)}</p>`:''}
 ${soc.length&&SH.soc!==0?`<div class="rfsoc">${soc.map(x=>`<a href="${esc(x[0])}" target="_blank" rel="noopener" aria-label="${x[1]}">${x[2]}</a>`).join('')}</div>`:''}</div>
 ${lines?`<div class="rfcs">${lines}</div>`:''}<div class="rfcols">${cols}</div>
