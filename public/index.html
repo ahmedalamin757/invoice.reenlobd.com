@@ -952,8 +952,11 @@ footer.rf.sm:before{content:"";position:absolute;left:0;right:0;top:0;height:1px
 .rf.sm .smic{width:40px;height:40px}.rf.sm .smic svg{width:18px;height:18px}
 .rf.sm .smt b{font-size:14.5px}
 .rf.sm .smp{gap:10px 22px}.rf.sm .smp .fl{font-size:13px}.rf.sm .smp i{display:none}
-.rf.sm .smcopy{font-size:12px;padding:14px 0 78px}
+.rf.sm .smcopy{font-size:12px;padding:14px 0 18px}
 }
+
+/* Simple footer: keep the copyright clear of the product page's bottom bar only */
+@media(max-width:800px){body:has(.msticky) .rf.sm .smcopy{padding-bottom:84px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
