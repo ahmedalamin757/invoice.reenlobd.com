@@ -887,6 +887,23 @@ footer.rf.sm{background:#A60002;color:#fff;margin-top:40px}
 .rf.sm .smp i{font-style:normal;color:rgba(255,255,255,.5)}
 .rf.sm .smcopy{border-top:1px solid rgba(255,255,255,.25);padding:16px 0 22px;color:rgba(255,255,255,.82);font-size:13.5px;text-align:center}
 @media(max-width:760px){.rf.sm .smr{padding:28px 0 20px;gap:18px}.rf.sm .smc{flex-direction:column;gap:12px}.rf.sm .smi{display:block;text-align:center}.rf.sm .smi svg{display:inline-block;vertical-align:-3px;margin-right:8px}.rf.sm .smcopy{padding-bottom:70px}}
+
+/* Card text like the WordPress site: lighter, centered */
+.pc h3{font-size:15px;font-weight:600;line-height:1.4;text-align:center;margin:12px 4px 6px;letter-spacing:.1px;color:#1b1b1b}
+.pc .stars{display:block;text-align:center}
+.pc .pr{text-align:center;font-size:15.5px;font-weight:700}
+.pc .fd{text-align:center}
+@media(max-width:600px){.pc h3{font-size:14px;margin:10px 2px 5px;line-height:1.38}.pc .pr{font-size:14.5px}}
+/* Product page title + price */
+.pi h1{font-size:clamp(24px,2.3vw,30px);font-weight:700;line-height:1.25;letter-spacing:-.1px}
+.pi .pr{font-size:24px}
+@media(max-width:600px){.pi h1{font-size:24px}.pi .pr{font-size:22px}}
+/* Related products: outline ADD TO CART */
+.pcb.rca{background:#fff!important;color:#A60002!important;border:2px solid #A60002!important;box-shadow:none!important;height:44px;font-size:13px;letter-spacing:1.4px;gap:8px;border-radius:10px}
+.pcb.rca .bnbi{width:16px;height:16px}
+.pcb.rca:hover:not(:disabled){background:#A60002!important;color:#fff!important;filter:none;transform:translateY(-1px);box-shadow:0 10px 18px -12px rgba(166,0,2,.8)!important}
+.pcb.rca:disabled{background:#f4f1f1!important;color:#8a8080!important;border-color:#e2dcdc!important}
+@media(max-width:600px){.pcb.rca{height:42px;font-size:12px;letter-spacing:1.2px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -1195,7 +1212,7 @@ ${Object.keys(p.spec||{}).length?`<details class="acc"><summary>Specifications</
 <details class="acc"><summary>Delivery &amp; Returns</summary><p>Inside Dhaka ${tk(D.settings.ship.in)} (1–2 days). Outside Dhaka ${tk(D.settings.ship.out)} (2–4 days). Check the product at your door before paying. 15-day replacement guarantee on every product.</p></details></div></div>
 <section class="sec rvsec"><div class="sh"><h2>Customer Reviews</h2></div><div class="rv"><div class="rsum"><div class="rtop"><div class="rbig">${r.n?r.a.toFixed(1):'0.0'}</div><div>${stars(r.a)}<p class="note" style="margin:4px 0 0">${r.n?`Based on ${r.n} review${r.n==1?'':'s'}`:'No ratings yet'}</p></div></div>${dist.map(([s,n])=>`<div class="bar"><span>${s}★</span><i><b style="width:${r.n?n/r.n*100:0}%"></b></i><span>${n}</span></div>`).join('')}<button class="btn p" style="margin-top:18px;width:100%" data-a="wrev">Write a Review</button></div>
 <div class="rlist">${revs.map(x=>`<div class="rc"><b>${esc(x.name)}</b>${x.v?'<span class="vb">Verified Buyer</span>':''}<div>${stars(x.r)} <span class="note">${esc(x.date)}</span></div><p style="margin:6px 0 0">${esc(x.t)}</p>${(x.photos||[]).length?`<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">${x.photos.map(u=>`<button data-a="rphoto" data-u="${esc(u)}" style="width:72px;height:72px;border:0;padding:0;border-radius:10px;overflow:hidden;background:var(--ivory)" aria-label="View photo"><img src="${esc(IM(u,400))}" alt="Customer photo" loading="lazy" style="width:100%;height:100%;object-fit:cover"></button>`).join('')}</div>`:''}</div>`).join('')||'<div class="rempty"><span class="rei">★</span><h3>No reviews yet</h3><p>Bought this bag? Share your experience — your review helps other customers choose with confidence.</p><button class="btn w" data-a="wrev">Be the first to review</button></div>'}</div></div></section>
-${rel.length?`<section class="sec" style="padding-top:0"><div class="sh"><h2>You May Also Like</h2></div><div class="grid">${rel.map(card).join('')}</div></section>`:''}</div>
+${rel.length?`<section class="sec" style="padding-top:0"><div class="sh"><h2>You May Also Like</h2></div><div class="grid relg">${rel.map(relCard).join('')}</div></section>`:''}</div>
 ${(D.settings.flb||{}).prod===0?'':`<div class="msticky"><button class="btn" data-a="add" ${avail(vr)<=0?'disabled':''}>Add to Cart</button><button class="btn p bnb" data-a="buy" ${avail(vr)<=0?'disabled':''}>${BAG_I}<span>Buy Now</span></button></div>`}`}
 function lines(){return (S.buyNow?[S.buyNow]:cart).filter(c=>P(c.pid))}
 const freeDel=()=>lines().some(c=>P(c.pid)?.freeShip);
@@ -1228,6 +1245,8 @@ const upOn=o=>{const c=UPC();return !!(c.on&&o&&o.ak&&o.at&&o.pay!='fail'&&o.pay
 const upLeft=o=>{const s=Math.max(0,Math.round(((UPC().mins||10)*60e3-(Date.now()-o.at))/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const upD=pr=>{const c=UPC();return !c.dOn||!c.dVal?0:Math.min(pr-1,c.dType=='pct'?Math.round(pr*c.dVal/100):c.dVal)};
 const upTxt=()=>{const c=UPC();return c.dOn&&c.dVal?(c.dType=='pct'?c.dVal+'% ছাড়':tk(c.dVal)+' ছাড়'):''};
+/* 'You May Also Like' cards: outline ADD TO CART — adds 1 to cart and opens the cart drawer */
+function relCard(p){const st=stockOf(p);return card(p).replace(/<button type="button" class="pcb"[\s\S]*?<\/button>/,`<button type="button" class="pcb rca" data-a="radd" data-id="${p.id}"${st<=0?' disabled':''}>${st<=0?'Sold out':BAG_I+'<span>Add to Cart</span>'}</button>`)}
 function upCard(p){const h=card(p);const pr=p.price,d=upD(pr);return h.replace(/<button type="button" class="pcb"[\s\S]*?<\/button>/,`<button type="button" class="pcb upb" data-a="upadd" data-id="${p.id}">${CART_I}<span>এই অর্ডারে যোগ করুন${d?' · '+tk(pr-d):''}</span></button><small class="upn">ডেলিভারি চার্জ লাগবে না${d?' · '+tk(d)+' ছাড়':''}</small>`)}
 async function upAdd(p,v){const o=S.order;if(!upOn(o)){toast('অফারের সময় শেষ');render();return}if(S.upBusy)return;S.upBusy=1;
  try{const r=await api('/api/orders/addon',{body:{id:o.aid||o.id,ak:o.ak,pid:p.id,v:v.n}});o.items=[...(o.items||[]),{...r.item}];o.sub=(o.sub||0)+r.item.price;o.total=r.total;o.ups=(o.ups||0)+1;
@@ -1526,6 +1545,7 @@ case 'prod':if(e.target.closest('.qa'))return;go('product',{pid:+id,img:0,color:
 case 'upadd':{e.stopPropagation();const p=P(+id);if(!p)break;const ok=p.vars.filter(v=>avail(v)>0);if(!ok.length){toast('Sold out');break}if(ok.length==1){upAdd(p,ok[0]);break}
 modal(`<div class="qbm"><div class="qbh"><b>${esc(p.name)}</b><button type="button" class="qbx" data-a="mclose" aria-label="Close">✕</button></div><p class="qbs">রং / সাইজ বেছে নিন — এই অর্ডারেই যোগ হবে</p><div class="qbl">${p.vars.map(v=>{const n=avail(v)>0,im=imgOf(p,v),pr=v.price!=null?v.price:p.price;return `<button type="button" class="qbo" data-a="upv" data-id="${p.id}" data-v="${esc(v.n)}"${n?'':' disabled'}>${im?`<img ${SS(im,'64px',200)} alt="">`:`<i style="background:${esc(v.hex||'#ddd')}"></i>`}<span><b>${esc([colOf(p,v),v.size].filter(Boolean).join(' · ')||v.n)}</b><em>${n?tk(pr-upD(pr)):'Sold out'}</em></span>${n?'<u>›</u>':''}</button>`}).join('')}</div></div>`);break}
 case 'upv':{e.stopPropagation();const p=P(+id),v=p&&p.vars.find(x=>x.n==el.dataset.v);closeModal();if(v&&avail(v)>0)upAdd(p,v);break}
+case 'radd':{e.stopPropagation();const p=P(+id);if(!p)break;const v=p.vars.find(x=>avail(x)>0);if(!v){toast('Sold out');break}if(addCart(p.id,1,v.n)){renderCart();open('#cdr')}break}
 case 'qbuy':{e.stopPropagation();const p=P(+id);if(!p)break;const ok=p.vars.filter(v=>avail(v)>0);if(!ok.length){toast('Sold out');break}
 if(ok.length==1){qBuy(p,ok[0]);break}
 modal(`<div class="qbm"><div class="qbh"><b>${esc(p.name)}</b><button type="button" class="qbx" data-a="mclose" aria-label="Close">✕</button></div><p class="qbs">Choose an option</p><div class="qbl">${p.vars.map(v=>{const n=avail(v)>0,im=imgOf(p,v);return `<button type="button" class="qbo" data-a="qbv" data-id="${p.id}" data-v="${esc(v.n)}"${n?'':' disabled'}>${im?`<img ${SS(im,'64px',200)} alt="">`:`<i style="background:${esc(v.hex||'#ddd')}"></i>`}<span><b>${esc([colOf(p,v),v.size].filter(Boolean).join(' · ')||v.n)}</b><em>${n?tk(v.price!=null?v.price:p.price):'Sold out'}</em></span>${n?'<u>›</u>':''}</button>`}).join('')}</div></div>`);break}
