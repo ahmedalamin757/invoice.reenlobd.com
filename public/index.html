@@ -991,6 +991,35 @@ footer.rf.sm{margin-top:0}
 
 .pc .im .fdb svg,.pc:hover .im .fdb svg{width:13px;height:13px;transform:none;transition:none}
 @media(max-width:600px){.pc .im .fdb svg,.pc:hover .im .fdb svg{width:12px;height:12px}}
+
+/* Card names: always exactly 2 lines (rest hidden, no dots) so prices and buttons line up */
+.pc h3{line-height:1.38;height:2.76em;overflow:hidden;overflow-wrap:anywhere}
+/* Product page: no breadcrumb, name starts right under the thumbnails */
+.pi>h1:first-child{margin-top:0}
+
+/* Product cards: thin smooth border like reenlo.com */
+.pc{background:#fff;border:1px solid #ebe7e7;border-radius:12px;padding:10px 10px 12px;transition:border-color .2s,box-shadow .2s}
+.pc:hover{border-color:#e2d4d4;box-shadow:0 12px 26px -20px rgba(0,0,0,.35)}
+.pc .im{border-radius:8px}
+.pc .off{top:8px;left:8px}.pc .so2{top:8px;right:8px}.pc .so2.lo2{top:38px}.pc .fdb{top:8px;right:8px}
+@media(max-width:600px){.pc{padding:7px 7px 9px;border-radius:10px}.pc .im{border-radius:7px}.pc .off,.pc .so2,.pc .fdb{top:6px}.pc .off{left:6px}.pc .so2,.pc .fdb{right:6px}.pc .so2.lo2{top:33px}.pc h3{margin:9px 1px 5px}}
+
+@media(max-width:600px){.pc .fdb{top:auto;bottom:6px;right:auto;left:6px}.pc .so2.lo2{top:6px}}
+
+/* Free Delivery: compact round brand badge (truck + FREE) */
+.fdb,.pc .fdb{top:8px;right:8px;bottom:auto;left:auto;width:42px;height:42px;padding:0;gap:0;border-radius:50%;flex-direction:column;justify-content:center;background:radial-gradient(circle at 35% 25%,#d4000a 0%,#A60002 55%,#7d0002 100%);border:2px solid #fff;box-shadow:0 6px 14px -6px rgba(166,0,2,.75)}
+.fdb svg,.pc .im .fdb svg,.pc:hover .im .fdb svg{width:17px;height:17px;transform:none;margin-bottom:1px}
+.fdb b{font-size:8px;letter-spacing:.6px;line-height:1}
+.so2.lo2,.pc .so2.lo2{top:56px}
+.gal .main .fdb{top:14px;right:14px;width:58px;height:58px;padding:0}.gal .main .fdb svg{width:24px;height:24px}.gal .main .fdb b{font-size:10px;letter-spacing:.8px}
+@media(max-width:600px){.fdb,.pc .fdb{top:6px;right:6px;bottom:auto;left:auto;width:36px;height:36px;padding:0;border-width:1.5px}.fdb svg,.pc .im .fdb svg,.pc:hover .im .fdb svg{width:15px;height:15px}.fdb b{font-size:7px;letter-spacing:.4px}.so2.lo2,.pc .so2.lo2{top:46px}.gal .main .fdb{top:12px;right:12px;width:50px;height:50px}.gal .main .fdb svg{width:21px;height:21px}.gal .main .fdb b{font-size:9px}}
+
+/* Free Delivery tag (own design: brand-red slanted tag with speed lines) */
+.fdb,.pc .fdb{top:8px;right:6px;bottom:auto;left:auto;width:auto;height:auto;padding:0;gap:0;border:0;border-radius:0;background:none;box-shadow:none;display:block;line-height:0}
+.fdb .fdsv,.pc .im .fdb .fdsv,.pc:hover .im .fdb .fdsv{width:74px;height:auto;margin:0;transform:none;filter:drop-shadow(0 4px 6px rgba(125,0,2,.35))}
+.so2.lo2,.pc .so2.lo2{top:52px}
+.gal .main .fdb{top:14px;right:12px;width:auto;height:auto}.gal .main .fdb .fdsv{width:104px;height:auto}
+@media(max-width:600px){.fdb,.pc .fdb{top:6px;right:4px;width:auto;height:auto;border:0}.fdb .fdsv,.pc .im .fdb .fdsv,.pc:hover .im .fdb .fdsv{width:62px}.so2.lo2,.pc .so2.lo2{top:44px}.gal .main .fdb{top:12px;right:10px}.gal .main .fdb .fdsv{width:92px;height:auto}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -1177,7 +1206,7 @@ ${cats.filter(c=>!c.parent).flatMap(c=>[c,...cats.filter(x=>x.parent==c.id)]).ma
 <span class="mlink" data-a="all">All Products</span><span class="mlink" data-a="track">Track Order</span><span class="mlink" data-a="page" data-id="contact">Contact Us</span></div></aside>
 <aside class="dr r" id="cdr"><div class="drh">Your Cart<button class="ib" data-a="close" aria-label="Close">${I.x}</button></div><div class="drb" id="cbody"></div><div class="drf" id="cfoot"></div></aside>
 <div class="so" id="so"><div class="wrap"><div style="display:flex;gap:10px;align-items:center"><input class="sin" id="sin" placeholder="Search backpacks, travel bags…" autocomplete="off"><button class="ib" data-a="close" aria-label="Close">${I.x}</button></div><div id="sres"></div></div></div>`}
-const FDB='<span class="fdb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3z"/><path d="M14 9h4l3 3.5V16h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg><b>Free Delivery</b></span>';
+const FDB='<span class="fdb" role="img" aria-label="Free Delivery" title="Free Delivery"><svg class="fdsv" viewBox="0 0 104 58" aria-hidden="true"><defs><linearGradient id="fdg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d1000a"/><stop offset=".55" stop-color="#A60002"/><stop offset="1" stop-color="#7d0002"/></linearGradient></defs><g fill="#A60002"><rect x="0" y="19" width="15" height="4.5" rx="2.25" opacity=".55"/><rect x="5" y="28" width="11" height="4.5" rx="2.25" opacity=".8"/><rect x="0" y="37" width="15" height="4.5" rx="2.25" opacity=".55"/></g><g transform="skewX(-10)"><rect x="29" y="6" width="74" height="46" rx="10" fill="url(#fdg)"/><rect x="31" y="8" width="70" height="42" rx="8.5" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1"/></g><text x="62" y="25" text-anchor="middle" font-family="Inter,Arial,Helvetica,sans-serif" font-size="12.5" font-weight="900" letter-spacing="2.4" fill="#FFC83D">FREE</text><text x="61" y="42.5" text-anchor="middle" font-family="Inter,Arial,Helvetica,sans-serif" font-size="14.5" font-weight="900" fill="#fff" textLength="60" lengthAdjust="spacingAndGlyphs">DELIVERY</text></svg></span>';
 function card(p){const off=p.cmp>p.price?Math.round((1-p.price/p.cmp)*100):0,st=stockOf(p);
 return `<div class="pc" data-a="prod" data-id="${p.id}"><div class="im${p.protect?' prot':''}">${pic(imgOf(p),p.name,bag(p.t,colors(p)[0]))}${off?`<span class="off">-${off}%</span>`:''}${st<=0?'<span class="so2">Sold out</span>':(p.freeShip?FDB:'')+(st<=5&&p.vars.every(v=>v.stock!=null)?`<span class="so2${p.freeShip?' lo2':''}" style="background:#e8a500;color:#111">Low stock</span>`:'')}</div>
 <h3>${esc(p.name)}</h3><div class="pr">${new Set(p.vars.map(v=>v.price??p.price)).size>1?'<span style="font-size:.8em;color:var(--mut)">From </span>':''}${tk(p.price)}${p.cmp>p.price?`<s>${tk(p.cmp)}</s>`:''}</div><button type="button" class="pcb" data-a="qbuy" data-id="${p.id}"${st<=0?' disabled':''}>${st<=0?'Sold out':BAG_I+'<span>Buy Now</span>'}</button></div>`}
@@ -1285,7 +1314,7 @@ let rel=D.products.filter(x=>x.id!=p.id&&(p.cats||[p.cat]).some(c=>inCat(x,c)));
 const dist=[5,4,3,2,1].map(s=>[s,revs.filter(x=>x.r==s).length]);const tr=[I.cod,I.swap,I.eye,I.truck,I.shield,I.phone];
 const st=vr.stock===0&&vr.back?'back':avail(vr)<=0?'out':vr.stock!=null&&vr.stock<=5?'low':vr.stock==null&&vr.back?'back':'in';
 return `<div class="wrap ppage"><div class="pp"><div class="gal${p.protect?' prot':''}"><div class="main" id="gmain">${p.freeShip&&avail(vr)>0?FDB:''}${ims?`<img ${SS(ims[S.img],'(max-width:900px) 100vw, 560px')} alt="${esc((p.seo&&p.seo.alt)||p.name)} ${esc(vr.n)}" fetchpriority="high" draggable="false">${ims.length>1?`<button class="gnav gp" data-a="gnav" data-d="-1" aria-label="Previous image">‹</button><button class="gnav gn" data-a="gnav" data-d="1" aria-label="Next image">›</button><span class="gcnt" id="gcnt">${S.img+1}/${ims.length}</span>`:''}`:bag(p.t,col,S.img==1)}</div>${ims&&ims.length<2?'':`<div class="thumbs${(ims?ims.length:views.length)<4?' few':''}">${ims?ims.map((u,i)=>`<button data-a="img" data-i="${i}" class="${S.img==i?'on':''}" aria-label="Image ${i+1}"><img src="${esc(IM(u,200))}" alt="" loading="lazy" draggable="false"></button>`).join(''):views.map(i=>`<button data-a="img" data-i="${i}" class="${S.img==i?'on':''}" aria-label="Image ${i+1}">${bag(p.t,col,i==1)}</button>`).join('')}</div>`}</div>
-<div class="pi"><div class="crumb" data-a="cat" data-id="${esc(p.cat)}">Home / ${esc(C(p.cat)?.name||'')}</div><h1>${esc(p.name)}</h1>
+<div class="pi"><h1>${esc(p.name)}</h1>
 <div style="margin:12px 0 4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="pr">${tk(vp)}${vc>vp?`<s>${tk(vc)}</s>`:''}</span>${vc>vp?`<span class="psave">You save ${tk(vc-vp)}</span>`:''}</div>
 ${st=='in'?'':`<div class="note" style="font-weight:700;color:${st=='out'?'var(--red)':st=='low'||st=='back'?'#b87900':'#11713c'}">${st=='out'?(cs.length||zs.length?'This option is sold out':'Out of stock'):st=='low'?`Only ${vr.stock} left in stock`:st=='back'?'Available on pre-order — ships a little later':''}</div>`}
 ${cs.length>1||(cs.length&&zs.length)?`<div class="lbl" style="margin-top:16px">Colour: <span style="font-weight:600">${esc(cur)}</span></div><div class="sw">${cs.map(c=>{const v=p.vars.find(x=>colOf(p,x)==c);const im=(v.imgs||[])[0];const ok=p.vars.some(x=>colOf(p,x)==c&&avail(x)>0);
