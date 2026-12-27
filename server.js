@@ -2918,7 +2918,8 @@ function oldLink(pathname) { // returns a new path for an old WooCommerce/WordPr
   if (/^\/checkout\/order-received/.test(pth)) return '/';
   if (/^\/(my-account|account)(\/|$)/.test(pth)) return '/track-order';
   if (/^\/(refund_returns|refund-returns|return-policy|refund-policy)$/.test(pth)) return '/refund-and-returns-policy';
-  if (/^\/(terms|terms-of-service)$/.test(pth)) return '/terms-and-conditions';
+  if (/^\/(terms|terms-of-service|terms-conditions|terms_conditions|terms-and-condition|tos)$/.test(pth)) return '/terms-and-conditions';
+  if (/^\/(privacy|privacy-policy-2|privacy_policy)$/.test(pth)) return '/privacy-policy';
   if (/^\/(contact-us|about|about-us)$/.test(pth)) return '/contact';
   if (/^\/(wp-admin|wp-login\.php)/.test(pth)) return '/admin';
   return null; }

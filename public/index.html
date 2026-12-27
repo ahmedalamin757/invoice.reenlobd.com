@@ -1098,7 +1098,7 @@ const lpLg=L=>L.logoImg||((D&&D.settings.brand)||{}).lpLogo||'';
 function brApply(){const b=(D&&D.settings&&D.settings.brand)||{};if(b.logo){LR=IM(b.logo,640);LRW=b.logoW||'';LRH=b.logoH||''}}
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const tk=n=>'৳'+Number(n||0).toLocaleString('en-IN');
+const NF_IN=new Intl.NumberFormat('en-IN');const tk=n=>'৳'+NF_IN.format(Number(n||0));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const now=()=>{const d=new Date();return today()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 /* ---------- icons ---------- */
@@ -1264,7 +1264,7 @@ function header(){const n=cart.reduce((a,c)=>a+c.qty,0);const cats=D.settings.ca
 <div class="ov" id="ov" data-a="close"></div>
 <aside class="dr l" id="mdr"><div class="drh"><img src="${LR}" alt="REENLO" style="height:18px"><button class="ib" data-a="close" aria-label="Close">${I.x}</button></div><div class="drb">
 <div class="note" style="font-weight:800;margin:4px 0 8px">Shop by category</div>
-${cats.filter(c=>!c.parent).flatMap(c=>[c,...cats.filter(x=>x.parent==c.id)]).map(c=>`<div class="mcat${c.parent?' sub':''}" data-a="cat" data-id="${esc(c.id)}"><span class="th" style="overflow:hidden;font-size:0">${c.img?`<img ${SS(c.img,'120px',400)} alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover">`:bag(catType(c.id),c.c)}</span><span>${esc(c.name)}<br><small class="note">${D.products.filter(p=>inCat(p,c.id)).length} products</small></span></div>`).join('')}
+${cats.filter(c=>!c.parent).flatMap(c=>[c,...cats.filter(x=>x.parent==c.id)]).filter(c=>D.products.some(p=>inCat(p,c.id))).map(c=>`<div class="mcat${c.parent?' sub':''}" data-a="cat" data-id="${esc(c.id)}"><span class="th" style="overflow:hidden;font-size:0">${c.img?`<img ${SS(c.img,'120px',400)} alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover">`:bag(catType(c.id),c.c)}</span><span>${esc(c.name)}<br><small class="note">${D.products.filter(p=>inCat(p,c.id)).length} products</small></span></div>`).join('')}
 <hr style="border:0;border-top:1px solid var(--gray);margin:12px 0">
 <span class="mlink" data-a="all">All Products</span><span class="mlink" data-a="track">Track Order</span><span class="mlink" data-a="page" data-id="contact">Contact Us</span></div></aside>
 <aside class="dr r" id="cdr"><div class="drh">Your Cart<button class="ib" data-a="close" aria-label="Close">${I.x}</button></div><div class="drb" id="cbody"></div><div class="drf" id="cfoot"></div></aside>
@@ -1346,7 +1346,8 @@ function rail(title,list,link){if(!list.length)return '';return `<section class=
 function homeRails(){const order=['travel','backpack','gym'];const cats=D.settings.cats.filter(c=>!c.parent);const rest=cats.filter(c=>!order.includes(c.id)).map(c=>c.id);
 return rail('Best Selling',bestSelling(),'<a data-a="all">View all →</a>')+[...order,...rest].map(id=>{const c=C(id);if(!c)return '';const list=D.products.filter(p=>inCat(p,id));return rail(c.name,list,`<a data-a="cat" data-id="${esc(id)}">View all →</a>`)}).join('')}
 let catRaf;function catsAuto(){cancelAnimationFrame(catRaf);const el=document.querySelector('.cats.spin');if(!el)return;const tr=el.querySelector('.ctrack');const round=+el.dataset.round||36;const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let pos=1,last=0,hold=0,down=0,hover=0,drag=null,moved=0;const half=()=>{const c=tr.children,m=c.length/2;return m?c[m].offsetLeft-c[0].offsetLeft:0};el.scrollLeft=1;
+let pos=1,last=0,hold=0,down=0,hover=0,drag=null,moved=0,H=0,vis=1;const half=()=>{if(H)return H;const c=tr.children,m=c.length/2;H=m?c[m].offsetLeft-c[0].offsetLeft:0;return H};el.scrollLeft=1;
+try{new ResizeObserver(()=>{H=0}).observe(tr)}catch(e){}try{new IntersectionObserver(es=>{vis=es[0].isIntersecting;if(vis)pos=el.scrollLeft}).observe(el)}catch(e){}
 const wrap=()=>{const h=half();if(h<=0)return;if(el.scrollLeft>=h){el.scrollLeft-=h;pos=el.scrollLeft}else if(el.scrollLeft<=0){el.scrollLeft+=h;pos=el.scrollLeft}};
 el.addEventListener('scroll',()=>{if(down||Date.now()<hold){pos=el.scrollLeft;wrap()}},{passive:true});
 el.addEventListener('touchstart',()=>{down=1},{passive:true});
@@ -1358,9 +1359,9 @@ addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;if(
 addEventListener('pointerup',()=>{if(!drag)return;drag=null;down=0;hold=Date.now()+1500;pos=el.scrollLeft;setTimeout(()=>el.classList.remove('drag'),0)});
 el.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=0}},true);
 el.addEventListener('wheel',()=>{hold=Date.now()+2500},{passive:true});
-const step=t=>{if(!document.body.contains(el))return;const dt=last?Math.min(t-last,100):0;last=t;
+const step=t=>{if(!document.body.contains(el))return;const dt=last?Math.min(t-last,100):0;last=t;if(!vis||document.hidden){catRaf=requestAnimationFrame(step);return}
 if(!down&&!hover&&!reduce&&Date.now()>=hold){pos+=half()/round*dt/1000;const h=half();if(h>0&&pos>=h)pos-=h;el.scrollLeft=pos}else pos=el.scrollLeft;
-catRaf=requestAnimationFrame(step)};catRaf=requestAnimationFrame(step)}
+catRaf=requestAnimationFrame(step)};const start=()=>{if(document.body.contains(el))catRaf=requestAnimationFrame(step)};if(document.readyState=='complete')setTimeout(start,600);else addEventListener('load',()=>setTimeout(start,600),{once:true})}
 let railT;function railsAuto(){clearInterval(railT);const rails=[...document.querySelectorAll('.rail')];rails.forEach(r=>{r._hold=0;['pointerdown','touchstart','wheel','mouseenter'].forEach(ev=>r.addEventListener(ev,()=>{r._hold=Date.now()+(ev=='mouseenter'?60000:7000)},{passive:true}));r.addEventListener('mouseleave',()=>{r._hold=Date.now()+1500})});
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
 railT=setInterval(()=>{if(document.hidden||!rails[0]||!document.body.contains(rails[0])){clearInterval(railT);return}rails.forEach(r=>{if(r._hold>Date.now())return;const b=r.getBoundingClientRect();if(b.bottom<0||b.top>innerHeight)return;railStep(r,1)})},3500)}
@@ -1736,7 +1737,7 @@ case 'qbv':{e.stopPropagation();const p=P(+id),v=p&&p.vars.find(x=>x.n==el.datas
 case 'quick':e.stopPropagation();if(addCart(+id,1)){toast('Added to cart');open('#cdr')}break;
 case 'img':galSet(+el.dataset.i);break;case 'gnav':galSet(S.img+ +el.dataset.d);break;case 'color':S.color=el.dataset.c;S.qty=1;S.img=0;render();break;case 'size':S.size=el.dataset.s;S.qty=1;render();break;
 case 'pq':{const p=P(S.pid);const v=selVar(p);S.qty=Math.max(1,Math.min(Math.min(20,Math.max(1,avail(v))),S.qty+ +el.dataset.d));render();break}
-case 'add':if(addCart(S.pid,S.qty,selVar(P(S.pid)).n)){toast('Added to cart');open('#cdr')}break;
+case 'add':if(addCart(S.pid,S.qty,selVar(P(S.pid)).n)){open('#cdr')}break;
 case 'buy':{const p=P(S.pid),v=selVar(p);S.buyNow={pid:p.id,qty:S.qty,v:v.n,hex:v.hex,img:(v.imgs||[])[0]||''};trk('cart',{items:[{pid:p.id,sku:v.sku||p.sku,v:v.n,name:p.name,qty:S.qty,price:v.price!=null?v.price:p.price}]});S.coupon=null;S.disc=0;go('checkout');break}
 case 'checkout':S.buyNow=null;go('checkout');break;
 case 'cq':{const c=cart[+el.dataset.i];const v=P(c.pid).vars.find(x=>x.n==c.v)||varOf(P(c.pid),c.hex);c.qty=Math.max(1,Math.min(Math.min(20,avail(v)||1),c.qty+ +el.dataset.d));saveCart();renderCart();break}
