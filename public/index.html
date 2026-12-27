@@ -1051,6 +1051,9 @@ main>.rsec:last-of-type,.rsec:last-child{padding-bottom:28px!important}
 .pic svg{width:24px;height:24px}
 .promise + footer.rf.sm{border-top:1px solid rgba(255,255,255,.14)}
 @media(max-width:700px){.promise{padding-block:22px}.pgrid{gap:10px}.pcard{padding:14px 16px;gap:14px;border-radius:16px}.pic{width:44px;height:44px}.pic svg{width:20px;height:20px}.pcard h3{font-size:16px;margin:0 0 3px}.pcard p{font-size:13px;line-height:1.45}}
+
+/* One weight everywhere on the shop (landing pages keep their own design) */
+body:not(.lpv) *:not(svg):not(svg *){font-weight:600!important}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -1615,7 +1618,7 @@ const btns=L.map(k=>`<a class="fcb fc-${k}" href="${href[k].replace(/"/g,'&quot;
 const one=c.mode=='one'&&L.length>1;const key=JSON.stringify([L,href,one]);
 if(!w){w=document.createElement('div');w.id='fchat';document.body.appendChild(w);w.addEventListener('click',e=>{const a=e.target.closest('[data-fc]');if(a){try{if(a.dataset.fc=='wa'){const c=(D.settings.fchat)||{};const n=String(c.wa&&c.wa.num||'').replace(/\D/g,'').replace(/^0/,'880');a.href='https://wa.me/'+n+'?text='+encodeURIComponent(fcWaText(c))}if(a.dataset.fc!='call'){if(window.fbq&&TRK.fb&&TRK.mode!='gtm')fbq('track','Contact',{content_name:a.dataset.fc=='wa'?'WhatsApp':'Messenger'});if(window.gtag&&TRK.ga)gtag('event','contact',{method:a.dataset.fc=='wa'?'WhatsApp':'Messenger'})}}catch(x){}try{vis('chat',{f:a.dataset.fc});visFlush()}catch(x){}return}if(e.target.closest('.fc-tg')){w.classList.toggle('open')}})}
 w.classList.toggle('up',S.view=='product');if(w.dataset.k!==key){w.dataset.k=key;w.className=(one?'one':'')+(S.view=='product'?' up':'');w.innerHTML=`<div class="fcl">${btns}</div>${one?`<button class="fcb fc-tg" type="button" aria-label="Contact us">${FC_I.chat}${FC_I.x}</button>`:''}`}}catch(e){}}
-function render(){setTimeout(fcDraw,0);const body={home:vHome,list:vList,product:vProduct,checkout:vCheckout,thanks:vThanks,track:vTrack,page:vPage,landing:vLanding}[S.view]||vHome;
+function render(){setTimeout(fcDraw,0);document.body.classList.toggle('lpv',S.view=='landing');const body={home:vHome,list:vList,product:vProduct,checkout:vCheckout,thanks:vThanks,track:vTrack,page:vPage,landing:vLanding}[S.view]||vHome;
 if(S.view=='landing'&&LPg(S.lp)){if(LPg(S.lp).style!='modern'){$('#app').innerHTML=vCF();renderCart();cfAfter();return}$('#app').innerHTML=lpHead()+`<main class="lpm">${vLanding()}</main>`+footer();renderCart();lpAfter();return}
 const gk=S.view=='product'?S.pid+'|'+S.color:'',gsl=$('.thumbs')&&GAL.k===gk?$('.thumbs').scrollLeft:null;
 $('#app').innerHTML=annBar()+header()+`<main>${body()}</main>`+footer();renderCart();if(S.view=='home'){heroAuto();railsAuto();catsAuto()}if(S.view=='product')galInit(gk,gsl)}
