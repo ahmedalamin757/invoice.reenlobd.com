@@ -1054,6 +1054,28 @@ main>.rsec:last-of-type,.rsec:last-child{padding-bottom:28px!important}
 
 /* One weight everywhere on the shop (landing pages keep their own design) */
 body:not(.lpv) *:not(svg):not(svg *){font-weight:600!important}
+
+/* Checkout: compact, tighter top, slimmer options */
+.co{padding-top:14px}
+.co .coh{margin:0;font-size:26px;line-height:1.15}
+.co .f{gap:10px}
+.co .f label{font-size:13.5px;gap:4px}
+.co .f input,.co .f select{height:46px;border-radius:10px;border-width:1.2px}
+.co .f textarea{min-height:70px;border-radius:10px;border-width:1.2px;padding:10px 14px}
+.co h2.st{font-size:15.5px;margin:10px 0 4px}
+.co .opts{gap:8px}
+.co .opt{padding:8px 12px;border-radius:10px;border-width:1.2px;gap:0;min-height:0}
+.co .opt b{font-size:14px;line-height:1.3}
+.co .opt span{font-size:11.5px;line-height:1.3}
+.co .opt strong{font-size:14px;line-height:1.35}
+.co .opt.on{box-shadow:none;border-color:var(--red)}
+.co .note{font-size:12.5px}
+@media(max-width:700px){.co{padding-top:8px;gap:16px}.co .coh{font-size:22px}.co .f input,.co .f select{height:44px}}
+
+.co .opt{grid-template-columns:1fr auto;align-items:center;column-gap:8px}
+.co .opt b{grid-column:1;grid-row:1}
+.co .opt span{grid-column:1;grid-row:2}
+.co .opt strong{grid-column:2;grid-row:1/3;align-self:center}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -1369,7 +1391,7 @@ const freeDel=()=>lines().some(c=>P(c.pid)?.freeShip);
 function totals(){const L=lines();const sub=L.reduce((a,c)=>a+unit(c)*c.qty,0);const sh=D.settings.ship;let ship=S.zone=='in'?+sh.in:+sh.out;if((sh.free&&sub>=sh.free)||freeDel())ship=0;const disc=S.coupon?Math.min(S.disc,sub+ship):0;return {sub,ship,disc,total:sub+ship-disc}}
 function vCheckout(){const L=lines();if(!L.length)return `<div class="wrap sec" style="text-align:center"><h2>Your cart is empty</h2><button class="btn p" data-a="all">Continue Shopping</button></div>`;
 const t=totals(),sh=D.settings.ship,ps=D.settings.pay,dr=S.draft||{};if(!ps.ssl)S.pay='cod';const MDC=D.settings.coDesign==='meta';
-return `<div class="wrap"><div class="co"><form class="f" id="cof" novalidate><h1 style="margin:0;font-size:30px;font-weight:900">Checkout</h1><p class="note" style="margin:0">${MDC?'No account needed. Takes less than a minute.':'No account needed. Fill in 3 details and you\'re done.'}</p>
+return `<div class="wrap"><div class="co"><form class="f" id="cof" novalidate><h1 class="coh">Checkout</h1>
 ${MDC?coMetaFields(dr,sh):`<label>Full Name<input id="cn" value="${esc(dr.name||'')}" autocomplete="name" placeholder="Your full name"></label>
 <label>Phone Number<input id="cp" type="tel" value="${esc(dr.phone||'')}" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="01XXXXXXXXX"></label>
 <label>Full Address<textarea id="ca" placeholder="House, road, area, district">${esc(dr.addr||'')}</textarea></label>
