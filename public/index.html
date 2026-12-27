@@ -916,6 +916,28 @@ footer.rf.sm{background:#A60002;color:#fff;margin-top:40px}
 .coshk:not(:disabled){animation:coshk 2.6s ease-in-out infinite;transform-origin:50% 50%}
 @keyframes coshk{0%,62%,100%{transform:translateX(0) rotate(0)}66%{transform:translateX(-5px) rotate(-1.2deg)}70%{transform:translateX(5px) rotate(1.2deg)}74%{transform:translateX(-4px) rotate(-.8deg)}78%{transform:translateX(4px) rotate(.8deg)}82%{transform:translateX(-2px)}86%{transform:translateX(2px)}90%{transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){.coshk{animation:none!important}}
+
+/* Product page: slimmer, classier discount pill + buy area */
+.offbox{gap:10px;margin:10px 0 6px;padding:4px 14px 4px 4px;background:#fff6f6;border:1px solid #f1d9d9;border-radius:999px}
+.offbox b{font-size:12.5px;font-weight:800;padding:5px 11px;border-radius:999px;letter-spacing:.6px}
+.offbox span{font-size:13.5px;color:#6b6b6b}
+.offbox em{font-size:14.5px;font-weight:800;margin-left:-4px}
+.pi .buyrow{gap:10px;margin:16px 0 10px;grid-template-columns:minmax(112px,.62fr) 1fr}
+.pi .buyrow .qty{height:48px;border-radius:10px;border:1px solid #e3dede}
+.pi .buyrow .qty button{font-size:19px;font-weight:500;color:#333}
+.pi .buyrow .qty span{font-size:16px;font-weight:700}
+.pi .btn.cartb{height:48px;border-width:1.5px;border-radius:10px;font-size:13px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;gap:9px}
+.pi .btn.cartb svg{width:17px;height:17px}
+.pi .btn.cartb:hover:not(:disabled){background:#A60002;color:#fff}
+.pi .btn.onow.bnb{height:50px;border-radius:10px;font-size:14px;letter-spacing:2.4px;gap:10px;margin:0 0 14px;box-shadow:0 10px 18px -14px rgba(166,0,2,.9),inset 0 1px 0 rgba(255,255,255,.2)!important}
+.pi .btn.onow.bnb .bnbi{width:17px;height:17px}
+.pi .btn.onow.bnb:hover:not(:disabled){box-shadow:0 14px 22px -14px rgba(166,0,2,.9),inset 0 1px 0 rgba(255,255,255,.2)!important}
+
+/* Mobile bottom bar on product page: same classy look */
+.msticky .btn{height:46px;border-radius:10px;font-size:12.5px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase}
+.msticky .btn:not(.bnb){border:1.5px solid #A60002;color:#A60002;background:#fff}
+.msticky .btn.bnb{letter-spacing:2px;box-shadow:0 8px 16px -12px rgba(166,0,2,.9),inset 0 1px 0 rgba(255,255,255,.2)!important}
+.msticky .bnb .bnbi{width:15px;height:15px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
