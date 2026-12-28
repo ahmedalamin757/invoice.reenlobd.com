@@ -1091,6 +1091,9 @@ body:not(.lpv) *:not(svg):not(svg *){font-weight:600!important}
 .cfplace.coshk:disabled,.lpbtn.coshk:disabled{opacity:.75;animation:none}
 
 .cfplace.coshk.bnt,.lpbtn.coshk.bnt{letter-spacing:0;text-transform:none;font-size:16px!important}
+
+/* Landing: carousels sit closer together when the in-between order buttons are off */
+.cfw>.cfcar+.cfcar{margin-top:-10px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -1503,8 +1506,8 @@ function lpQ(L){if(!S.lpq||S.lpqFor!=L.slug){S.lpqFor=L.slug;S.lpq={};const ps=l
 function lpLines(L){const q=lpQ(L);return lpProds(L).filter(p=>q[p.id]>0).map(p=>({pid:p.id,v:p.vars[0].n,qty:q[p.id]}))}
 function lpTotals(L){const Ls=lpLines(L);const sub=Ls.reduce((a,c)=>a+unit(c)*c.qty,0);const sh=D.settings.ship;const free=!!L.freeShip||Ls.some(c=>P(c.pid)?.freeShip)||(sh.free&&sub>=sh.free);const ship=free?0:(S.lpZone=='in'?+sh.in:+sh.out);return {sub,ship,free,total:sub+ship}}
 function lpHead(){const F=D.settings.footer||{};const L=LPg(S.lp);const tel=String(L.helpPhone||F.phone||'').replace(/[^\d+]/g,'');return `<header class="lph"><div class="lpw lphr"><a data-a="home" aria-label="REENLO home"><img src="${esc(IM(L.logoImg||(D.settings.brand||{}).lpLogo||LR,400))}" alt="REENLO" height="30" style="width:auto"></a>${tel?`<a class="lpcall" href="tel:${esc(tel)}">${I.phone}<span>${esc(L.helpPhone||F.phone)}</span></a>`:''}</div></header>`}
-function lpCta(t){return `<div class="lpctaw"><button class="lpcta" data-a="lpgo">${I.cart}<span>${esc(t)}</span></button></div>`}
-function vLanding(){const L=LPg(S.lp);const ps=lpProds(L);const price=ps.length?Math.min(...ps.map(p=>p.price)):0;const g=L.gallery||[];const gi=Math.min(S.lpImg||0,Math.max(0,g.length-1));const q=lpQ(L);const t=lpTotals(L);const dr=S.lpd||{};
+function lpCta(t){if(!CFB)return '';return `<div class="lpctaw"><button class="lpcta" data-a="lpgo">${I.cart}<span>${esc(t)}</span></button></div>`}
+function vLanding(){const L=LPg(S.lp);CFB=!!(L&&L.ctaBtns);const ps=lpProds(L);const price=ps.length?Math.min(...ps.map(p=>p.price)):0;const g=L.gallery||[];const gi=Math.min(S.lpImg||0,Math.max(0,g.length-1));const q=lpQ(L);const t=lpTotals(L);const dr=S.lpd||{};
 const off=L.oldPrice>price&&price?Math.round((1-price/L.oldPrice)*100):0;const feats=lines2(L.features).map(x=>{const [a,...b]=x.split('|');return [a.trim(),b.join('|').trim()]});
 const T=thxT();const pol=pageOf('refund');
 return `<section class="lphero"><div class="lpw lpgrid"><div class="lpgal">${g.length?`<div class="lpmain"><img ${SS(g[gi],'(max-width:900px) 100vw, 560px')} alt="${esc(L.headline)}" fetchpriority="high">${off?`<span class="lpoff">-${bn(off)}%</span>`:''}</div>${g.length>1?`<div class="lpth">${g.map((u,i)=>`<button data-a="lpimg" data-i="${i}" class="${i==gi?'on':''}" aria-label="Image ${i+1}"><img src="${esc(IM(u,200))}" alt="" loading="lazy"></button>`).join('')}</div>`:''}`:''}</div>
@@ -1546,7 +1549,7 @@ catch(x){S.busy=false;render();setTimeout(()=>{const e=$('#lperr');if(e)e.textCo
 const redMark=t=>esc(t).replace(/\*([^*]+)\*/g,'<b class="cfr">$1</b>');
 const BAG_I='<svg class="bnbi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/></svg>',CART_I='<svg viewBox="0 0 576 512" fill="currentColor" width="1em" height="1em"><path d="M0 24C0 10.7 10.7 0 24 0h45.5c22 0 41.5 12.8 50.6 32h411c26.3 0 45.5 25 38.6 50.4l-41 152.3c-8.5 31.4-37 53.3-69.5 53.3H170.7l5.4 28.5c2.2 11.3 12.1 19.5 23.6 19.5H488c13.3 0 24 10.7 24 24s-10.7 24-24 24H199.7c-34.6 0-64.3-24.6-70.7-58.5L77.4 54.5c-.7-3.8-4-6.5-7.9-6.5H24C10.7 48 0 37.3 0 24zm128 440a48 48 0 1 1 96 0 48 48 0 1 1-96 0zm336-48a48 48 0 1 1 0 96 48 48 0 1 1 0-96z"/></svg>';
 const CHK_I='<svg viewBox="0 0 512 512" fill="currentColor" width="1em" height="1em"><path d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zm113-303L241 337c-9.4 9.4-24.6 9.4-33.9 0l-64-64c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l47 47L335 175c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9z"/></svg>';
-function cfBtn(t){return `<div class="cfbw"><a class="cfbtn" data-a="lpgo" href="#ordernow">${CART_I}<span>${esc(t)}</span></a></div>`}
+let CFB=0;function cfBtn(t){if(!CFB)return '';return `<div class="cfbw"><a class="cfbtn" data-a="lpgo" href="#ordernow">${CART_I}<span>${esc(t)}</span></a></div>`}
 function cfCar(imgs,k){if(!imgs.length)return '';return `<div class="cfcar" data-car="${k}"><div class="cftrack">${imgs.map(u=>`<div class="cfslide"><img ${SS(u,'(max-width:700px) 100vw, 700px')} alt="" loading="lazy"></div>`).join('')}</div>${imgs.length>1?`<button type="button" class="cfarr l" data-a="carp" data-k="${k}" aria-label="Previous">‹</button><button type="button" class="cfarr r" data-a="carn" data-k="${k}" aria-label="Next">›</button><div class="cfdots">${imgs.map((_,i)=>`<button type="button" data-a="card" data-k="${k}" data-i="${i}" aria-label="Slide ${i+1}"></button>`).join('')}</div>`:''}</div>`}
 /* "Exact copy" landing layout: one block per line (logo:, h1:, h2:, p:, btn:, img:, old:, offer:, list:, rows:, ---) */
 const lpOkImg=u=>/^(\/uploads\/|\/banners\/|https:\/\/)[^\s"'<>]+$/.test(u)?u:'';
@@ -1588,7 +1591,7 @@ const feats=lines2(L.features).map(x=>{const [a,...b]=x.split('|');return [a.tri
 const bans=L.banners||[];const per=Math.max(1,+L.ctaEvery||3);const groups=[];for(let i=0;i<bans.length;i+=per)groups.push(bans.slice(i,i+per));
 const tel=String(L.helpPhone||F.phone||'');const sel=ps.find(p=>q[p.id]>0);
 const BL=L.style=='blocks'&&String(L.layout||'').trim();const SG=L.style=='signature';
-const PR=L.skin==='premium'&&!SG;lpFont(L.font||'Baloo Da 2');return `${PR&&L.sticky?`<a class="cfprst" data-a="lpgo" href="#ordernow"><span>${esc(L.cta||'অর্ডার করুন')}</span>${price?`<b>৳${bn(price)}</b>`:''}</a>`:''}<div class="cf${BL?' cfbl':''}${SG?' cfsg':''}${!BL&&!SG?' cfx':''}${PR?' cfpr':''}" style="--cff:'${esc(L.font||'Baloo Da 2')}'">${SG?cfSig(L,price):BL?cfBlocks(L,price):`<section class="cfs cfhero"><div class="cfw">
+const PR=L.skin==='premium'&&!SG;CFB=!!L.ctaBtns;lpFont(L.font||'Baloo Da 2');return `${PR&&L.sticky?`<a class="cfprst" data-a="lpgo" href="#ordernow"><span>${esc(L.cta||'অর্ডার করুন')}</span>${price?`<b>৳${bn(price)}</b>`:''}</a>`:''}<div class="cf${BL?' cfbl':''}${SG?' cfsg':''}${!BL&&!SG?' cfx':''}${PR?' cfpr':''}" style="--cff:'${esc(L.font||'Baloo Da 2')}'">${SG?cfSig(L,price):BL?cfBlocks(L,price):`<section class="cfs cfhero"><div class="cfw">
 ${lpLg(L)?`<div class="cflogo"><img src="${esc(IM(lpLg(L),400))}" alt="REENLO"></div>`:''}
 <h1 class="cfh1">${redMark(L.headline)}</h1>
 ${L.heroImg?`<img class="cfhimg" ${SS(L.heroImg,'(max-width:700px) 100vw, 700px')} alt="" fetchpriority="high">`:''}
@@ -1598,7 +1601,7 @@ ${price?`<h2 class="cfah">${esc(L.offerLabel||'')} <span class="cfhl o">${bn(pri
 ${cfCar(L.gallery||[],'g')}${cfBtn(L.cta)}
 ${groups.map((g,i)=>cfCar(g,'b'+i)+cfBtn(L.cta)).join('')}</div></section>
 ${feats.length?`<section class="cfs cffeat"><div class="cfw"><h2 class="cfh2">${esc(L.featTitle)}</h2><ul class="cflist">${feats.map(f=>`<li><i>${CHK_I}</i><span><b class="cfr">${esc(f[0])}</b>${f[1]?' – '+esc(f[1]):''}</span></li>`).join('')}</ul>${cfBtn(L.cta)}</div></section>`:''}
-${lines2(L.why).length?`<section class="cfs cfwhy"><div class="cfw"><h2 class="cfh2b">${esc(L.whyTitle)}</h2><ul class="cflist big">${lines2(L.why).map(x=>`<li><i>${CHK_I}</i><span><b class="cfr">${esc(x)}</b></span></li>`).join('')}</ul><div class="cfbw"><a class="cfbtn alt" data-a="lpgo" href="#ordernow">${CART_I}<span>${esc(L.cta2)}</span></a></div></div></section>`:''}`}
+${lines2(L.why).length?`<section class="cfs cfwhy"><div class="cfw"><h2 class="cfh2b">${esc(L.whyTitle)}</h2><ul class="cflist big">${lines2(L.why).map(x=>`<li><i>${CHK_I}</i><span><b class="cfr">${esc(x)}</b></span></li>`).join('')}</ul>${CFB?`<div class="cfbw"><a class="cfbtn alt" data-a="lpgo" href="#ordernow">${CART_I}<span>${esc(L.cta2)}</span></a></div>`:''}</div></section>`:''}`}
 <section class="cfform" id="ordernow"><div class="cfw"><div class="cfcard"><h2 class="cfh2f">${esc(L.formTitle)}</h2>
 <form id="lpf" class="cfco" novalidate><div class="cfcol">
 ${BL||SG?'<h3 class="cfsh">'+(SG?'রং বেছে নিন':'Choose Your Style')+'</h3>':''}<div class="cfopts">${ps.map(p=>{const v=p.vars[0];const n=q[p.id]||0;const out=avail(v)<=0;const im=imgOf(p,v);return `<div class="cfopt ${n?'on':''} ${out?'out':''}"><button type="button" class="cfsel" data-a="cfsel" data-id="${p.id}" ${out?'disabled':''}><span class="cfrad"></span>${im?`<img src="${esc(IM(im,200))}" alt="" loading="lazy">`:''}<span class="cfon"><b>${esc(p.name)}</b><em>${tk(p.price)}${out?' · Out of stock':''}</em></span></button>${n?`<div class="cfq"><button type="button" data-a="lpq" data-id="${p.id}" data-d="-1" aria-label="Less">−</button><b>${n}</b><button type="button" data-a="lpq" data-id="${p.id}" data-d="1" aria-label="More">+</button></div>`:''}</div>`}).join('')}</div>
