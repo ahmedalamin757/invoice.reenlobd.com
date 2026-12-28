@@ -1083,6 +1083,14 @@ body:not(.lpv) *:not(svg):not(svg *){font-weight:600!important}
 .ppage .thumbs button.on{border-color:#A60002;box-shadow:inset 0 0 0 1px #A60002}
 .ppage .thumbs img{display:block;width:100%;height:100%;object-fit:cover}
 .ppage .thumbs svg{width:70%}
+
+/* Landing pages: slim Place Order like the main site (no amount, gentle shake) */
+.cfplace.coshk,.lpbtn.coshk{display:flex!important;align-items:center;justify-content:center;gap:9px;width:100%;height:50px!important;min-height:0!important;padding:0 16px!important;border:0;border-radius:12px!important;background:linear-gradient(180deg,#c50006 0%,#A60002 55%,#8c0002 100%)!important;color:#fff!important;font-size:15px!important;letter-spacing:1.6px;text-transform:uppercase;line-height:1;box-shadow:0 10px 18px -14px rgba(166,0,2,.9),inset 0 1px 0 rgba(255,255,255,.2)!important}
+.cfplace.coshk:hover,.lpbtn.coshk:hover{transform:none;color:#fff!important;filter:brightness(1.05)}
+.cfplace.coshk .bnbi,.lpbtn.coshk .bnbi{width:18px;height:18px;fill:none;flex:none}
+.cfplace.coshk:disabled,.lpbtn.coshk:disabled{opacity:.75;animation:none}
+
+.cfplace.coshk.bnt,.lpbtn.coshk.bnt{letter-spacing:0;text-transform:none;font-size:16px!important}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -1515,9 +1523,9 @@ ${lines2(L.why).length?`<section class="lpsec lpdark"><div class="lpw"><h2 class
 ${t.free?'':`<div class="lpzone"><button type="button" data-a="lpzone" data-z="in" class="${S.lpZone=='in'?'on':''}">ঢাকার ভেতরে · ${tkb(D.settings.ship.in)}</button><button type="button" data-a="lpzone" data-z="out" class="${S.lpZone!='in'?'on':''}">ঢাকার বাইরে · ${tkb(D.settings.ship.out)}</button></div>`}</div>
 <div class="lpsum"><div><span>সাবটোটাল</span><b>${tkb(t.sub)}</b></div><div><span>ডেলিভারি চার্জ</span><b>${t.ship?tkb(t.ship):'<em class="lpfree">সম্পূর্ণ ফ্রি</em>'}</b></div><div class="lptot"><span>সর্বমোট</span><b>${tkb(t.total)}</b></div><p class="lppay">${I.cod} ${esc(L.payNote)}</p></div>
 ${L.agree?`<label class="lpagree"><input type="checkbox" id="lpag" ${dr.ag?'checked':''}> <span>${esc(L.agree)} — <a data-a="lppol">পলিসি দেখুন</a></span></label>`:''}
-<p class="lperr" id="lperr"></p><button class="lpbtn" ${S.busy?'disabled':''}>${S.busy?'অর্ডার হচ্ছে…':`${esc(L.btn)} · ${tkb(t.total)}`}</button><p class="lpnote">${esc(L.confirmNote)}</p></div></form></div></section>
+<p class="lperr" id="lperr"></p><button class="lpbtn coshk${/[\u0980-\u09FF]/.test(L.btn||'')?' bnt':''}" ${S.busy?'disabled':''}>${S.busy?'অর্ডার হচ্ছে…':BAG_I+'<span>'+esc(L.btn||'Place Order')+'</span>'}</button><p class="lpnote">${esc(L.confirmNote)}</p></div></form></div></section>
 ${L.showPolicy&&pol.body?`<section class="lpsec"><div class="lpw"><details class="lppol"><summary>${esc(L.policyTitle)}</summary><div class="rich">${md(pol.body)}</div></details></div></section>`:''}
-<div class="lpsticky" id="lpsticky"><button data-a="lpgo">${I.cart}<span>${esc(L.cta)}</span>${price?`<b>${tkb(price)}</b>`:''}</button></div>`}
+${L.sticky?`<div class="lpsticky" id="lpsticky"><button data-a="lpgo">${I.cart}<span>${esc(L.cta)}</span>${price?`<b>${tkb(price)}</b>`:''}</button></div>`:''}`}
 function lpAfter(){const st=$('#lpsticky'),f=$('#ordernow');if(!st||!f)return;if(window._lpio)window._lpio.disconnect();window._lpio=new IntersectionObserver(es=>es.forEach(e=>st.classList.toggle('hide',e.isIntersecting)),{threshold:.05});window._lpio.observe(f);}
 function lpCap(){S.lpd={name:$('#lpn')?.value||'',phone:normPh($('#lpp')?.value||''),addr:$('#lpa')?.value||'',ag:$('#lpag')?.checked};return S.lpd}
 let lpIncT;function lpIncomplete(){clearTimeout(lpIncT);const d=lpCap(),L=LPg(S.lp);if(!/^01[3-9]\d{8}$/.test(d.phone))return;lpIncT=setTimeout(()=>api('/api/incomplete',{body:{phone:d.phone,name:d.name,addr:d.addr,meta:getMeta(),items:lpLines(L)}}).catch(()=>{}),1500)}
@@ -1580,7 +1588,7 @@ const feats=lines2(L.features).map(x=>{const [a,...b]=x.split('|');return [a.tri
 const bans=L.banners||[];const per=Math.max(1,+L.ctaEvery||3);const groups=[];for(let i=0;i<bans.length;i+=per)groups.push(bans.slice(i,i+per));
 const tel=String(L.helpPhone||F.phone||'');const sel=ps.find(p=>q[p.id]>0);
 const BL=L.style=='blocks'&&String(L.layout||'').trim();const SG=L.style=='signature';
-const PR=L.skin==='premium'&&!SG;lpFont(L.font||'Baloo Da 2');return `${PR?`<a class="cfprst" data-a="lpgo" href="#ordernow"><span>${esc(L.cta||'অর্ডার করুন')}</span>${price?`<b>৳${bn(price)}</b>`:''}</a>`:''}<div class="cf${BL?' cfbl':''}${SG?' cfsg':''}${!BL&&!SG?' cfx':''}${PR?' cfpr':''}" style="--cff:'${esc(L.font||'Baloo Da 2')}'">${SG?cfSig(L,price):BL?cfBlocks(L,price):`<section class="cfs cfhero"><div class="cfw">
+const PR=L.skin==='premium'&&!SG;lpFont(L.font||'Baloo Da 2');return `${PR&&L.sticky?`<a class="cfprst" data-a="lpgo" href="#ordernow"><span>${esc(L.cta||'অর্ডার করুন')}</span>${price?`<b>৳${bn(price)}</b>`:''}</a>`:''}<div class="cf${BL?' cfbl':''}${SG?' cfsg':''}${!BL&&!SG?' cfx':''}${PR?' cfpr':''}" style="--cff:'${esc(L.font||'Baloo Da 2')}'">${SG?cfSig(L,price):BL?cfBlocks(L,price):`<section class="cfs cfhero"><div class="cfw">
 ${lpLg(L)?`<div class="cflogo"><img src="${esc(IM(lpLg(L),400))}" alt="REENLO"></div>`:''}
 <h1 class="cfh1">${redMark(L.headline)}</h1>
 ${L.heroImg?`<img class="cfhimg" ${SS(L.heroImg,'(max-width:700px) 100vw, 700px')} alt="" fetchpriority="high">`:''}
@@ -1604,10 +1612,10 @@ ${t.free?'':`<div class="cfzone"><span>${BL?'Delivery area':'ডেলিভা�
 <tfoot><tr><th>${BL?'Subtotal':'সাবটোটাল'}</th><td>${tk(t.sub)}</td></tr><tr><th>${BL?'Shipping':'ডেলিভারি চার্জ'}</th><td>${t.ship?tk(t.ship):'ডেলিভারি চার্জ সম্পূর্ণ ফ্রি'}</td></tr><tr class="tot"><th>${BL?'Total':'সর্বমোট'}</th><td>${tk(t.total)}</td></tr></tfoot></table>
 <div class="cfpay"><label class="cfpm"><input type="radio" checked> ক্যাশ অন ডেলিভারি</label><div class="cfpbox">${esc(L.payNote)}</div>
 ${(BL||SG)&&L.showPolicy&&pageOf('refund').body?`<div class="cfpolbox"><b>${esc(L.policyTitle||pageOf('refund').title)}</b><div class="rich">${md(pageOf('refund').body)}</div></div>`:''}${L.agree?`<label class="cfag"><input type="checkbox" id="lpag" ${dr.ag?'checked':''}> <span>${esc(L.agree)}</span> <a data-a="lppol">(read)</a> <abbr>*</abbr></label>`:''}
-<p class="lperr" id="lperr"></p><button class="cfplace" ${S.busy?'disabled':''}>${S.busy?'Placing order…':esc(L.btn)}${S.busy?'':` ${tk(t.total)}`}</button></div></div></form>
-<h3 class="cfnote">${esc(L.confirmNote)}</h3></div></div></section>${!BL&&!SG?`<div class="cfstk" id="cfstk"><a data-a="lpgo" href="#ordernow">${CART_I}<span>${esc(L.cta)}</span>${price?`<b>${tk(price)}</b>`:''}</a></div>`:''}
+<p class="lperr" id="lperr"></p><button class="cfplace coshk${/[\u0980-\u09FF]/.test(L.btn||'')?' bnt':''}" ${S.busy?'disabled':''}>${S.busy?'Placing order…':BAG_I+'<span>'+esc(L.btn||'Place Order')+'</span>'}</button></div></div></form>
+<h3 class="cfnote">${esc(L.confirmNote)}</h3></div></div></section>${L.sticky&&!BL&&!SG?`<div class="cfstk" id="cfstk"><a data-a="lpgo" href="#ordernow">${CART_I}<span>${esc(L.cta)}</span>${price?`<b>${tk(price)}</b>`:''}</a></div>`:''}
 <footer class="cffoot"><div class="cfw"><div class="cffr"><ul class="cfci">${tel?`<li>${I.phone}<a href="tel:${esc(tel.replace(/[^\d+]/g,''))}">${esc(tel)}</a></li>`:''}${F.email?`<li>✉ <a href="mailto:${esc(F.email)}">${esc(F.email)}</a></li>`:''}${F.addr?`<li>📍 ${esc(F.addr)}</li>`:''}</ul>
-<nav class="cfnav">${['privacy','refund','terms'].map(k=>`<a data-a="page" data-id="${k}">${esc(pageOf(k).title)}</a>`).join('')}</nav></div>${F.copy?`<p class="cfcopy">${esc(F.copy)}</p>`:''}</div></footer>${SG&&price?sgSticky(L,price):''}</div>`}
+<nav class="cfnav">${['privacy','refund','terms'].map(k=>`<a data-a="page" data-id="${k}">${esc(pageOf(k).title)}</a>`).join('')}</nav></div>${F.copy?`<p class="cfcopy">${esc(F.copy)}</p>`:''}</div></footer>${L.sticky&&SG&&price?sgSticky(L,price):''}</div>`}
 function cfAfter(){{const st=document.querySelector('.cfprst'),fm=$('#ordernow');if(st&&fm){const up=()=>{if(!st.isConnected){removeEventListener('scroll',up);return}st.classList.toggle('hide',fm.getBoundingClientRect().top<innerHeight*.75)};addEventListener('scroll',up,{passive:true});up()}}document.querySelectorAll('.cfcar').forEach(c=>{const tr=c.querySelector('.cftrack');const dots=[...c.querySelectorAll('.cfdots button')];const upd=()=>{const w=tr.firstElementChild?.getBoundingClientRect().width||1;const i=Math.round(tr.scrollLeft/w);dots.forEach((d,j)=>d.classList.toggle('on',j==i))};tr.addEventListener('scroll',()=>{clearTimeout(tr._t);tr._t=setTimeout(upd,60)},{passive:true});upd()})}
 function carGo(k,d,abs){const c=document.querySelector(`.cfcar[data-car="${k}"] .cftrack`);if(!c)return;const w=c.firstElementChild.getBoundingClientRect().width;const max=c.scrollWidth-c.clientWidth;let x=abs!=null?abs*w:c.scrollLeft+d*w;if(abs==null){if(x>max+4)x=0;if(x<-4)x=max}c.scrollTo({left:x,behavior:'smooth'})}
 /* ---------- render ---------- */

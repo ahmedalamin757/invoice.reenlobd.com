@@ -219,7 +219,7 @@ const LP_DEF = { slug: 'travel-bag', on: true, style: 'classic', metaTitle: 'প
   formTitle: 'নিচের ফর্মটি পূরণ করে অর্ডার করুন', formSub: '',
   pids: [201, 202, 203], defPid: 202, nameLabel: 'আপনার নাম লিখুন', phoneLabel: 'আপনার মোবাইল নাম্বার', addrLabel: 'আপনার ঠিকানা এলাকা,থানা,জেলা লিখুন',
   payNote: 'ক্যাশ অন ডেলিভারি — ব্যাগ হাতে পেয়ে মূল্য পরিশোধ করুন', btn: 'Place Order', confirmNote: 'উপরের বাটনে ক্লিক করলে আপনার অর্ডারটি সাথে সাথে কনফার্ম হয়ে যাবে !',
-  agree: '', font: 'Baloo Da 2', showPolicy: false, policyTitle: 'রিফান্ড, রিটার্ন ও রিপ্লেসমেন্ট পলিসি', helpTitle: 'Order Cannot Be Placed', helpPhone: '01893907333', freeShip: false, layout: '', skin: '' };
+  agree: '', font: 'Baloo Da 2', showPolicy: false, policyTitle: 'রিফান্ড, রিটার্ন ও রিপ্লেসমেন্ট পলিসি', helpTitle: 'Order Cannot Be Placed', helpPhone: '01893907333', freeShip: false, layout: '', skin: '', sticky: false };
 const lpClean = (b, old) => { const o = { ...LP_DEF, ...(old || {}) }; for (const k of Object.keys(LP_DEF)) { if (!(k in b)) continue; const d = LP_DEF[k];
     if (typeof d === 'boolean') o[k] = !!b[k]; else if (typeof d === 'number') o[k] = Math.max(0, Math.round(num(b[k])) || 0);
     else if (Array.isArray(d)) o[k] = (Array.isArray(b[k]) ? b[k] : String(b[k] || '').split('\n')).map(x => k === 'pids' ? Math.round(num(x)) : str(x, 400)).filter(x => k === 'pids' ? x > 0 : /^(\/uploads\/|\/banners\/|https:\/\/)[^\s"'<>]+$/.test(x)).slice(0, 30);
