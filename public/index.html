@@ -1113,6 +1113,16 @@ body:not(.lpv) *:not(svg):not(svg *){font-weight:600!important}
 .cf .cffoot{padding-bottom:20px!important;margin-top:0!important}
 .cf .cfform .cfcard{padding-bottom:14px!important}
 .cf:has(.cfstk,.sgsticky) .cffoot,body:has(.cfprst) .cf .cffoot{padding-bottom:90px!important}
+
+/* checkout fits one screen */
+.co .f{gap:8px!important}
+.co .coh{margin:-4px 0 0!important}
+.co .f textarea{min-height:58px!important;height:58px;padding:9px 14px!important}
+.co h2.st{margin:6px 0 2px!important}
+.co .cotot{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0 -2px;padding:8px 2px 0;border-top:1px dashed #e2e2e2;font-size:15px}
+.co .cotot b{font-size:19px;color:var(--red)}
+.co .coinl{margin-top:2px!important}
+
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -1374,7 +1384,7 @@ ${homeRails()}`}
 function bestSelling(){return D.products.filter(p=>p.feat)}
 function rail(title,list,link){if(!list.length)return '';return `<section class="sec rsec"><div class="wrap"><div class="sh"><h2>${esc(title)}</h2><div class="sctl"><button class="rbtn" data-a="rprev" aria-label="Previous">‹</button><button class="rbtn" data-a="rnext" aria-label="Next">›</button>${link}</div></div><div class="rail">${list.map(card).join('')}</div></div></section>`}
 function homeRails(){const order=['travel','backpack','gym'];const cats=D.settings.cats.filter(c=>!c.parent);const rest=cats.filter(c=>!order.includes(c.id)).map(c=>c.id);
-return rail('Best Selling',bestSelling(),'<a data-a="all">View all →</a>')+[...order,...rest].map(id=>{const c=C(id);if(!c)return '';const list=D.products.filter(p=>inCat(p,id));return rail(c.name,list,`<a data-a="cat" data-id="${esc(id)}">View all →</a>`)}).join('')}
+return rail('Best Selling',bestSelling(),'<a data-a="all">View all →</a>')+[...order,...rest].map(id=>{const c=C(id);if(!c)return '';const list=D.products.filter(p=>inCat(p,id)).sort(posOnly);return rail(c.name,list,`<a data-a="cat" data-id="${esc(id)}">View all →</a>`)}).join('')}
 let catRaf;function catsAuto(){cancelAnimationFrame(catRaf);const el=document.querySelector('.cats.spin');if(!el)return;const tr=el.querySelector('.ctrack');const round=+el.dataset.round||36;const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let pos=1,last=0,hold=0,down=0,hover=0,drag=null,moved=0,H=0,vis=1;const half=()=>{if(H)return H;const c=tr.children,m=c.length/2;H=m?c[m].offsetLeft-c[0].offsetLeft:0;return H};el.scrollLeft=1;
 try{new ResizeObserver(()=>{H=0}).observe(tr)}catch(e){}try{new IntersectionObserver(es=>{vis=es[0].isIntersecting;if(vis)pos=el.scrollLeft}).observe(el)}catch(e){}
@@ -1397,8 +1407,9 @@ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
 railT=setInterval(()=>{if(document.hidden||!rails[0]||!document.body.contains(rails[0])){clearInterval(railT);return}rails.forEach(r=>{if(r._hold>Date.now())return;const b=r.getBoundingClientRect();if(b.bottom<0||b.top>innerHeight)return;railStep(r,1)})},3500)}
 function railStep(r,d){const c=r.firstElementChild;if(!c)return;const w=c.getBoundingClientRect().width+parseFloat(getComputedStyle(r).columnGap||18);const max=r.scrollWidth-r.clientWidth-4;
 if(d>0&&r.scrollLeft>=max)r.scrollTo({left:0,behavior:'smooth'});else if(d<0&&r.scrollLeft<=4)r.scrollTo({left:max,behavior:'smooth'});else r.scrollBy({left:d*w,behavior:'smooth'})}
+const posK=p=>p.pos>0?p.pos:1e9,posOnly=(a,b)=>posK(a)-posK(b),byPos=(a,b)=>posOnly(a,b)||b.id-a.id;
 function vList(){const c=S.cat?C(S.cat):null;let list=D.products.filter(p=>!S.cat||inCat(p,S.cat));
-list.sort((a,b)=>b.id-a.id);
+list.sort(byPos);
 return `<section class="sec lsec"><div class="wrap"><div class="crumb" data-a="home">Home / ${c?esc(c.name):'All Products'}</div><div class="sh" style="margin-top:6px"><h2>${c?esc(c.name):'All Products'}</h2><span class="note">${list.length} products</span></div>
 <div class="grid">${list.map(card).join('')||'<p>No products match.</p>'}</div>${c&&c.desc?`<div class="catdesc rich">${md(c.desc)}</div>`:''}</div></section>`}
 function vProduct(){const p=P(S.pid);if(!p)return vHome();const vr=selVar(p);const col=vr.hex;const ims=vr.imgs&&vr.imgs.length?vr.imgs:null;if(ims&&S.img>=ims.length)S.img=0;GAL.ims=ims;const r=rating(p.id);const revs=D.reviews.filter(x=>x.pid==p.id);
@@ -1435,7 +1446,7 @@ ${MDC?coMetaFields(dr,sh):`<label>Full Name<input id="cn" value="${esc(dr.name||
 <label>Full Address<textarea id="ca" placeholder="House, road, area, district">${esc(dr.addr||'')}</textarea></label>
 <h2 class="st">Delivery Area</h2><div class="opts"><button type="button" class="opt ${S.zone=='in'?'on':''}" data-a="zone" data-z="in"><b>Inside Dhaka</b><span>1–2 days</span><strong>${freeDel()?'Free':tk(sh.in)}</strong></button><button type="button" class="opt ${S.zone=='out'?'on':''}" data-a="zone" data-z="out"><b>Outside Dhaka</b><span>2–4 days</span><strong>${freeDel()?'Free':tk(sh.out)}</strong></button></div>`}
 <h2 class="st">Payment Method</h2><div class="opts">${ps.cod?`<button type="button" class="opt ${S.pay=='cod'?'on':''}" data-a="pay" data-p="cod"><b>Cash on Delivery</b><span>Pay when you receive</span></button>`:''}${ps.ssl?`<button type="button" class="opt ${S.pay=='ssl'?'on':''}" data-a="pay" data-p="ssl"><b>Online Payment</b><span>bKash, Nagad, Card via SSLCommerz</span></button>`:''}</div>
-<label style="margin-top:8px">Order note (optional)<input id="cnote" value="${esc(dr.note||'')}" placeholder="Anything we should know?"></label>
+<div class="cotot"><span>Total</span><b>${tk(t.total)}</b></div>
 <div class="err" id="cerr"></div>${(D.settings.flb||{}).co===0?`<button class="btn p w cobtn coshk" type="submit" style="display:flex;margin-top:4px" ${S.busy?'disabled':''}>${S.busy?'Placing your order…':BAG_I+'<span>Place Order</span>'}</button>`:`<button class="btn p w cobtn coinl coshk" type="submit" ${S.busy?'disabled':''}>${S.busy?'Placing your order…':BAG_I+'<span>Place Order</span>'}</button><div class="cobar"><button class="btn p w cobtn coshk" type="submit" ${S.busy?'disabled':''}>${S.busy?'Placing your order…':BAG_I+'<span>Place Order</span>'}</button></div>`}
 <p class="note" style="text-align:center;margin:0">🔒 Your information is safe. Check the product at your door before paying.</p></form>
 <aside class="sum"><b style="font-size:18px">Order Summary</b>${L.map(c=>{const p=P(c.pid);return `<div class="ci"><span class="th">${pic(c.img,p.name,bag(p.t,c.hex))}</span><span><b style="font-size:14.5px">${esc(p.name)}</b><br><span class="note">${esc(c.v)} · Qty ${c.qty}</span></span><b>${tk(unit(c)*c.qty)}</b></div>`}).join('')}
