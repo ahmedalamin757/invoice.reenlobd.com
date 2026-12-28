@@ -1130,6 +1130,10 @@ body:not(.lpv) *:not(svg):not(svg *){font-weight:600!important}
 .rc .rreph b{color:#A60002;letter-spacing:.4px}
 .rc .rrept{color:#777;font-size:12.5px}
 .rc .rrep p{margin:5px 0 0;font-size:14px;line-height:1.5;color:#333;white-space:pre-line}
+
+/* product page BUY NOW shakes like the checkout button */
+.ppage .onow:not(:disabled),.msticky .bnb:not(:disabled){animation:coshk 2.6s ease-in-out infinite;transform-origin:50% 50%}
+@media(prefers-reduced-motion:reduce){.ppage .onow,.msticky .bnb{animation:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
