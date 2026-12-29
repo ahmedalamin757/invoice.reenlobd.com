@@ -4324,7 +4324,8 @@ let L=F.call?base.filter(o=>cst(o)==F.call):base;const pc={};L.forEach(o=>pc[o.p
 const sc=stCmp(MGRP);L=L.slice().sort((a,b)=>st.sort=='dold'?a.date.localeCompare(b.date)||a.id-b.id:st.sort=='tdesc'?tot(b)-tot(a):st.sort=='tasc'?tot(a)-tot(b):st.sort=='upd'?lu(b).localeCompare(lu(a)):F.dup?a.phone.localeCompare(b.phone)||sc(a,b):st.sort=='sold'?-sc(a,b):st.sort=='dnew'?b.date.localeCompare(a.date)||b.id-a.id:sc(a,b));
 return {M,inTab,L,cc,by,dupCount:dups.length,dupPhones:Object.values(pc).filter(n=>n>1).length}}
 const olActive=F=>Object.entries(F).filter(([k,v])=>!['dateBy','other'].includes(k)&&(k=='date'?v!='all':v!==''&&v!==false)).length;
-const repChip=o=>o&&o.rep?`<span class="repc ${o.rep>=3?'vip':''}" title="${o.rep} earlier delivered order${o.rep>1?'s':''}">${o.rep>=3?'VIP':'Repeat'} · ${o.rep}</span>`:'';
+const repTip=o=>{const w=o.rep-(o.repo||0),pl=n=>n+' delivered';return [w?pl(w)+' on this website':'',o.repo?pl(o.repo)+' on the old website':''].filter(Boolean).join(' · ')};
+const repChip=o=>o&&o.rep?`<span class="repc ${o.rep>=3?'vip':''}" title="${repTip(o)}">${o.rep>=3?'VIP':'Repeat'} · ${o.rep}</span>`:'';
 const OLPER=[50,100,500,1000];function olPer(){try{const v=+localStorage.getItem('olper');return OLPER.includes(v)?v:500}catch(e){return 500}}
 function olPerSel(){const p=olPer();return `<label class="olper">Show <select data-olper="1" aria-label="Orders per page">${OLPER.map(v=>`<option value="${v}" ${v==p?'selected':''}>${v}</option>`).join('')}</select> at a time</label>`}
 function vOL(){const st=S.ol=S.ol||{tab:'pending',cour:'',q:'',sort:'snew',n:olPer(),f:false,cols:{}};st.F=st.F||OLF0();S.sel=S.sel||new Set();
