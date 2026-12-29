@@ -1134,6 +1134,9 @@ body:not(.lpv) *:not(svg):not(svg *){font-weight:600!important}
 /* product page BUY NOW shakes like the checkout button */
 .ppage .onow:not(:disabled),.msticky .bnb:not(:disabled){animation:coshk 2.6s ease-in-out infinite;transform-origin:50% 50%}
 @media(prefers-reduced-motion:reduce){.ppage .onow,.msticky .bnb{animation:none!important}}
+
+.gal .main img.gblur{filter:blur(6px);transform:scale(1.02);transition:filter .15s}
+.gal .main img{transition:filter .2s}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -1666,8 +1669,16 @@ function carGo(k,d,abs){const c=document.querySelector(`.cfcar[data-car="${k}"] 
 /* product gallery: thumbs, arrows, swipe, counter */
 const GAL={ims:null,k:'',sw:null};
 function galShow(i,smooth){const t=$('.thumbs');if(!t)return;const b=t.querySelectorAll('button')[i];if(!b)return;const l=b.offsetLeft-t.offsetLeft,r=l+b.offsetWidth;if(l<t.scrollLeft+4)t.scrollTo({left:Math.max(0,l-8),behavior:smooth?'smooth':'auto'});else if(r>t.scrollLeft+t.clientWidth-4)t.scrollTo({left:r-t.clientWidth+8,behavior:smooth?'smooth':'auto'})}
-function galPre(i){const m=GAL.ims;if(!m)return;[i+1,i-1].forEach(j=>{const u=m[(j+m.length)%m.length];if(u){const im=new Image();im.src=u}})}
-function galSet(i){const m=GAL.ims;if(!m||!m.length){S.img=i;render();return}i=(i+m.length)%m.length;S.img=i;const img=$('#gmain img');if(img){const l=LOCI(m[i]);if(IMR.test(l)){img.srcset=IWS.map(w=>'/i/'+w+l+' '+w+'w').join(', ');img.src=IM(l,640)}else{img.removeAttribute('srcset');img.src=m[i]}}const c=$('#gcnt');if(c)c.textContent=(i+1)+'/'+m.length;document.querySelectorAll('.thumbs button').forEach((b,j)=>b.classList.toggle('on',j==i));galShow(i,true);galPre(i)}
+const GSZ='(max-width:900px) 100vw, 560px',GOK=new Set(),GIN=new Set();
+function galSS(u){const l=LOCI(u);return IMR.test(l)?{srcset:IWS.map(w=>'/i/'+w+l+' '+w+'w').join(', '),src:IM(l,640),th:IM(l,200)}:{srcset:'',src:u,th:u}}
+/* Warm the exact size the big picture will use (same srcset + sizes), so switching is instant. Neighbours first, then the rest, one at a time. */
+function galPre(i){const m=GAL.ims;if(!m||m.length<2)return;const k=GAL.k;const n=m.length;const ord=[];for(let d=1;d<n;d++){ord.push((i+d)%n);if(d<n-d)ord.push((i-d+n)%n)}const q=[...new Set(ord)].filter(j=>!GOK.has(m[j])&&!GIN.has(m[j]));
+ const next=()=>{if(GAL.k!==k||!q.length)return;const j=q.shift();const u=m[j];if(GOK.has(u)||GIN.has(u))return next();GIN.add(u);const g=galSS(u);const im=new Image();im.decoding='async';im.sizes=GSZ;if(g.srcset)im.srcset=g.srcset;im.src=g.src;const done=()=>{GIN.delete(u);GOK.add(u);setTimeout(next,0)};im.onload=done;im.onerror=()=>{GIN.delete(u);setTimeout(next,0)}};
+ const start=()=>{GOK.add(m[i]);next();next()};const mi=$('#gmain img');if(mi&&!mi.complete)mi.addEventListener('load',start,{once:true});else setTimeout(start,50)}
+function galSet(i){const m=GAL.ims;if(!m||!m.length){S.img=i;render();return}i=(i+m.length)%m.length;S.img=i;const img=$('#gmain img');if(img){const u=m[i],g=galSS(u);
+  const sharp=()=>{if(S.img!==i||!img.isConnected)return;img.sizes=GSZ;if(g.srcset)img.srcset=g.srcset;else img.removeAttribute('srcset');img.src=g.src;img.classList.remove('gblur')};
+  if(GOK.has(u))sharp();else{/* show the small picture at once, swap to the sharp one when it has loaded */img.removeAttribute('srcset');img.src=g.th;img.classList.add('gblur');const pre=new Image();pre.sizes=GSZ;if(g.srcset)pre.srcset=g.srcset;pre.src=g.src;const fin=()=>{GOK.add(u);(pre.decode?pre.decode():Promise.resolve()).catch(()=>{}).then(sharp)};if(pre.complete&&pre.naturalWidth)fin();else{pre.onload=fin;pre.onerror=sharp}}}
+ const c=$('#gcnt');if(c)c.textContent=(i+1)+'/'+m.length;document.querySelectorAll('.thumbs button').forEach((b,j)=>b.classList.toggle('on',j==i));galShow(i,true);galPre(i)}
 function galInit(k,sl){const t=$('.thumbs');if(t){if(sl!=null&&GAL.k===k)t.scrollLeft=sl;galShow(S.img,false)}GAL.k=k;galPre(S.img);const g=$('#gmain');if(!g||!GAL.ims||GAL.ims.length<2)return;
  g.addEventListener('touchstart',e=>{const p=e.touches[0];GAL.sw={x:p.clientX,y:p.clientY,t:Date.now()}},{passive:true});
  g.addEventListener('touchend',e=>{const a=GAL.sw;GAL.sw=null;if(!a)return;const p=e.changedTouches[0];const dx=p.clientX-a.x,dy=p.clientY-a.y;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.3&&Date.now()-a.t<800)galSet(S.img+(dx<0?1:-1))},{passive:true})}
