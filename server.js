@@ -2939,6 +2939,11 @@ async function imgWarm() { if (imgWarmOn || !IMG_TOOL.bin) return; imgWarmOn = t
 setTimeout(() => imgWarm().catch(() => { }), 20e3); setInterval(() => imgWarm().catch(() => { }), 3 * 3600e3);
 const wpFile = rel => 'wp-' + String(rel).replace(/^\/+/, '').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/-+/g, '-').slice(-140);
 const purlS = x => '/product/' + (x.url || slugify(x.name) + '-' + x.id);
+// Old WooCommerce category / tag slugs whose names changed on this site, e.g. aurora-duffel → the AURORA category.
+const CAT_ALIAS = { '24tb': 'travel', 'aurora-duffel': 'aurora' };
+function catFuzzy(k, C) { const sl = x => String(x.slug || x.id || '').toLowerCase(); const nm = x => slugify(x.name || '');
+  for (const q of [CAT_ALIAS[k], k].filter(Boolean)) { const hit = C.find(x => sl(x) === q || nm(x) === q) || C.find(x => sl(x) && q.startsWith(sl(x) + '-')) || C.find(x => nm(x) && q.startsWith(nm(x) + '-'))
+      || C.find(x => sl(x).startsWith(q + '-') || nm(x).startsWith(q + '-')); if (hit) return hit; } return null; }
 function oldLink(pathname) { // returns a new path for an old WooCommerce/WordPress link, or null
   const pth = pathname.replace(/\/+$/, '') || '/';
   let m = pth.match(/^\/product\/([^/]+)$/);
@@ -2949,7 +2954,8 @@ function oldLink(pathname) { // returns a new path for an old WooCommerce/WordPr
     if (hit) return purlS(hit); const idm = sl.match(/(\d+)$/); return idm && get('products', idm[1]) ? null : '/shop'; }
   m = pth.match(/^\/(?:product-category|category)\/((?:[^/]+\/)*[^/]+)$/); if (m) { const C = kget('cats', []) || []; const segs = decodeURIComponent(m[1]).toLowerCase().split('/'); const k = segs[segs.length - 1];
     const c = C.find(x => (x.slug || x.id) === k && (segs.length < 2 || !x.parent || ((C.find(y => y.id === x.parent) || {}).slug || x.parent) === segs[segs.length - 2])) || C.find(x => (x.slug || x.id) === k) || C.find(x => x.id === k || (x.oldSlugs || []).includes(k)) || C.find(x => slugify(x.name) === k);
-    return c ? catPathS(c, C) : '/shop'; }
+    const cf = c || catFuzzy(k, C); return cf ? catPathS(cf, C) : '/shop'; }
+  m = pth.match(/^\/product-tag\/([^/]+)$/); if (m) { const C = kget('cats', []) || []; const cf = catFuzzy(decodeURIComponent(m[1]).toLowerCase(), C); return cf ? catPathS(cf, C) : '/shop'; }
   if (/^\/(cart|basket)$/.test(pth)) return '/checkout';
   if (/^\/checkout\/order-received/.test(pth)) return '/';
   if (/^\/(my-account|account)(\/|$)/.test(pth)) return '/track-order';
