@@ -762,6 +762,10 @@ tr.wslow td{background:#fff5f5}.wspfg{display:grid;grid-template-columns:minmax(
 .psw.on{color:var(--ok)}.psw.on i{background:var(--ok)}.psw.on i:after{left:21px}
 tr.poff td:not(:last-child):not([data-l="On website"]){opacity:.55}
 .arep{margin-top:8px;padding:8px 10px;border-left:3px solid var(--red);background:#fff5f5;border-radius:6px;font-size:13px}
+
+.olfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 14px}
+.olper{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--mut,#666);font-weight:600;margin:0}
+.olper select{width:auto;min-width:84px;height:34px;padding:0 28px 0 10px;font-weight:700}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -4229,7 +4233,7 @@ return `<tr><td><input type="checkbox" data-a="sel" data-id="${o.id}" ${S.sel.ha
 <td><div class="olinv"><a class="oidl" href="#order/${o.id}" data-a="sopen" data-id="${o.id}" title="Open order (right-click → new tab)"><b>R${o.id}</b></a>${o.status=='Pending Return'?`<button class="olrcv" data-a="o1st" data-id="${o.id}" data-s="Returned" title="Parcel received back">✓ Received</button>`:''}<div class="wbulk"><button class="olk" data-a="omenu" data-id="${o.id}" aria-label="Order menu">⋮</button>${S.omenu==o.id?`<div class="wmenu" style="left:0;right:auto"><button data-a="sopen" data-id="${o.id}">Open order</button><button data-a="oprint1" data-id="${o.id}">Print invoice</button><button data-a="wcopy" data-t="R${o.id}">Copy invoice no.</button><button data-a="smsg1" data-id="${o.id}">Send message</button></div>`:''}</div></div></td>
 <td class="wcu"><div><span class="wic">${IC.user}</span>${esc(o.name)}<button class="wib" data-a="wcopy" data-t="${esc(o.name)}">${IC.copy}</button></div><div><span class="wic">${IC.phone}</span>${esc(o.phone)} ${fxPct(o.phone)}<a class="wib" href="tel:${esc(o.phone)}">${IC.phone}</a><a class="wib wag" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">${IC.wa2}</a></div><div class="wad"><span class="wic">${IC.pin}</span><span title="${esc(o.addr)}">${esc(o.addr)}</span></div></td>
 <td>${esc(o.cour||'Steadfast')}</td><td class="wno"><div>${note?esc(note.slice(17)):esc(o.snote||o.note||'')}</div></td>
-<td class="olp" data-a="sopen" data-id="${o.id}"><span class="olst" style="color:${sdot}"><i style="background:${sdot}"></i>${esc(o.status=='Packed'?'RTS':o.status=='Confirmed'?'Pending':o.status)}</span>${o.items.map(it=>`<div class="olit">${it.img?`<img src="${esc(it.img)}" alt="">`:'<span class="dimg"></span>'}<div><b>${esc(shortName(it.name))}</b><small><span style="color:#2563eb">${esc(String(it.v||'').toUpperCase())}</span> • Qty: ${it.qty}</small></div></div>`).join('')}</td>
+<td class="olp" data-a="sopen" data-id="${o.id}"><span class="olst" style="color:${sdot}"><i style="background:${sdot}"></i>${esc(o.status=='Packed'?'RTS':o.status=='Confirmed'?'Pending':o.status)}</span>${o.items.map(it=>`<div class="olit">${it.img?`<img src="${esc(it.img)}" alt="" loading="lazy" decoding="async">`:'<span class="dimg"></span>'}<div><b>${esc(shortName(it.name))}</b><small><span style="color:#2563eb">${esc(String(it.v||'').toUpperCase())}</span> • Qty: ${it.qty}</small></div></div>`).join('')}</td>
 <td>${o.items.map(c=>esc(c.name)).join('<br>')}</td><td>${o.items.map(c=>esc(sku(c))).join('<br>')}</td><td>${o.items.map(c=>c.qty).join('<br>')}</td>
 <td><div class="wtags">${(o.tags||[]).map(t=>`<span>${esc(t)}</span>`).join('')}<button class="wib" data-a="wtag" data-id="${o.id}">+</button></div></td>
 <td class="olc2">${o.printed?'<span class="olok">✓</span>':'<span class="olno">✕</span>'}</td><td><b>${Math.round(tot(o)-(o.adv||0))}</b></td><td class="olup">${upCell(o)}</td><td>${esc(o.approvedBy||(o.staff?userName(o.staff):'—'))}</td><td>${esc(o.src=='Phone'?'Direct':o.src)}</td><td>${chanOf2(o)}</td></tr>`}
@@ -4317,7 +4321,9 @@ let L=F.call?base.filter(o=>cst(o)==F.call):base;const pc={};L.forEach(o=>pc[o.p
 const sc=stCmp(MGRP);L=L.slice().sort((a,b)=>st.sort=='dold'?a.date.localeCompare(b.date)||a.id-b.id:st.sort=='tdesc'?tot(b)-tot(a):st.sort=='tasc'?tot(a)-tot(b):st.sort=='upd'?lu(b).localeCompare(lu(a)):F.dup?a.phone.localeCompare(b.phone)||sc(a,b):st.sort=='sold'?-sc(a,b):st.sort=='dnew'?b.date.localeCompare(a.date)||b.id-a.id:sc(a,b));
 return {M,inTab,L,cc,by,dupCount:dups.length,dupPhones:Object.values(pc).filter(n=>n>1).length}}
 const olActive=F=>Object.entries(F).filter(([k,v])=>!['dateBy','other'].includes(k)&&(k=='date'?v!='all':v!==''&&v!==false)).length;
-function vOL(){const st=S.ol=S.ol||{tab:'pending',cour:'',q:'',sort:'snew',n:50,f:false,cols:{}};st.F=st.F||OLF0();S.sel=S.sel||new Set();
+const OLPER=[50,100,500,1000];function olPer(){try{const v=+localStorage.getItem('olper');return OLPER.includes(v)?v:500}catch(e){return 500}}
+function olPerSel(){const p=olPer();return `<label class="olper">Show <select data-olper="1" aria-label="Orders per page">${OLPER.map(v=>`<option value="${v}" ${v==p?'selected':''}>${v}</option>`).join('')}</select> at a time</label>`}
+function vOL(){const st=S.ol=S.ol||{tab:'pending',cour:'',q:'',sort:'snew',n:olPer(),f:false,cols:{}};st.F=st.F||OLF0();S.sel=S.sel||new Set();
 const {M,inTab,L,cc,by,dupCount,dupPhones}=olFilter(st);const F=st.F;
 const cours={};inTab.forEach(o=>{const c=o.cour||'Steadfast';cours[c]=(cours[c]||0)+1});
 const shown=L.slice(0,st.n);const all=L.length&&L.every(o=>S.sel.has(o.id));const H=k=>st.cols[k]===false;const nA=olActive(F);
@@ -4334,7 +4340,7 @@ ${F.dup?`<button class="btn s on" data-a="oldup">Duplicates only (${dupCount}) �
 <div style="flex:1"></div><div class="wbulk"><button class="btn s" data-a="oview">☷ View</button>${S.ovm?`<div class="wmenu">${COLS.map(([k,n])=>`<label class="olcol"><input type="checkbox" data-olc="${k}" ${H(k)?'':'checked'}> ${n}</label>`).join('')}</div>`:''}</div><button class="btn s" data-a="manual">+ New order</button></div>
 <div class="scroll"><table class="wtab oltab"><thead><tr><th><input type="checkbox" data-a="olall" ${all?'checked':''} aria-label="Select all"></th><th data-a="osort" data-k="d" style="cursor:pointer">Date ${IC.sort}</th><th>Invoice</th><th>Customer</th>${H('calls')?'':'<th>PBX Calls</th>'}${H('note')?'':'<th>Note</th>'}<th>Products</th>${H('tags')?'':'<th>Tags</th>'}${H('print')?'':'<th>Print</th>'}<th data-a="osort" data-k="t" style="cursor:pointer">Total ${IC.sort}</th>${H('upload')?'':'<th>Upload</th>'}${H('user')?'':'<th>User</th>'}${H('source')?'':'<th>Source</th>'}${H('channel')?'':'<th>Channel</th>'}</tr></thead><tbody>
 ${shown.map(o=>olRow(o,H)).join('')||'<tr><td colspan="15"><div class="dempty"><p>No orders here.</p></div></td></tr>'}</tbody></table></div>
-${L.length>shown.length?`<div style="text-align:center;padding:12px"><button class="btn" data-a="omore">Show more (${L.length-shown.length} left)</button></div>`:''}<p class="note" style="padding:8px 14px;margin:0">Showing ${shown.length} of ${L.length}${S.sel.size?` · <b>${S.sel.size} selected</b>`:''}</p></div>`}
+${L.length>shown.length?`<div style="text-align:center;padding:12px"><button class="btn" data-a="omore">Show ${Math.min(olPer(),L.length-shown.length)} more (${L.length-shown.length} left)</button></div>`:''}<div class="olfoot"><p class="note" style="margin:0">Showing ${shown.length} of ${L.length}${S.sel.size?` · <b>${S.sel.size} selected</b>`:''}</p>${olPerSel()}</div></div>`}
 const OST=[['Confirmed','Pending','#64748b'],['Packed','RTS (Ready to Ship)','#4f46e5'],['Shipped','Shipped','#0891b2'],['Delivered','Delivered','#16a34a'],['Pending Return','Pending Return','#d97706'],['Returned','Returned','#b45309'],['Partial','Partial','#7c3aed'],['Cancelled','Cancelled','#dc2626'],['Pending Cancel','Pending Cancel','#e11d48'],['_pre','Preorder','#0f766e'],['Lost','Lost','#475569'],['On Hold','On Hold','#a16207']];
 const ostLab=v=>(OST.find(x=>x[0]==v)||[0,v])[1];
 const ostMsg=s=>s=='Returned'?' (stock added back)':'';const ostBody=s=>s=='_pre'?{status:'Confirmed',pre:1}:{status:s,pre:0};
@@ -4388,7 +4394,7 @@ return `<tr class="${S.sel.has(o.id)?'sel':''}"><td><input type="checkbox" data-
 <td class="wcu"><div><span class="wic">${IC.user}</span><b>${esc(o.name)}</b><button class="wib" data-a="wcopy" data-t="${esc(o.name)}" title="Copy">${IC.copy}</button></div><div><span class="wic">${IC.phone}</span>${esc(o.phone)} ${fxPct(o.phone)}<a class="wib" href="tel:${esc(o.phone)}" data-a="wtel" data-id="${o.id}" title="Call">${IC.phone}</a><a class="wib wag" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener" title="WhatsApp">${IC.wa2}</a></div><div class="wad"><span class="wic">${IC.pin}</span><span title="${esc(o.addr)}">${esc(o.addr)}</span></div></td>
 ${H('calls')?'':`<td><button class="wcall" style="background:${c[1]};color:${c[2]}" data-a="wtel2" data-id="${o.id}">${c[0]}</button>${lc?`<small class="note" style="display:block;margin-top:4px">${esc(lc.by)}<br>${ago(lc.at)}</small>`:''}</td>`}
 ${H('note')?'':`<td class="wno"><div>${note?esc(note.slice(17)):o.snote?esc(o.snote):o.note?esc(o.note):''}</div></td>`}
-<td class="olp" data-a="sopen" data-id="${o.id}"><span class="olst"><i style="background:${sdot}"></i>${esc(o.status=='Packed'?'RTS':o.status=='Confirmed'?'Pending':o.status)}</span>${o.items.map(it=>`<div class="olit">${it.img?`<img src="${esc(it.img)}" alt="">`:'<span class="dimg"></span>'}<div><b>${esc(it.name)}</b><small><span style="color:#2563eb">${esc(String(it.v||'').toUpperCase())}</span> • Qty: ${it.qty}</small></div></div>`).join('')}</td>
+<td class="olp" data-a="sopen" data-id="${o.id}"><span class="olst"><i style="background:${sdot}"></i>${esc(o.status=='Packed'?'RTS':o.status=='Confirmed'?'Pending':o.status)}</span>${o.items.map(it=>`<div class="olit">${it.img?`<img src="${esc(it.img)}" alt="" loading="lazy" decoding="async">`:'<span class="dimg"></span>'}<div><b>${esc(it.name)}</b><small><span style="color:#2563eb">${esc(String(it.v||'').toUpperCase())}</span> • Qty: ${it.qty}</small></div></div>`).join('')}</td>
 ${H('tags')?'':`<td><div class="wtags">${(o.tags||[]).map(t=>`<span>${esc(t)}</span>`).join('')}<button class="wib" data-a="wtag" data-id="${o.id}" title="Add tag">+</button></div></td>`}
 ${H('print')?'':`<td class="olc2">${o.printed?'<span class="olok">✓</span>':'<span class="olno">✕</span>'}</td>`}
 <td><b>${Math.round(tot(o)-(o.adv||0))}</b>${o.adv?`<br><small class="note">adv ${o.adv}</small>`:''}${cpBadge(o)?'<br>'+cpBadge(o):''}</td>
@@ -5199,11 +5205,11 @@ case 'sweb':S.srch.showWeb=true;render();break;
 case 'spg':{const k=el.dataset.k=='main'?'pm':'pc';S.srch[k]=Math.max(1,S.srch[k]+(+el.dataset.d));render();break}
 case 'sprof':profModal(el.dataset.ph);break;
 
-case 'otab':S.ol.tab=el.dataset.k;S.ol.cour='';S.ol.n=50;S.sel.clear();render();break;
+case 'otab':S.ol.tab=el.dataset.k;S.ol.cour='';S.ol.n=olPer();S.sel.clear();render();break;
 case 'ocour':S.ol.cour=el.dataset.k;render();break;
 case 'of':S.ol.f=!S.ol.f;S.oam=false;render();break;
 case 'ofclear':Object.assign(S.ol,{zone:'',src:'',user:'',pid:'',q:''});render();break;
-case 'omore':S.ol.n+=50;render();break;
+case 'omore':S.ol.n+=olPer();render();break;
 case 'oact':S.oam=!S.oam;S.ovm=false;if(S.ol)S.ol.f=false;render();break;
 case 'oview':S.ovm=!S.ovm;S.oam=false;render();break;
 case 'osort':S.ol.sort=el.dataset.k=='t'?(S.ol.sort=='tdesc'?'tasc':'tdesc'):(S.ol.sort=='snew'?'sold':'snew');render();break;
@@ -5543,6 +5549,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!S.oe||S.v!='oed')ret
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.sps&&S.srch){S.srch.ps=+t.value;S.srch.pm=1;S.srch.pc=1;render()}});
 document.addEventListener('input',e=>{const t=e.target;if(t.id=='sq'&&S.srch){S.srch.q=t.value;S.srch.pm=1;S.srch.pc=1;S.srch.showWeb=false;const p=t.selectionStart;render();const n=$('#sq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}}
 if(t.id=='olq'&&S.ol){S.ol.q=t.value;const p=t.selectionStart;render();const n=$('#olq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.olper&&S.ol){const v=+t.value;try{localStorage.setItem('olper',String(v))}catch(x){}S.ol.n=v;render();return}});
 document.addEventListener('change',e=>{const t=e.target;if(!S.ol)return;if(t.dataset&&t.dataset.olf){S.ol.F[t.dataset.olf]=t.type=='checkbox'?t.checked:t.value;render();return}if(t.dataset&&t.dataset.olk){S.ol[t.dataset.olk]=t.value;render()}if(t.dataset&&t.dataset.olc){S.ol.cols[t.dataset.olc]=t.checked;render()}});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.xrsq){const q=t.value.trim().toLowerCase();document.querySelectorAll('.xrst tbody tr[data-q]').forEach(r=>r.style.display=!q||r.dataset.q.includes(q)?'':'none');return}if(t.dataset&&t.dataset.adr){const f=t.form;if(f){const u=+BN_D(f.elements.usd.value)||0,r=+BN_D(f.elements.rate.value)||0,c=document.getElementById('adrcalc');if(t.dataset.adr==1&&u)f.elements.bdt.value='';if(c)c.textContent=f.elements.bdt.value?'Taka amount typed by hand':u&&r?`$${u} × ${r} = ${mny(u*r)}`:'Filled from dollars × rate. Paid in taka? Type it here.'}return}if(t.dataset&&t.dataset.xpf){xpPickFilter();return}if(t.dataset&&t.dataset.xq){S.xo=S.xo||{};S.xo[t.dataset.xq]=t.value;(S.xpg=S.xpg||{});Object.keys(S.xpg).forEach(k=>S.xpg[k]=1);const id=t.id,p=t.selectionStart;render();const n=document.getElementById(id);if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}}});
 document.addEventListener('input',e=>{const t=e.target;if(t.id=='wq'&&S.wo){S.wo.q=t.value;const p=t.selectionStart;render();const n=$('#wq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}}});
