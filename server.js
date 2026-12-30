@@ -25,8 +25,14 @@ const bdToday = () => bdNow().slice(0, 10);
 const J = s => JSON.parse(s);
 const all = col => db.prepare('SELECT data FROM docs WHERE col=? ORDER BY id').all(col).map(r => J(r.data));
 const get = (col, id) => { const r = db.prepare('SELECT data FROM docs WHERE col=? AND id=?').get(col, +id); if (!r) return null; const x = J(r.data); if (x && col === 'orders') for (const k of ['notes', 'log', 'tags', 'items']) if (!Array.isArray(x[k])) x[k] = []; return x; };
-const put = (col, o) => { db.prepare('INSERT INTO docs(col,id,data) VALUES(?,?,?) ON CONFLICT(col,id) DO UPDATE SET data=excluded.data').run(col, +o.id, JSON.stringify(o)); return o; };
-const del = (col, id) => db.prepare('DELETE FROM docs WHERE col=? AND id=?').run(col, +id);
+/* Order change tracking for the admin's quick refresh: every saved or removed order gets a new revision number, so an open
+   admin asks only for the orders changed since its last load instead of all of them. Kept in memory: a restart starts a new
+   "epoch" and every admin simply loads everything once. Changes that alter many orders at once also start a new epoch. */
+const OREV = { n: 0, ep: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), m: new Map(), gone: new Set() };
+const orevBump = id => { OREV.n++; OREV.m.set(+id, OREV.n); };
+const orevReset = () => { OREV.ep = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); OREV.m.clear(); OREV.gone.clear(); };
+const put = (col, o) => { db.prepare('INSERT INTO docs(col,id,data) VALUES(?,?,?) ON CONFLICT(col,id) DO UPDATE SET data=excluded.data').run(col, +o.id, JSON.stringify(o)); if (col === 'orders') { orevBump(o.id); OREV.gone.delete(+o.id); } else if (col === 'ocust') OREV.dirty = 1; return o; };
+const del = (col, id) => { const r = db.prepare('DELETE FROM docs WHERE col=? AND id=?').run(col, +id); if (col === 'orders') { orevBump(id); OREV.gone.add(+id); } else if (col === 'ocust') OREV.dirty = 1; return r; };
 const nextId = (col, start = 1) => { const r = db.prepare('SELECT MAX(id) m FROM docs WHERE col=?').get(col); const v = Math.max(start, (r.m || 0) + 1); if (col !== 'orders') return v; const s = db.prepare("SELECT v FROM kv WHERE k='ordSeq'").get(); const n = Math.max(v, (s ? +JSON.parse(s.v) : 0) + 1); db.prepare("INSERT INTO kv(k,v) VALUES('ordSeq',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify(n)); return n; };
 const kget = (k, d) => { const r = db.prepare('SELECT v FROM kv WHERE k=?').get(k); return r ? J(r.v) : d; };
 const kset = (k, v) => db.prepare('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v));
@@ -407,7 +413,10 @@ function dmPublic() { const D = dmAll(); const now = Date.now();
       login: { email: (m.login || {}).email || '', pw: (m.login || {}).pw ? 1 : 0 }, note: m.note || '', names: m.names ? 1 : 0, limit: +m.limit || 0, chIn: +m.chIn || 0, chOut: +m.chOut || 0, codPct: +m.codPct || 0, alertH: +m.alertH || 12,
       log: (m.log || []).slice(-15).reverse(), lastAt: m.lastAt || '', check: m.check || null, today: dmToday(m.id), legacy: m.legacy ? 1 : 0 }; });
   return { list, rules: D.rules || [], types: Object.entries(CR).map(([k, d]) => ({ slug: k, name: d.name, api: k === 'steadfast' ? 1 : 0, sandbox: d.sandbox ? 1 : 0 })), alerts: dmAlerts() }; }
-function dmAlerts() { const D = dmAll(); const out = []; const O = all('orders').filter(o => o.cn && o.status === 'Shipped' && gAgeMin(o.sentAt || o.date) < 5 * 1440);
+/* shipped parcels for the courier alert: read only Shipped orders, and reuse the list until an order changes (or a minute passes) */
+let dmShipC = { k: '', L: [] };
+const dmShipped = () => { const k = OREV.ep + ':' + OREV.n + ':' + Math.floor(Date.now() / 60000); if (dmShipC.k !== k) dmShipC = { k, L: db.prepare("SELECT data FROM docs WHERE col='orders' AND json_extract(data,'$.status')='Shipped'").all().map(r => J(r.data)).filter(o => o && o.cn) }; return dmShipC.L; };
+function dmAlerts() { const D = dmAll(); const out = []; const O = dmShipped().filter(o => gAgeMin(o.sentAt || o.date) < 5 * 1440);
   for (const m of D.list.filter(x => x.on)) { const n = O.filter(o => o.dm ? o.dm === m.id : (m.pref && m.slug === 'steadfast') || o.cour === m.name).length; if (!n) continue;
     const h = m.lastAt ? gAgeMin(m.lastAt) / 60 : Infinity; if (h > (+m.alertH || 12)) out.push({ id: m.id, name: m.name, parcels: n, hours: isFinite(h) ? Math.round(h) : null }); }
   return out; }
@@ -821,7 +830,7 @@ async function qrSend(it) { if (QR.st !== 'open' || !QR.sock) throw new Error('W
   const m = await QR.sock.sendMessage(to, { text: it.wa || it.sms }); return { wid: ((m || {}).key || {}).id || '', cost: 0 }; }
 setTimeout(() => { if (mcfg().qr.on && fs.existsSync(QR_DIR)) qrStart(); }, 3000);
 /* ===== Inbox (Messenger / WhatsApp API / WhatsApp QR) + AI assistant ===== */
-try { db.exec("CREATE INDEX IF NOT EXISTS docs_cmsg ON docs(json_extract(data,'$.c')) WHERE col='cmsg'"); } catch (e) { }
+try { db.exec("CREATE INDEX IF NOT EXISTS docs_cmsg ON docs(json_extract(data,'$.c')) WHERE col='cmsg'"); } catch (e) { } try { db.exec("CREATE INDEX IF NOT EXISTS docs_ophone ON docs(json_extract(data,'$.phone')) WHERE col='orders'"); } catch (e) { }
 const AI_PERSONA = 'আপনি REENLO-এর অনলাইন সেলস ও কাস্টমার সাপোর্ট সহকারী। REENLO বাংলাদেশের একটি ব্যাগ ব্র্যান্ড — ট্যাগলাইন "Carry Your Confidence"। কাস্টমারকে "আপনি" বলে সম্মান দিয়ে, আন্তরিক ও বন্ধুত্বপূর্ণভাবে কথা বলবেন। প্রথম মেসেজে সালাম দেবেন। কাস্টমার বাংলায় লিখলে বাংলায়, ইংরেজিতে লিখলে ইংরেজিতে উত্তর দেবেন। ছোট ছোট মেসেজ দেবেন, প্রয়োজনে ১–২টা ইমোজি।';
 const AI_RULES = '- দাম, রং, স্টক শুধু দেওয়া তালিকা থেকে বলবেন; বানিয়ে কিছু বলবেন না।\n- কাস্টমার কোনো প্রোডাক্টে আগ্রহ দেখালে ছবি পাঠাবেন এবং অর্ডার করতে উৎসাহ দেবেন।\n- অর্ডারের জন্য নাম, মোবাইল নম্বর, পুরো ঠিকানা (এলাকা, থানা, জেলা), প্রোডাক্ট, রং ও পরিমাণ নেবেন।\n- স্টকে না থাকলে কাছাকাছি অন্য প্রোডাক্ট বা রং দেখাবেন।\n- রিফান্ড, অভিযোগ বা জটিল কিছু হলে মানুষের কাছে পাঠাবেন।';
 const AI_KNOW = 'ডেলিভারি: ঢাকার ভিতরে ১–২ দিন, ঢাকার বাইরে ২–৪ দিন।\nপেমেন্ট: ক্যাশ অন ডেলিভারি — প্রোডাক্ট হাতে পেয়ে টাকা দেবেন।\n১৫ দিনের রিপ্লেসমেন্ট গ্যারান্টি।\nঅর্ডার কনফার্ম করতে আমাদের টিম কল করবে।';
@@ -1217,7 +1226,7 @@ const catUp = () => { const L = kget('cats', []) || []; const par = Object.fromE
 const NOT_BOUGHT = ['Cancelled', 'Pending Cancel', 'Returned', 'Pending Return', 'Lost'];
 // Repeat customers: for each order, how many earlier orders of the same phone were delivered.
 // Customers imported from the old website count only if the import shows they bought (orders or products listed).
-function repIdx() { const by = {}; for (const o of all('orders')) { const ph = String(o.phone || ''); if (ph) (by[ph] = by[ph] || []).push(o); } const oc = ocAll(); const R = {}; const DONE = ['Delivered', 'Partial'];
+function repIdx(list) { const by = {}; for (const o of (list || all('orders'))) { const ph = String(o.phone || ''); if (ph) (by[ph] = by[ph] || []).push(o); } const oc = ocAll(); const R = {}; const DONE = ['Delivered', 'Partial'];
   for (const ph of new Set([...Object.keys(by)])) { const L = by[ph]; const done = L.filter(o => DONE.includes(o.status)).map(o => [String(o.date || ''), o.id]); const x = oc.get(ph); const bought = x && (+x.n > 0 || (x.prods || []).length || (x.codes || []).length); const oldN = bought ? Math.max(1, +x.n || 0) : 0; const oldAt = x ? String(x.at || '') : '';
     const doneByOld = oldN ? done.filter(([d]) => d <= oldAt).length : 0;
     for (const o of L) { const d = String(o.date || ''); const n = done.filter(([dd, id]) => id !== o.id && dd < d).length; const old = oldN && d > oldAt ? Math.max(0, oldN - doneByOld) : 0; if (n + old) R[o.id] = [n + old, old]; } }
@@ -1936,7 +1945,20 @@ async function api(req, res, url) {
   if (parts[0] === 'data') {
     const showCost = has(u, 'd.cost') || has(u, 'a.prodedit'), fullPh = has(u, 'd.phone'); const strip = o => { let x = showCost ? o : { ...o, items: o.items.map(({ cost, ...i }) => i) }; if (!fullPh) x = { ...x, phone: maskPhone(x.phone) }; return x; };
     const sf = (() => { const m = dmSf(); return m ? { key: m.cred.key || '', secret: m.cred.secret || '', webhook: m.webhook } : {}; })(), ssl = kget('ssl');
-    const areas = u.role === 'admin' ? '*' : [...new Set([...u.P].map(k => PERM_AREA[k]))]; const fid = founderId(); return send(res, 200, { hr: hrMe(u), me: { id: u.id, email: u.email, name: u.name, role: u.role, dept: u.dept || '', founder: u.id === fid ? 1 : 0 }, tfa: u.id === fid ? (() => { const t = tfaGet(); return { on: t.on ? 1 : 0, codes: (t.codes || []).length, trusted: (t.trusted || []).filter(x => x.exp > Date.now()).map(x => ({ at: x.at, ua: x.ua })), log: kget('tfa_log', []) || [] }; })() : null, perms: areas, pk: u.role === 'admin' ? '*' : [...u.P], permDef: PERM_DEF, permPresets: PERM_PRESETS, orders: can(u, 'orders') ? (() => { const R = repIdx(); return all('orders').map(o => { const x = strip(o); return R[o.id] ? { ...x, rep: R[o.id][0], repo: R[o.id][1] } : x; }); })() : [], incomplete: can(u, 'orders') ? all('incomplete').map(i => fullPh ? i : { ...i, phone: maskPhone(i.phone) }) : [],
+    const areas = u.role === 'admin' ? '*' : [...new Set([...u.P].map(k => PERM_AREA[k]))]; const fid = founderId();
+    if (OREV.dirty) { OREV.dirty = 0; orevReset(); }
+    const oep = OREV.ep + '.' + (showCost ? 1 : 0) + (fullPh ? 1 : 0), since = Number(q.get('since')), oRev = OREV.n;
+    const ordersOut = () => { if (!can(u, 'orders')) return { orders: [] };
+      if (q.get('ep') === oep && Number.isInteger(since) && since >= 0 && since <= oRev) {
+        const ids = []; for (const [id, r] of OREV.m) if (r > since) ids.push(id);
+        const gone = ids.filter(id => OREV.gone.has(id)), live = ids.filter(id => !OREV.gone.has(id)).map(id => { const r = db.prepare("SELECT data FROM docs WHERE col='orders' AND id=?").get(id); return r ? J(r.data) : null; }).filter(Boolean);
+        /* orders of the same customers come along, so their Repeat tags stay right */
+        const phones = [...new Set(live.map(o => String(o.phone || '')).filter(Boolean))]; const seen = new Set(live.map(o => o.id)); const grp = [...live];
+        for (let i = 0; i < phones.length; i += 400) { const ch = phones.slice(i, i + 400); for (const r of db.prepare(`SELECT data FROM docs WHERE col='orders' AND json_extract(data,'$.phone') IN (${ch.map(() => '?').join(',')})`).all(...ch)) { const o = J(r.data); if (o && !seen.has(o.id)) { seen.add(o.id); grp.push(o); } } }
+        const R = repIdx(grp); return { odelta: 1, ogone: gone, orders: grp.sort((a, b) => a.id - b.id).map(o => { const x = strip(o); return R[o.id] ? { ...x, rep: R[o.id][0], repo: R[o.id][1] } : x; }) };
+      }
+      const R = repIdx(); return { odelta: 0, orders: all('orders').map(o => { const x = strip(o); return R[o.id] ? { ...x, rep: R[o.id][0], repo: R[o.id][1] } : x; }) }; };
+    return send(res, 200, { orev: oRev, oep, ...ordersOut(), hr: hrMe(u), me: { id: u.id, email: u.email, name: u.name, role: u.role, dept: u.dept || '', founder: u.id === fid ? 1 : 0 }, tfa: u.id === fid ? (() => { const t = tfaGet(); return { on: t.on ? 1 : 0, codes: (t.codes || []).length, trusted: (t.trusted || []).filter(x => x.exp > Date.now()).map(x => ({ at: x.at, ua: x.ua })), log: kget('tfa_log', []) || [] }; })() : null, perms: areas, pk: u.role === 'admin' ? '*' : [...u.P], permDef: PERM_DEF, permPresets: PERM_PRESETS, incomplete: can(u, 'orders') ? all('incomplete').map(i => fullPh ? i : { ...i, phone: maskPhone(i.phone) }) : [],
       products: all('products').map(x => showCost ? x : productPublic(x)), reviews: all('reviews'), coupons: all('coupons'), expenses: can(u, 'finance') ? all('expenses') : [], finStart: fcfg().start, adDaily: can(u, 'finance') || can(u, 'marketing') ? allAdDaily('2000-01-01', '2999-12-31') : [], metaAccs: can(u, 'marketing') ? macc().map(a => ({ id: a.id, name: a.name, active: a.active, rate: a.rate })) : [], ttAccs: can(u, 'marketing') ? tacc().map(a => ({ id: a.id, name: a.name, active: a.active, rate: a.rate })) : [], gAccs: can(u, 'marketing') ? gacc().map(a => ({ id: a.id, name: a.name, active: a.active, rate: a.rate })) : [],
       adIdx: can(u, 'orders') || can(u, 'marketing') ? (() => { try { return adIdx(); } catch (e) { return null; } })() : null, stocklog: all('stocklog').slice(-200), activity: u.role === 'admin' ? all('activity').slice(-150).reverse() : [], users: u.role === 'admin' ? db.prepare('SELECT id,email,name,role,active,perms,dept,gone FROM users').all().filter(x => !x.gone).map(x => ({ ...x, founder: x.id === fid ? 1 : 0, pk: x.role === 'admin' ? '*' : [...permsOf(x)], perms: undefined })) : [],
       settings: { ...settingsPublic(), landingsAll: landings(), seoAll: seoCfg(), comm: kget('comm', { on: 0, mode: 'fixed', amt: 20, pct: 2, ret: 1, target: 0, bonus: 0, per: {} }), ppcfg: kget('ppcfg', { lim: 200 }), thanksRaw: { ...THX_DEF, ...(kget('thanks', {}) || {}) }, payRaw: kget('pay'), rate: kget('rate'), rules: kget('rules'), blocked: kget('blocked', []), blockedIp: kget('blockedIp', []) || [],
@@ -3010,7 +3032,7 @@ async function moveImages() {
     imgJob.done++; }
   // rewrite every link we now have a copy of
   const sw = t => String(t).replace(WP_RX, m => map[m] || m); let changed = 0;
-  const upd = db.prepare('UPDATE docs SET data=? WHERE col=? AND id=?');
+  const upd = db.prepare('UPDATE docs SET data=? WHERE col=? AND id=?'); orevReset();
   for (const r of db.prepare('SELECT col,id,data FROM docs').all()) { if (!/reenlo\.com\/wp-content/i.test(r.data)) continue; const n = sw(r.data); if (n !== r.data) { upd.run(n, r.col, r.id); changed++; } }
   for (const r of db.prepare('SELECT k,v FROM kv').all()) { if (IMG_SKIP_KV.has(r.k) || !/reenlo\.com\/wp-content/i.test(r.v)) continue; const n = sw(r.v); if (n !== r.v) { db.prepare('UPDATE kv SET v=? WHERE k=?').run(n, r.k); changed++; } }
   const swv = v => (typeof v === 'string' && map[v]) ? map[v] : v;
