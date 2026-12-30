@@ -1619,10 +1619,10 @@ async function sslInit(o, origin) {
   const s = kget('ssl'); const tran = 'RN' + o.id + '-' + crypto.randomBytes(3).toString('hex');
   const f = new URLSearchParams({ store_id: s.store_id, store_passwd: s.store_pass, total_amount: String(orderTotal(o)), currency: 'BDT', tran_id: tran,
     success_url: origin + '/api/ssl/success', fail_url: origin + '/api/ssl/fail', cancel_url: origin + '/api/ssl/cancel', ipn_url: origin + '/api/ssl/ipn',
-    cus_name: o.name, cus_email: 'customer@reenlobd.com', cus_add1: o.addr.slice(0, 100), cus_city: o.zone === 'in' ? 'Dhaka' : 'Bangladesh', cus_country: 'Bangladesh', cus_phone: o.phone,
+    cus_name: String(o.name || 'Customer').slice(0, 50), cus_email: 'customer@' + (mainDomain() || 'reenlo.com'), cus_add1: String(o.addr || 'Bangladesh').slice(0, 100), cus_city: o.zone === 'in' ? 'Dhaka' : (String(o.dist || o.district || '').slice(0, 50) || 'Bangladesh'), cus_postcode: (String(o.addr || '').match(/\b\d{4}\b/) || [o.zone === 'in' ? '1000' : '1200'])[0], cus_country: 'Bangladesh', cus_phone: o.phone,
     shipping_method: 'NO', product_name: o.items.map(i => i.name).join(', ').slice(0, 250), product_category: 'Bags', product_profile: 'physical-goods', num_of_item: String(o.items.reduce((a, i) => a + i.qty, 0)), value_a: String(o.id) });
   const r = await fetch(sslBase() + '/gwprocess/v4/api.php', { method: 'POST', body: f, signal: AbortSignal.timeout(20000) }); const j = await r.json().catch(() => ({}));
-  if (j.status !== 'SUCCESS' || !j.GatewayPageURL) throw new Error('Online payment is not available right now. Please choose Cash on Delivery.');
+  if (j.status !== 'SUCCESS' || !j.GatewayPageURL) { const why = str(j.failedreason || j.status || ('HTTP ' + r.status), 200); console.error('sslcommerz session failed:', why); const e = new Error('Online payment is not available right now. Please choose Cash on Delivery.'); e.why = why; throw e; }
   o.tran = tran; put('orders', o); return j.GatewayPageURL;
 }
 async function sslValidate(valId) {
@@ -1632,7 +1632,10 @@ async function sslValidate(valId) {
 async function sslFinish(b) {
   const id = +String(b.value_a || b.tran_id || '').replace(/^RN/, '').split('-')[0]; const o = get('orders', id); if (!o) return null;
   if (b.val_id && !o.paid) { const v = await sslValidate(b.val_id);
-    if ((v.status === 'VALID' || v.status === 'VALIDATED') && v.tran_id === o.tran && Math.abs(num(v.amount) - orderTotal(o)) < 1) { o.paid = 1; o.payRef = v.bank_tran_id || b.val_id; o.log.push(bdNow() + ' Paid online via SSLCommerz (' + (v.card_type || '') + ')'); put('orders', o); } }
+    if ((v.status === 'VALID' || v.status === 'VALIDATED') && v.tran_id === o.tran && Math.abs(num(v.amount) - orderTotal(o)) < 1) { o.paid = 1; o.payRef = v.bank_tran_id || b.val_id; o.log.push(bdNow() + ' Paid online via SSLCommerz (' + (v.card_type || '') + ')');
+      /* SSLCommerz marks some payments risky (risk_level 1): hold the parcel until the customer is verified */
+      if (String(v.risk_level) === '1') { o.payRisk = 1; o.tags = [...new Set([...(o.tags || []), 'Verify payment'])]; o.log.push(bdNow() + ' SSLCommerz flagged this payment as risky (' + str(v.risk_title || 'risk level 1', 80) + ') — call and verify the customer before shipping'); }
+      put('orders', o); } }
   return o;
 }
 
@@ -1840,7 +1843,7 @@ async function api(req, res, url) {
     put('orders', o); moveStock(items, -1, 'Order #' + o.id, 'Website'); visLinkOrder(o); mktFire('o', o.id, '_new'); cvPlaced(o, 'web');
     if (o.coupon) { const c = all('coupons').find(x => x.code === o.coupon); if (c) { c.used++; put('coupons', c); } }
     incDone(phone, (b.meta || {}).did);
-    if (pay === 'ssl') { try { return send(res, 200, { id: o.id, total: orderTotal(o), gateway: await sslInit(o, originOf(req)) }); } catch (e) { o.pay = 'cod'; o.log.push(bdNow() + ' Online payment failed to start — switched to COD'); put('orders', o); return send(res, 200, { id: o.id, total: orderTotal(o), warn: e.message }); } }
+    if (pay === 'ssl') { try { return send(res, 200, { id: o.id, total: orderTotal(o), gateway: await sslInit(o, originOf(req)) }); } catch (e) { o.pay = 'cod'; o.log.push(bdNow() + ' Online payment failed to start — switched to COD (SSLCommerz: ' + str(e.why || e.message || 'no answer', 200) + ')'); put('orders', o); return send(res, 200, { id: o.id, total: orderTotal(o), warn: e.message }); } }
     { const fc = fxCfg(); if (fxReady(fc) && fc.auto) fxCheck(o.phone).catch(() => {}); }
     return send(res, 200, { id: o.id, total: orderTotal(o), ...(o.ak ? { ak: o.ak } : {}) });
   }
