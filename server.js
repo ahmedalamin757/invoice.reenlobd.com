@@ -208,7 +208,7 @@ const THX_DEF = {
   rcBillTo: 'BILL TO', rcNoLabel: 'INVOICE #', rcDateLabel: 'DATE', rcDueLabel: 'DUE DATE', rcDue: 'On delivery', rcPaidLabel: 'Paid', rcDueBar: 'BALANCE DUE', rcPaidBar: 'PAID IN FULL',
   rcNote: 'Thank you for shopping with REENLO — Carry Your Confidence.', rcWaves: true, btnDownload: 'Download / Print',
 };
-const LP_RESERVED = ['product', 'category', 'shop', 'checkout', 'track-order', 'order-received', 'privacy-policy', 'refund-and-returns-policy', 'terms-and-conditions', 'contact', 'admin', 'api', 'uploads', 'banners', 'wp-content', 'wp-admin', 'health', 'cart', 'my-account', 'product-category', 'index-html'];
+const LP_RESERVED = ['product', 'category', 'shop', 'checkout', 'track-order', 'order-received', 'privacy-policy', 'refund-and-returns-policy', 'terms-and-conditions', 'contact', 'about-us', 'admin', 'api', 'uploads', 'banners', 'wp-content', 'wp-admin', 'health', 'cart', 'my-account', 'product-category', 'index-html'];
 const LP_FONTS = ['Baloo Da 2', 'Noto Sans Bengali', 'Anek Bangla', 'Hind Siliguri', 'Tiro Bangla'];
 const LP_DEF = { slug: 'travel-bag', on: true, style: 'classic', metaTitle: 'প্রিমিয়াম ট্রাভেল ব্যাগ | REENLO', metaDesc: '২৪ ইঞ্চি প্রিমিয়াম ট্রাভেল ব্যাগ — ডেলিভারি চার্জ ফ্রি, ১৫ দিনের রিপ্লেসমেন্ট, ডেলিভারির সময় পেমেন্ট।',
   logoImg: 'https://reenlo.com/wp-content/uploads/2025/12/f564d362-1e07-4f3e-b4d4-f442079156c5-removebg-preview.png',
@@ -2785,7 +2785,8 @@ async function api(req, res, url) {
       const lm = nb.logo.match(/^\/(uploads|banners)\/([a-z0-9][a-z0-9._-]*\.(?:jpe?g|png|webp))$/i);
       if (lm && !nb.logoW && IMG_TOOL.bin) imgDimRun(imgSrcPath(lm[1].toLowerCase(), lm[2])).then(d => { if (d) { const c = kget('brand', {}) || {}; if (c.logo === nb.logo) kset('brand', { ...c, logoW: d[0], logoH: d[1] }); } }).catch(() => { });
       setTimeout(() => imgWarm().catch(() => { }), 3000); }
-    if (b.pages) { const cur = kget('pages', {}); for (const k of ['privacy', 'refund', 'terms', 'contact']) if (b.pages[k]) cur[k] = { title: str(b.pages[k].title, 80) || (cur[k] || {}).title || k, body: str(b.pages[k].body, 20000) }; kset('pages', cur); }
+    if (b.pages) { const cur = kget('pages', {}); if (b.pages.about) { const t = str(b.pages.about.title, 80), bd = str(b.pages.about.body, 20000); if (!t.trim() && !bd.trim()) delete cur.about; else cur.about = { title: t || 'About Us', body: bd }; }
+      for (const k of ['privacy', 'refund', 'terms', 'contact']) if (b.pages[k]) cur[k] = { title: str(b.pages[k].title, 80) || (cur[k] || {}).title || k, body: str(b.pages[k].body, 20000) }; kset('pages', cur); }
     logAct(who, 'Updated website content'); return send(res, 200, { ok: 1 }); }
   if (parts[0] === 'landings') { if (!need('content')) return; const L = landings();
     if (parts[1] === 'delete') { kset('landings', L.filter(x => x.slug !== b.slug)); logAct(who, 'Deleted landing page /' + b.slug); return send(res, 200, { ok: 1 }); }
@@ -2860,6 +2861,7 @@ const CANON = () => 'https://' + (String(seoCfg().canon || '').replace(/^https?:
 const absU = (req, u) => !u ? '' : /^https?:\/\//.test(u) ? u : originOf(req) + u;
 const ldJ = o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
 const cut = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t; };
+const PG_PATH = { '/privacy-policy': 'privacy', '/refund-and-returns-policy': 'refund', '/terms-and-conditions': 'terms', '/contact': 'contact', '/about-us': 'about' };
 function seoCtx(p) {
   const pu = p.match(/^\/product\/([a-z0-9-]+)\/?$/); const m = p.match(/^\/product\/.*?(\d+)\/?$/); let prod = (pu && all('products').find(x => x.active && x.url === pu[1])) || (m && get('products', m[1])); if (prod && (!prod.active || prod.pub === 0)) prod = null;
   const lpx = (p.match(/^\/([a-z0-9-]+)\/?$/) || [])[1]; const lp = lpx && !LP_RESERVED.includes(lpx) && landingBy(lpx);
@@ -2882,6 +2884,7 @@ function pageMeta(p, req) {
   else if (cat) { const ps = catProducts(cat, C); title = cat.seoT || cat.name + ' Price in Bangladesh | REENLO'; desc = cat.seoD || cut(cat.desc ? String(cat.desc).replace(/[#*_>\[\]()]/g, '') : 'Shop ' + cat.name + ' from REENLO — ' + ps.length + ' styles, cash on delivery all over Bangladesh, 15-day replacement guarantee.', 158); canonPath = catPathS(cat, C); img = cat.img || (ps[0] && prodImg(ps[0])) || '';
     const par = cat.parent && C.find(x => x.id === cat.parent); ld.push(crumbs([['Home', '/'], ...(par ? [[par.name, catPathS(par, C)]] : []), [cat.name, canonPath]]));
     ld.push({ '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: ps.slice(0, 30).map((x, i) => ({ '@type': 'ListItem', position: i + 1, url: CANON() + purlS(x), name: x.name })) }); }
+  else if (PG_PATH[canonPath]) { const pg = (kget('pages', {}) || {})[PG_PATH[canonPath]] || {}; if (pg.title) { title = pg.title + ' | ' + (S.org || 'REENLO'); desc = cut(String(pg.body || '').replace(/[#*_>\[\]()]/g, '').replace(/\s+/g, ' ').trim() || desc, 158); } }
   else if (home) { canonPath = '/'; const same = [S.fb, S.ig, S.yt, S.tt].filter(x => /^https:\/\//.test(x || ''));
     ld.push({ '@context': 'https://schema.org', '@type': 'Organization', name: S.org || 'REENLO', url: CANON() + '/', logo: absU(req, brandCfg().logo || '/icon-512.png'), ...(S.phone ? { contactPoint: { '@type': 'ContactPoint', telephone: S.phone, contactType: 'customer service', areaServed: 'BD' } } : {}), ...(same.length ? { sameAs: same } : {}) });
     ld.push({ '@context': 'https://schema.org', '@type': 'WebSite', name: S.org || 'REENLO', url: CANON() + '/' }); }
@@ -2997,7 +3000,8 @@ function oldLink(pathname) { // returns a new path for an old WooCommerce/WordPr
   if (/^\/(refund_returns|refund-returns|return-policy|refund-policy)$/.test(pth)) return '/refund-and-returns-policy';
   if (/^\/(terms|terms-of-service|terms-conditions|terms_conditions|terms-and-condition|tos)$/.test(pth)) return '/terms-and-conditions';
   if (/^\/(privacy|privacy-policy-2|privacy_policy)$/.test(pth)) return '/privacy-policy';
-  if (/^\/(contact-us|about|about-us)$/.test(pth)) return '/contact';
+  if (/^\/(contact-us)$/.test(pth)) return '/contact';
+  if (/^\/(about|about-reenlo)$/.test(pth)) return (kget('pages', {}).about || {}).title ? '/about-us' : '/contact';
   if (/^\/(wp-admin|wp-login\.php)/.test(pth)) return '/admin';
   return null; }
 /* Pictures from the old WordPress site (reenlo.com/wp-content/uploads/...) are copied to this server and every
@@ -3069,6 +3073,7 @@ http.createServer(async (req, res) => {
     if (wpm) { let rel = ''; try { rel = decodeURIComponent(wpm[1]); } catch (e) { rel = wpm[1]; } let fn = wpFile(rel); if (!fs.existsSync(path.join(DATA_DIR, 'uploads', fn))) { const base = rel.replace(/-\d{2,4}x\d{2,4}(\.[a-z]+)$/i, '$1'); const alt = [base, base.replace(/(\.[a-z]+)$/i, '-scaled$1'), rel.replace(/-scaled(\.[a-z]+)$/i, '$1')].map(wpFile).find(x => fs.existsSync(path.join(DATA_DIR, 'uploads', x))); if (alt) fn = alt; }
       return fs.readFile(path.join(DATA_DIR, 'uploads', fn), (err, buf) => { if (err) { res.writeHead(404); return res.end('Not found'); }
         res.writeHead(200, { 'content-type': /\.png$/i.test(fn) ? 'image/png' : /\.webp$/i.test(fn) ? 'image/webp' : 'image/jpeg', 'cache-control': 'public, max-age=31536000' }); res.end(buf); }); }
+    if (/^\/about-us\/?$/.test(url.pathname) && !(kget('pages', {}).about || {}).title) { res.writeHead(302, { location: '/contact' }); return res.end(); } // no About page yet
     const ol = oldLink(url.pathname); if (ol && ol !== url.pathname) { const q = new URLSearchParams(url.search); for (const k of [...q.keys()]) if (/^attribute_pa_/.test(k)) q.delete(k); const qs = q.toString(); res.writeHead(301, { location: ol + (qs ? '?' + qs : '') }); return res.end(); } // keep fbclid / utm_* so ads stay attributed
     { const rm = url.pathname.match(/^\/r\/([0-9a-z]{4,16})\/?$/); if (rm) return linkClick(req, res, rm[1]); }
     if (ICON_R[url.pathname]) { const [sz, kd] = ICON_R[url.pathname]; const r = await brandIcon(sz, kd); if (!r) { res.writeHead(404); return res.end(); }
@@ -3083,11 +3088,11 @@ http.createServer(async (req, res) => {
     if (sm) { const dir = sm[1] === 'banners' ? path.join(PUB, 'banners') : path.join(DATA_DIR, 'uploads');
       return fs.readFile(path.join(dir, sm[2]), (err, buf) => { if (err) { res.writeHead(404); return res.end('Not found'); }
         res.writeHead(200, { 'content-type': { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[sm[3].toLowerCase()], 'cache-control': 'public, max-age=31536000' }); res.end(buf); }); }
-    const SHOP = /^\/(product\/[^/]+|category\/[\w-]+|product-category\/[\w-]+(?:\/[\w-]+)?|shop|checkout|track-order|order-received|privacy-policy|refund-and-returns-policy|terms-and-conditions|contact)\/?$/;
+    const SHOP = /^\/(product\/[^/]+|category\/[\w-]+|product-category\/[\w-]+(?:\/[\w-]+)?|shop|checkout|track-order|order-received|privacy-policy|refund-and-returns-policy|terms-and-conditions|contact|about-us)\/?$/;
     const lpm = url.pathname.match(/^\/([a-z0-9-]+)\/?$/); const isLp = lpm && !LP_RESERVED.includes(lpm[1]) && landingBy(lpm[1]);
     const hostNm = String(req.headers.host || '').split(':')[0].toLowerCase(); const notMain = hostNm && hostNm !== SHOP_HOST() && hostNm !== 'www.' + SHOP_HOST() && !/^(localhost|127\.|\d+\.\d+\.)/.test(hostNm);
     if (url.pathname === '/robots.txt') { res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' }); return res.end(notMain ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /checkout\nDisallow: /order-received\nDisallow: /track-order\n\nSitemap: ' + CANON() + '/sitemap.xml\n'); }
-    if (url.pathname === '/sitemap.xml') { const day = d => String(d || '').slice(0, 10); const U = [['/', ''], ['/shop', '']].concat([...new Set(all('products').filter(x => x.active && x.pub !== 0 && !x.sample).map(x => x.cat).filter(Boolean))].map(c => { const C = kget('cats', []) || []; const x = C.find(y => y.id === c); return [x ? catPathS(x, C) : '/category/' + c, '']; })).concat(all('products').filter(x => x.active && x.pub !== 0 && !x.sample).map(x => [pUrl(x).replace(SITE(), ''), ''])).concat(landings().filter(l => l.on).map(l => ['/' + l.slug, ''])).concat(['/privacy-policy', '/refund-and-returns-policy', '/terms-and-conditions', '/contact'].map(x => [x, '']));
+    if (url.pathname === '/sitemap.xml') { const day = d => String(d || '').slice(0, 10); const U = [['/', ''], ['/shop', '']].concat([...new Set(all('products').filter(x => x.active && x.pub !== 0 && !x.sample).map(x => x.cat).filter(Boolean))].map(c => { const C = kget('cats', []) || []; const x = C.find(y => y.id === c); return [x ? catPathS(x, C) : '/category/' + c, '']; })).concat(all('products').filter(x => x.active && x.pub !== 0 && !x.sample).map(x => [pUrl(x).replace(SITE(), ''), ''])).concat(landings().filter(l => l.on).map(l => ['/' + l.slug, ''])).concat(['/privacy-policy', '/refund-and-returns-policy', '/terms-and-conditions', '/contact', ...((kget('pages', {}).about || {}).title ? ['/about-us'] : [])].map(x => [x, '']));
       return sendText(res, 200, { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' }, '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + U.map(([u]) => '<url><loc>' + escH(CANON() + u) + '</loc></url>').join('\n') + '\n</urlset>'); }
     const file = PAGES[url.pathname] || (SHOP.test(url.pathname) || isLp ? 'index.html' : null);
     if (!file) { res.writeHead(302, { location: /\.[a-z0-9]{2,5}$/i.test(url.pathname) ? '/' : '/?nf=' + encodeURIComponent(url.pathname.slice(0, 200)) }); return res.end(); }
