@@ -1312,7 +1312,7 @@ async function trkSha(v){const b=await crypto.subtle.digest('SHA-256',new TextEn
 async function trkUser(phone){const d=String(phone||'').replace(/\D/g,'');const ph=/^01\d{9}$/.test(d)?'880'+d.slice(1):d;if(!ph)return null;return {ph:await trkSha(ph),ph_e164:await trkSha('+'+ph),ph_e164raw:'+'+ph}}
 function trk(ev,d){visEv(ev,d);try{d=d||{};window.dataLayer=window.dataLayer||[];
 if(ev=='page'){dataLayer.push({event:'reenlo_page',page_path:location.pathname,page_type:S.view});if(TRK.mode!='gtm'){pxPV();if(window.ttq&&TRK.tt)ttq.page();if(window.gtag&&TRK.ga)gtag('event','page_view',{page_location:location.href,send_to:TRK.ga})}return}
-if(TRK.ev&&TRK.ev[ev]===0)return;
+if(TRK.mode!='gtm'&&TRK.ev&&TRK.ev[ev]===0)return;
 const items=(d.items||[]).map(i=>({id:i.pid?trkId(i.pid,i.v):String(i.name||'item').slice(0,60),name:i.name||'',variant:i.v||'',qty:+i.qty||1,price:+i.price||0}));const val=d.value!=null?Math.round(d.value):items.reduce((a,i)=>a+i.price*i.qty,0);
 const eid=d.eid||('reenlo_'+ev+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,7));
 const fbp={currency:'BDT',value:val,content_type:'product',content_ids:items.map(i=>i.id),contents:items.map(i=>({id:i.id,quantity:i.qty,item_price:i.price})),num_items:items.reduce((a,i)=>a+i.qty,0),...(d.oid?{order_id:d.oid}:{})};
