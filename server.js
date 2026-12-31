@@ -143,7 +143,7 @@ const PERM_DEF = [
   ['Marketing & Ads', 'marketing', [['adsdash', 'Ads Dashboard'], ['meta', 'Meta Ads'], ['tiktok', 'TikTok Ads'], ['google', 'Google Ads'], ['adrec', 'Record Ad Spend'], ['adprofit', 'Ad Profit Analysis'], ['convt', 'Conversion Tracking'], ['catfeed', 'Product Catalog feed'], ['mkt', 'Coupons'], ['mkqr', 'WhatsApp QR'], ['mkwa', 'WhatsApp API'], ['mksms', 'SMS Gateway'], ['mkset', 'Message Settings'], ['mktpl', 'Message Templates'], ['mkauto', 'Follow-ups'], ['mkcamp', 'Campaigns'], ['mkaud', 'Audience'], ['mkrep', 'Marketing Reports']]],
   ['Finance', 'finance', [['acc', 'Finance Dashboard'], ['fbank', 'Accounts & Bank'], ['fexp', 'Income & Expense'], ['a.expdel', 'Delete income / expense entries'], ['fset', 'Courier Settlement'], ['fcash', 'Cash Flow'], ['fasset', 'Assets']]],
   ['Wholesale Invoices', 'wsale', [['wsale', 'Invoices', 'Wholesale and corporate clients, items and invoices'], ['a.wsedit', 'Create and edit invoices', 'Clients, items and invoices'], ['a.wspay', 'Record payments'], ['a.wsdel', 'Delete invoices, clients and items'], ['a.wsset', 'Invoice settings']]],
-  ['Website', 'content', [['web', 'Website Content', 'Banners, pages, menus and landing pages']]],
+  ['Website', 'content', [['web', 'Website Content', 'Banners, pages, menus and landing pages'], ['blog', 'Blog', 'Write and publish blog posts']]],
   ['Human Resources', 'hr', [['hr', 'HR Manager', 'Attendance, employees, shifts, payroll and HR settings']]]];
 const PERM_AREA = {}; const PERM_KEYS = []; PERM_DEF.forEach(([g, area, items]) => items.forEach(([k]) => { PERM_AREA[k] = area; PERM_KEYS.push(k); }));
 const PQ_ALL = PERM_DEF.find(g => g[0] === 'Order Queues')[2].map(x => x[0]);
@@ -153,7 +153,7 @@ const PERM_PRESETS = {
   pack: { name: 'Packing & Shipping', keys: ['dash', 'search', 'orders', 'courier', 'q.pending', 'q.rts', 'q.shipped', 'a.rts', 'a.unrts', 'a.upload', 'a.scan', 'a.ship', 'a.print', 'a.parcel', 'a.bulk', 'd.phone'] },
   ret: { name: 'Returns', keys: ['dash', 'search', 'orders', 'courier', 'q.shipped', 'q.preturn', 'q.returned', 'q.partial', 'q.lost', 'a.return', 'a.print', 'd.phone'] },
   inventory: { name: 'Inventory', keys: ['dash', 'products', 'a.prodedit', 'inv', 'cats', 'a.stock', 'a.restock', 'rev', 'rprod', 'd.cost'] },
-  marketing: { name: 'Marketing & Ads', keys: ['dash', 'overview', 'rvis', 'adsdash', 'meta', 'tiktok', 'google', 'adrec', 'adprofit', 'convt', 'catfeed', 'mkt', 'mkqr', 'mkwa', 'mksms', 'mkset', 'mktpl', 'mkauto', 'mkcamp', 'mkaud', 'mkrep', 'web', 'products'] },
+  marketing: { name: 'Marketing & Ads', keys: ['dash', 'overview', 'rvis', 'adsdash', 'meta', 'tiktok', 'google', 'adrec', 'adprofit', 'convt', 'catfeed', 'mkt', 'mkqr', 'mkwa', 'mksms', 'mkset', 'mktpl', 'mkauto', 'mkcamp', 'mkaud', 'mkrep', 'web', 'blog', 'products'] },
   accountant: { name: 'Accountant', keys: ['dash', 'overview', 'search', 'orders', ...PQ_ALL, 'rpl', 'rord', 'rprod', 'rpp', 'reports', 'd.cost', 'd.export', 'acc', 'fbank', 'fexp', 'fset', 'fcash', 'fasset', 'adrec', 'wsale', 'a.wspay'] } };
 try { db.exec("ALTER TABLE users ADD COLUMN perms TEXT DEFAULT ''"); } catch (e) { } try { db.exec("ALTER TABLE users ADD COLUMN dept TEXT DEFAULT ''"); } catch (e) { } try { db.exec('ALTER TABLE users ADD COLUMN gone INTEGER DEFAULT 0'); } catch (e) { }
 const founderId = () => { const r = db.prepare("SELECT MIN(id) id FROM users WHERE role='admin'").get(); return r && r.id; };
@@ -208,7 +208,7 @@ const THX_DEF = {
   rcBillTo: 'BILL TO', rcNoLabel: 'INVOICE #', rcDateLabel: 'DATE', rcDueLabel: 'DUE DATE', rcDue: 'On delivery', rcPaidLabel: 'Paid', rcDueBar: 'BALANCE DUE', rcPaidBar: 'PAID IN FULL',
   rcNote: 'Thank you for shopping with REENLO — Carry Your Confidence.', rcWaves: true, btnDownload: 'Download / Print',
 };
-const LP_RESERVED = ['product', 'category', 'shop', 'checkout', 'track-order', 'order-received', 'privacy-policy', 'refund-and-returns-policy', 'terms-and-conditions', 'contact', 'about-us', 'admin', 'api', 'uploads', 'banners', 'wp-content', 'wp-admin', 'health', 'cart', 'my-account', 'product-category', 'index-html'];
+const LP_RESERVED = ['product', 'category', 'shop', 'checkout', 'track-order', 'order-received', 'privacy-policy', 'refund-and-returns-policy', 'terms-and-conditions', 'contact', 'about-us', 'blog', 'admin', 'api', 'uploads', 'banners', 'wp-content', 'wp-admin', 'health', 'cart', 'my-account', 'product-category', 'index-html'];
 const LP_FONTS = ['Baloo Da 2', 'Noto Sans Bengali', 'Anek Bangla', 'Hind Siliguri', 'Tiro Bangla'];
 const LP_DEF = { slug: 'travel-bag', on: true, style: 'classic', metaTitle: 'প্রিমিয়াম ট্রাভেল ব্যাগ | REENLO', metaDesc: '২৪ ইঞ্চি প্রিমিয়াম ট্রাভেল ব্যাগ — ডেলিভারি চার্জ ফ্রি, ১৫ দিনের রিপ্লেসমেন্ট, ডেলিভারির সময় পেমেন্ট।',
   logoImg: 'https://reenlo.com/wp-content/uploads/2025/12/f564d362-1e07-4f3e-b4d4-f442079156c5-removebg-preview.png',
@@ -1887,7 +1887,9 @@ async function api(req, res, url) {
     put('reviews', { id: nextId('reviews'), pid, name, phone, r, t: text, photos, ok: 0, v, date: bdToday() }); return send(res, 200, { ok: 1 });
   }
   if (p === '/api/coupon' && m === 'GET') { if (limited('cpn:' + ipOf(req), 40)) return send(res, 429, { error: 'Too many tries. Please wait a few minutes.' }); const r = couponCheck(q.get('code'), num(q.get('sub')), num(q.get('ship')), str(q.get('phone'), 11)); return r.disc ? send(res, 200, { disc: r.disc }) : send(res, 400, { error: r.error || 'This coupon code is not valid.' }); }
-  if (p === '/api/track' && m === 'GET') {
+  if (p === '/api/blog' && m === 'GET') return send(res, 200, { posts: postsPub().map(postCard) }, { 'cache-control': 'public, max-age=60' });
+    if (p.startsWith('/api/blog/') && m === 'GET') { const x = postBy(p.slice(10).toLowerCase()); if (!x) return send(res, 404, { error: 'This post was not found.' }); return send(res, 200, { post: postFull(x), more: postsPub().filter(y => y.id !== x.id).slice(0, 3).map(postCard) }, { 'cache-control': 'public, max-age=60' }); }
+    if (p === '/api/track' && m === 'GET') {
     if (limited('track:' + ipOf(req), 30)) return send(res, 429, { error: 'Too many searches. Please wait a few minutes.' });
     const phone = str(q.get('phone'), 11); if (!phoneOk(phone)) return send(res, 400, { error: 'Please enter a valid 11-digit phone number (01XXXXXXXXX).' });
     const list = all('orders').filter(o => o.phone === phone).reverse().slice(0, 20).map(o => ({ id: o.id, date: o.date, status: o.status, cn: o.cn, track: o.track || '', total: orderTotal(o), paid: o.paid ? 1 : 0, items: o.items.map(i => ({ name: i.name, v: i.v, qty: i.qty, img: i.img || '' })) }));
@@ -2367,6 +2369,18 @@ async function api(req, res, url) {
       out.sort((a, b) => a.preview - b.preview || b.id.localeCompare(a.id)); kset('gmodels', out); if (str(b.gkey, 300)) { const cur = kget('aibot', {}) || {}; cur.gkey = str(b.gkey, 300); cur.provider = 'gemini'; kset('aibot', cur); } return send(res, 200, { ...state(), msg: out.length + ' Gemini models found' }); }
     if (sub === 'fbtest') { const C = aicfg(); if (!C.fb.token) return send(res, 400, { error: 'Add the Page access token first.' }); try { const r = await fetch(GRAPH() + '/v22.0/me?fields=id,name&access_token=' + encodeURIComponent(C.fb.token), { signal: AbortSignal.timeout(15000) }); const j = await r.json(); if (j.error) throw new Error(j.error.message); const cur = kget('aibot', {}) || {}; cur.fb = { ...C.fb, page: j.id, name: j.name }; kset('aibot', cur); return send(res, 200, { ...state(), msg: 'Connected to the Page “' + j.name + '”' }); } catch (e) { return send(res, 400, { error: 'Facebook: ' + e.message }); } }
     return send(res, 404, { error: 'Unknown' }); }
+  if (parts[0] === 'posts') { if (!need('content') || deny('blog')) return;
+    if (!parts[1]) return send(res, 200, { posts: all('posts').sort((a, b) => b.id - a.id), postsUrl: CANON() + '/blog' });
+    if (parts[1] === 'render') return send(res, 200, { html: blogMd(b.body) });
+    if (parts[2] === 'delete') { const x = get('posts', parts[1]); if (x) { del('posts', x.id); logAct(who, 'Deleted blog post ' + x.title); } return send(res, 200, { ok: 1 }); }
+    const old = parts[1] === 'new' ? null : get('posts', parts[1]); if (parts[1] !== 'new' && !old) return send(res, 404, { error: 'Not found' });
+    const title = str(b.title, 140).trim(); if (!title) return send(res, 400, { error: 'Please add a title.' });
+    const slug = slugify(str(b.slug, 90) || title).slice(0, 80) || ('post-' + Date.now());
+    if (/^\d+$/.test(slug)) return send(res, 400, { error: 'The web address needs at least one letter.' });
+    if (all('posts').some(y => y.slug === slug && (!old || y.id !== old.id))) return send(res, 400, { error: 'Another post already uses this web address. Please choose a different one.' });
+    const st = b.st === 'pub' ? 'pub' : 'draft';
+    const x = { ...(old || { id: nextId('posts') }), title, slug, ex: str(b.ex, 300).trim(), img: okImg(str(b.img, 300)), body: str(b.body, 60000), pids: (Array.isArray(b.pids) ? b.pids : []).map(v => Math.round(num(v))).filter(v => v > 0 && get('products', v)).slice(0, 12), seoT: str(b.seoT, 90).trim(), seoD: str(b.seoD, 200).trim(), st, date: (old && old.date && old.st === 'pub') ? old.date : (st === 'pub' ? bdToday() : (old && old.date) || ''), upd: bdToday() };
+    put('posts', x); logAct(who, (old ? 'Edited' : 'Added') + ' blog post ' + x.title); return send(res, 200, x); }
   if (parts[0] === 'seo') { if (!need('content')) return; const c = seoCfg(); const o = {}; for (const k of Object.keys(SEO_DEF)) o[k] = k in b ? str(b[k], k === 'homeD' ? 220 : 160) : c[k];
     o.canon = String(o.canon || '').toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/[^a-z0-9.-]/g, ''); for (const k of ['fb', 'ig', 'yt', 'tt']) if (o[k] && !/^https:\/\//.test(o[k])) o[k] = ''; o.gsc = o.gsc.replace(/.*content="([^"]+)".*/, '$1').replace(/[^\w-]/g, ''); o.bing = o.bing.replace(/.*content="([^"]+)".*/, '$1').replace(/[^\w-]/g, '');
     kset('seo', o); logAct(who, 'Updated SEO settings'); return send(res, 200, o); }
@@ -2861,17 +2875,49 @@ const CANON = () => 'https://' + (String(seoCfg().canon || '').replace(/^https?:
 const absU = (req, u) => !u ? '' : /^https?:\/\//.test(u) ? u : originOf(req) + u;
 const ldJ = o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
 const cut = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t; };
+/* ---------- blog: posts written in the admin (Store → Blog), shown at /blog ---------- */
+const postsPub = () => all('posts').filter(x => x.st === 'pub' && x.slug).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || b.id - a.id);
+const postBy = sl => postsPub().find(x => x.slug === sl);
+const mdPlain = t => String(t || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[\[[^\]]*\]\]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[#*_>|`-]+/g, ' ').replace(/\s+/g, ' ').trim();
+const postEx = x => x.ex || cut(mdPlain(x.body), 170);
+const postCard = x => ({ id: x.id, slug: x.slug, title: x.title, ex: postEx(x), img: x.img || '', date: x.date || '', upd: x.upd || '' });
+const okUrl = u => /^(https?:\/\/|\/(?!\/))[^\s"'<>]*$/.test(u) ? u : '';
+const okImg = u => /^(\/uploads\/|\/banners\/|https:\/\/)[^\s"'<>]+$/.test(u) ? u : '';
+// A small, safe Markdown for posts: ## / ### headings, paragraphs, - lists, 1. lists, > quotes, | tables |, ![alt](picture),
+// **bold**, *italic*, [link](url), and [[product:12]] / [[products:12,13]] for product cards. Everything else is shown as text.
+function blogInline(t) { let h = escH(t);
+  h = h.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>');
+  h = h.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, txt, u) => { const url = okUrl(u.replace(/&amp;/g, '&')); if (!url) return txt; const ext = /^https?:\/\//.test(url) && !/^https?:\/\/(www\.)?(reenlo|reenlobd)\.com/.test(url); return `<a href="${escH(url)}"${ext ? ' target="_blank" rel="noopener"' : ''}>${txt}</a>`; });
+  return h; }
+function blogMd(src) { const L = String(src || '').replace(/\r/g, '').split('\n'); const out = []; let i = 0;
+  const isT = l => /^\s*\|.*\|\s*$/.test(l), cells = l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+  while (i < L.length) { const l = L[i], x = l.trim(); if (!x) { i++; continue; }
+    let m;
+    if ((m = x.match(/^(#{2,3})\s+(.+)$/))) { out.push(`<h${m[1].length}>${blogInline(m[2])}</h${m[1].length}>`); i++; continue; }
+    if ((m = x.match(/^\[\[products?:([\d,\s]+)\]\]$/))) { const ids = m[1].split(',').map(v => +v).filter(Boolean).slice(0, 8); if (ids.length) out.push(`<div class="bprods" data-pids="${ids.join(',')}"></div>`); i++; continue; }
+    if ((m = x.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/))) { const u = okImg(m[2]); if (u) out.push(`<figure><img src="${escH(imgSmall(u, 900))}" alt="${escH(m[1])}" loading="lazy">${m[1] ? `<figcaption>${escH(m[1])}</figcaption>` : ''}</figure>`); i++; continue; }
+    if (isT(l)) { const rows = []; while (i < L.length && isT(L[i])) rows.push(cells(L[i++])); const body = rows.filter(r => !r.every(c => /^:?-{2,}:?$/.test(c))); if (body.length) { const [hd, ...rest] = body; out.push(`<div class="btbl"><table><thead><tr>${hd.map(c => `<th>${blogInline(c)}</th>`).join('')}</tr></thead><tbody>${rest.map(r => `<tr>${r.map(c => `<td>${blogInline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`); } continue; }
+    if (/^[-*•]\s+/.test(x)) { const it = []; while (i < L.length && /^\s*[-*•]\s+/.test(L[i])) it.push(L[i++].trim().replace(/^[-*•]\s+/, '')); out.push('<ul>' + it.map(t => `<li>${blogInline(t)}</li>`).join('') + '</ul>'); continue; }
+    if (/^\d+[.)]\s+/.test(x)) { const it = []; while (i < L.length && /^\s*\d+[.)]\s+/.test(L[i])) it.push(L[i++].trim().replace(/^\d+[.)]\s+/, '')); out.push('<ol>' + it.map(t => `<li>${blogInline(t)}</li>`).join('') + '</ol>'); continue; }
+    if (/^>\s?/.test(x)) { const it = []; while (i < L.length && /^\s*>/.test(L[i])) it.push(L[i++].trim().replace(/^>\s?/, '')); out.push(`<blockquote>${it.map(blogInline).join('<br>')}</blockquote>`); continue; }
+    const para = []; while (i < L.length && L[i].trim() && !/^(#{2,3}\s|[-*•]\s|\d+[.)]\s|>|!\[|\[\[)/.test(L[i].trim()) && !isT(L[i])) para.push(blogInline(L[i++].trim()));
+    if (para.length) out.push(`<p>${para.join('<br>')}</p>`); else i++; }
+  return out.join(''); }
+const postFull = x => ({ ...postCard(x), html: blogMd(x.body), pids: (x.pids || []).filter(id => { const p = get('products', id); return p && p.active && p.pub !== 0; }), seoT: x.seoT || '', seoD: x.seoD || '' });
+const blogBoot = p => { try { const m = p.match(/^\/blog(?:\/([a-z0-9-]+))?\/?$/); if (!m) return ''; const x = m[1] && postBy(m[1]); const d = m[1] ? (x ? { post: postFull(x), more: postsPub().filter(y => y.id !== x.id).slice(0, 3).map(postCard) } : null) : { posts: postsPub().map(postCard) }; return d ? '<script id="__B" type="application/json">' + JSON.stringify(d).replace(/</g, '\\u003c') + '</script>' : ''; } catch (e) { return ''; } };
+const BLOG_T = 'Blog – Bag Buying Guides & Travel Tips | REENLO', BLOG_D = 'Guides from REENLO: how to choose a backpack, travel bag or duffel, what fits in a 24 inch bag, packing tips and bag care, for buyers in Bangladesh.';
 const PG_PATH = { '/privacy-policy': 'privacy', '/refund-and-returns-policy': 'refund', '/terms-and-conditions': 'terms', '/contact': 'contact', '/about-us': 'about' };
 function seoCtx(p) {
   const pu = p.match(/^\/product\/([a-z0-9-]+)\/?$/); const m = p.match(/^\/product\/.*?(\d+)\/?$/); let prod = (pu && all('products').find(x => x.active && x.url === pu[1])) || (m && get('products', m[1])); if (prod && (!prod.active || prod.pub === 0)) prod = null;
   const lpx = (p.match(/^\/([a-z0-9-]+)\/?$/) || [])[1]; const lp = lpx && !LP_RESERVED.includes(lpx) && landingBy(lpx);
   const cm = p.match(/^\/(?:product-category|category)\/(?:[\w-]+\/)*([\w-]+)\/?$/); const C = kget('cats', []) || []; const cat = cm && C.find(x => (x.slug || x.id) === cm[1]);
-  return { prod, lp, cat, C, home: p === '/' || p === '' };
+  const bm = p.match(/^\/blog(?:\/([a-z0-9-]+))?\/?$/); const blog = !!bm && !bm[1], post = bm && bm[1] ? postBy(bm[1]) : null;
+  return { prod, lp, cat, C, home: p === '/' || p === '', blog, post };
 }
 const catProducts = (cat, C) => { const ids = [cat.id, ...C.filter(x => x.parent === cat.id).map(x => x.id)]; return all('products').filter(x => x.active && x.pub !== 0 && !x.sample && (ids.includes(x.cat) || (x.cats || []).some(c => ids.includes(c)))); };
 const prodImg = x => x.img || ((x.vars || []).find(v => v.imgs && v.imgs.length) || {}).imgs?.[0] || '';
 function pageMeta(p, req) {
-  const S = seoCfg(); const { prod, lp, cat, C, home } = seoCtx(p); let title = S.homeT, desc = S.homeD, img = '', canonPath = p.replace(/\/+$/, '') || '/', type = 'website'; const ld = [];
+  const S = seoCfg(); const { prod, lp, cat, C, home, blog, post } = seoCtx(p); let title = S.homeT, desc = S.homeD, img = '', canonPath = p.replace(/\/+$/, '') || '/', type = 'website'; const ld = [];
   const crumbs = list => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: list.map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: CANON() + u })) });
   if (lp) { title = lp.metaTitle || title; desc = lp.metaDesc || desc; img = lp.heroImg || (lp.gallery || [])[0] || ''; canonPath = '/' + lp.slug; }
   else if (prod) { const sp = prod.seo || {}; type = 'product'; title = sp.t || prod.name + ' | REENLO'; desc = sp.d || cut('৳' + prod.price + ' · ' + String(prod.desc || S.homeD), 158); img = prodImg(prod); canonPath = purlS(prod);
@@ -2884,6 +2930,11 @@ function pageMeta(p, req) {
   else if (cat) { const ps = catProducts(cat, C); title = cat.seoT || cat.name + ' Price in Bangladesh | REENLO'; desc = cat.seoD || cut(cat.desc ? String(cat.desc).replace(/[#*_>\[\]()]/g, '') : 'Shop ' + cat.name + ' from REENLO — ' + ps.length + ' styles, cash on delivery all over Bangladesh, 15-day replacement guarantee.', 158); canonPath = catPathS(cat, C); img = cat.img || (ps[0] && prodImg(ps[0])) || '';
     const par = cat.parent && C.find(x => x.id === cat.parent); ld.push(crumbs([['Home', '/'], ...(par ? [[par.name, catPathS(par, C)]] : []), [cat.name, canonPath]]));
     ld.push({ '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: ps.slice(0, 30).map((x, i) => ({ '@type': 'ListItem', position: i + 1, url: CANON() + purlS(x), name: x.name })) }); }
+  else if (post) { type = 'article'; title = post.seoT || post.title + ' | REENLO'; desc = post.seoD || postEx(post); img = post.img || ''; canonPath = '/blog/' + post.slug;
+    const org = { '@type': 'Organization', name: S.org || 'REENLO', logo: { '@type': 'ImageObject', url: absU(req, brandCfg().logo || '/icon-512.png') } };
+    ld.push({ '@context': 'https://schema.org', '@type': 'BlogPosting', headline: cut(post.title, 110), description: desc, ...(img ? { image: [absU(req, img)] } : {}), datePublished: post.date || undefined, dateModified: post.upd || post.date || undefined, author: org, publisher: org, mainEntityOfPage: CANON() + canonPath, inLanguage: /[\u0980-\u09FF]/.test(post.title + post.body) ? 'bn' : 'en' });
+    ld.push(crumbs([['Home', '/'], ['Blog', '/blog'], [post.title, canonPath]])); }
+  else if (blog) { title = BLOG_T; desc = BLOG_D; canonPath = '/blog'; ld.push(crumbs([['Home', '/'], ['Blog', '/blog']])); }
   else if (PG_PATH[canonPath]) { const pg = (kget('pages', {}) || {})[PG_PATH[canonPath]] || {}; if (pg.title) { title = pg.title + ' | ' + (S.org || 'REENLO'); desc = cut(String(pg.body || '').replace(/[#*_>\[\]()]/g, '').replace(/\s+/g, ' ').trim() || desc, 158); } }
   else if (home) { canonPath = '/'; const same = [S.fb, S.ig, S.yt, S.tt].filter(x => /^https:\/\//.test(x || ''));
     ld.push({ '@context': 'https://schema.org', '@type': 'Organization', name: S.org || 'REENLO', url: CANON() + '/', logo: absU(req, brandCfg().logo || '/icon-512.png'), ...(S.phone ? { contactPoint: { '@type': 'ContactPoint', telephone: S.phone, contactType: 'customer service', areaServed: 'BD' } } : {}), ...(same.length ? { sameAs: same } : {}) });
@@ -2893,11 +2944,13 @@ function pageMeta(p, req) {
   return `<title>${escH(title)}</title><meta name="description" content="${escH(desc)}"><link rel="canonical" href="${escH(u)}"><meta property="og:site_name" content="${escH(BR.name || S.org || 'REENLO')}"><meta property="og:type" content="${type}"><meta property="og:title" content="${escH(title)}"><meta property="og:description" content="${escH(desc)}"><meta property="og:url" content="${escH(u)}">${im ? `<meta property="og:image" content="${escH(im)}"><meta name="twitter:card" content="summary_large_image">` : ''}${S.gsc ? `<meta name="google-site-verification" content="${escH(S.gsc)}">` : ''}${S.bing ? `<meta name="msvalidate.01" content="${escH(S.bing)}">` : ''}${ld.map(ldJ).join('')}`;
 }
 /* readable page content in the first HTML, so search engines see it before JavaScript runs (the app replaces it) */
-function ssrBody(p, req) { try { const { prod, cat, C, home } = seoCtx(p); const pl = x => `<li><a href="${escH(purlS(x))}">${escH(x.name)}</a> — ৳${escH(x.price)}</li>`;
+function ssrBody(p, req) { try { const { prod, cat, C, home, blog, post } = seoCtx(p); const pl = x => `<li><a href="${escH(purlS(x))}">${escH(x.name)}</a> — ৳${escH(x.price)}</li>`;
   if (prod) { const sp = prod.seo || {}; const pc = C.find(x => x.id === prod.cat); const spec = Object.entries(prod.spec || {});
     return `<article class="ssr"><nav><a href="/">Home</a>${pc ? ` › <a href="${escH(catPathS(pc, C))}">${escH(pc.name)}</a>` : ''}</nav><h1>${escH(prod.name)}</h1>${prodImg(prod) ? `<img src="${escH(imgSmall(prodImg(prod), 400))}" alt="${escH(sp.alt || prod.name)}" width="400" height="400" loading="lazy">` : ''}<p><b>৳${escH(prod.price)}</b>${prod.cmp > prod.price ? ` <s>৳${escH(prod.cmp)}</s>` : ''} · Cash on delivery all over Bangladesh</p><div>${prod.descHtml ? cleanHtml(prod.descHtml) : escH(prod.desc || '').replace(/\n/g, '<br>')}</div>${spec.length ? `<ul>${spec.map(([k, v]) => `<li>${escH(k)}: ${escH(v)}</li>`).join('')}</ul>` : ''}</article>`; }
   if (cat) { const ps = catProducts(cat, C); const subs = C.filter(x => x.parent === cat.id);
     return `<section class="ssr"><nav><a href="/">Home</a> › ${escH(cat.name)}</nav><h1>${escH(cat.name)}</h1>${subs.length ? `<p>${subs.map(x => `<a href="${escH(catPathS(x, C))}">${escH(x.name)}</a>`).join(' · ')}</p>` : ''}<ul>${ps.slice(0, 60).map(pl).join('')}</ul>${cat.desc ? `<div>${escH(cat.desc).replace(/\n/g, '<br>')}</div>` : ''}</section>`; }
+  if (post) return `<article class="ssr"><nav><a href="/">Home</a> › <a href="/blog">Blog</a></nav><h1>${escH(post.title)}</h1>${post.img ? `<img src="${escH(imgSmall(post.img, 900))}" alt="${escH(post.title)}" loading="lazy">` : ''}${blogMd(post.body).replace(/<div class="bprods" data-pids="([\d,]+)"><\/div>/g, (m, ids) => '<ul>' + ids.split(',').map(id => get('products', id)).filter(x => x && x.active && x.pub !== 0).map(pl).join('') + '</ul>')}</article>`;
+  if (blog) return `<section class="ssr"><nav><a href="/">Home</a> › Blog</nav><h1>REENLO Blog</h1><ul>${postsPub().slice(0, 60).map(x => `<li><a href="/blog/${escH(x.slug)}">${escH(x.title)}</a> — ${escH(postEx(x))}</li>`).join('')}</ul></section>`;
   if (home) { const S = seoCfg(); const ps = all('products').filter(x => x.active && x.pub !== 0 && !x.sample).slice(-24).reverse();
     return `<section class="ssr"><h1>${escH(S.org || 'REENLO')} — Carry Your Confidence</h1><p>${escH(S.homeD)}</p><p>${C.filter(x => !x.parent).map(x => `<a href="${escH(catPathS(x, C))}">${escH(x.name)}</a>`).join(' · ')}</p><ul>${ps.map(pl).join('')}</ul></section>`; }
   return ''; } catch (e) { return ''; } }
@@ -3073,6 +3126,7 @@ http.createServer(async (req, res) => {
     if (wpm) { let rel = ''; try { rel = decodeURIComponent(wpm[1]); } catch (e) { rel = wpm[1]; } let fn = wpFile(rel); if (!fs.existsSync(path.join(DATA_DIR, 'uploads', fn))) { const base = rel.replace(/-\d{2,4}x\d{2,4}(\.[a-z]+)$/i, '$1'); const alt = [base, base.replace(/(\.[a-z]+)$/i, '-scaled$1'), rel.replace(/-scaled(\.[a-z]+)$/i, '$1')].map(wpFile).find(x => fs.existsSync(path.join(DATA_DIR, 'uploads', x))); if (alt) fn = alt; }
       return fs.readFile(path.join(DATA_DIR, 'uploads', fn), (err, buf) => { if (err) { res.writeHead(404); return res.end('Not found'); }
         res.writeHead(200, { 'content-type': /\.png$/i.test(fn) ? 'image/png' : /\.webp$/i.test(fn) ? 'image/webp' : 'image/jpeg', 'cache-control': 'public, max-age=31536000' }); res.end(buf); }); }
+    { const bm = url.pathname.match(/^\/blog\/([^/]+)\/?$/); if (bm && !postBy(String(bm[1]).toLowerCase())) { res.writeHead(302, { location: '/blog' }); return res.end(); } } // unknown or unpublished post
     if (/^\/about-us\/?$/.test(url.pathname) && !(kget('pages', {}).about || {}).title) { res.writeHead(302, { location: '/contact' }); return res.end(); } // no About page yet
     const ol = oldLink(url.pathname); if (ol && ol !== url.pathname) { const q = new URLSearchParams(url.search); for (const k of [...q.keys()]) if (/^attribute_pa_/.test(k)) q.delete(k); const qs = q.toString(); res.writeHead(301, { location: ol + (qs ? '?' + qs : '') }); return res.end(); } // keep fbclid / utm_* so ads stay attributed
     { const rm = url.pathname.match(/^\/r\/([0-9a-z]{4,16})\/?$/); if (rm) return linkClick(req, res, rm[1]); }
@@ -3088,11 +3142,11 @@ http.createServer(async (req, res) => {
     if (sm) { const dir = sm[1] === 'banners' ? path.join(PUB, 'banners') : path.join(DATA_DIR, 'uploads');
       return fs.readFile(path.join(dir, sm[2]), (err, buf) => { if (err) { res.writeHead(404); return res.end('Not found'); }
         res.writeHead(200, { 'content-type': { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[sm[3].toLowerCase()], 'cache-control': 'public, max-age=31536000' }); res.end(buf); }); }
-    const SHOP = /^\/(product\/[^/]+|category\/[\w-]+|product-category\/[\w-]+(?:\/[\w-]+)?|shop|checkout|track-order|order-received|privacy-policy|refund-and-returns-policy|terms-and-conditions|contact|about-us)\/?$/;
+    const SHOP = /^\/(product\/[^/]+|category\/[\w-]+|product-category\/[\w-]+(?:\/[\w-]+)?|shop|checkout|track-order|order-received|privacy-policy|refund-and-returns-policy|terms-and-conditions|contact|about-us|blog|blog\/[a-z0-9-]+)\/?$/;
     const lpm = url.pathname.match(/^\/([a-z0-9-]+)\/?$/); const isLp = lpm && !LP_RESERVED.includes(lpm[1]) && landingBy(lpm[1]);
     const hostNm = String(req.headers.host || '').split(':')[0].toLowerCase(); const notMain = hostNm && hostNm !== SHOP_HOST() && hostNm !== 'www.' + SHOP_HOST() && !/^(localhost|127\.|\d+\.\d+\.)/.test(hostNm);
     if (url.pathname === '/robots.txt') { res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' }); return res.end(notMain ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /checkout\nDisallow: /order-received\nDisallow: /track-order\n\nSitemap: ' + CANON() + '/sitemap.xml\n'); }
-    if (url.pathname === '/sitemap.xml') { const day = d => String(d || '').slice(0, 10); const U = [['/', ''], ['/shop', '']].concat([...new Set(all('products').filter(x => x.active && x.pub !== 0 && !x.sample).map(x => x.cat).filter(Boolean))].map(c => { const C = kget('cats', []) || []; const x = C.find(y => y.id === c); return [x ? catPathS(x, C) : '/category/' + c, '']; })).concat(all('products').filter(x => x.active && x.pub !== 0 && !x.sample).map(x => [pUrl(x).replace(SITE(), ''), ''])).concat(landings().filter(l => l.on).map(l => ['/' + l.slug, ''])).concat(['/privacy-policy', '/refund-and-returns-policy', '/terms-and-conditions', '/contact', ...((kget('pages', {}).about || {}).title ? ['/about-us'] : [])].map(x => [x, '']));
+    if (url.pathname === '/sitemap.xml') { const day = d => String(d || '').slice(0, 10); const U = [['/', ''], ['/shop', '']].concat([...new Set(all('products').filter(x => x.active && x.pub !== 0 && !x.sample).map(x => x.cat).filter(Boolean))].map(c => { const C = kget('cats', []) || []; const x = C.find(y => y.id === c); return [x ? catPathS(x, C) : '/category/' + c, '']; })).concat(all('products').filter(x => x.active && x.pub !== 0 && !x.sample).map(x => [pUrl(x).replace(SITE(), ''), ''])).concat(landings().filter(l => l.on).map(l => ['/' + l.slug, ''])).concat(['/privacy-policy', '/refund-and-returns-policy', '/terms-and-conditions', '/contact', ...((kget('pages', {}).about || {}).title ? ['/about-us'] : [])].map(x => [x, ''])).concat(postsPub().length ? [['/blog', '']].concat(postsPub().map(x => ['/blog/' + x.slug, ''])) : []);
       return sendText(res, 200, { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' }, '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + U.map(([u]) => '<url><loc>' + escH(CANON() + u) + '</loc></url>').join('\n') + '\n</urlset>'); }
     const file = PAGES[url.pathname] || (SHOP.test(url.pathname) || isLp ? 'index.html' : null);
     if (!file) { res.writeHead(302, { location: /\.[a-z0-9]{2,5}$/i.test(url.pathname) ? '/' : '/?nf=' + encodeURIComponent(url.pathname.slice(0, 200)) }); return res.end(); }
@@ -3100,7 +3154,7 @@ http.createServer(async (req, res) => {
       if (err) { res.writeHead(500); return res.end('Error'); }
       if (file === 'index.html') { html = html.replace(/<title>[^<]*<\/title>/, pageMeta(url.pathname, req)); const sb = ssrBody(url.pathname, req); if (sb) html = html.replace(/<div id="app">[\s\S]*?<\/div><\/div>/, '<div id="app">' + bootHtml() + sb + '</div>');
         html = html.replace(/<div class="boot">[\s\S]*?<\/small><\/div>/g, bootHtml());
-        html = html.replace('</head>', brandHead() + headExtra(url.pathname, isLp) + '</head>').replace('<!--STORE-->', '<script id="__D" type="application/json">' + JSON.stringify(storeData()).replace(/</g, '\\u003c') + '</script>'); }
+        html = html.replace('</head>', brandHead() + headExtra(url.pathname, isLp) + '</head>').replace('<!--STORE-->', '<script id="__D" type="application/json">' + JSON.stringify(storeData()).replace(/</g, '\\u003c') + '</script>' + blogBoot(url.pathname)); }
       else html = html.replace('</head>', brandHead() + (file === 'admin.html' ? '<script id="__BR" type="application/json">' + JSON.stringify(brandCfg()).replace(/</g, '\\u003c') + '</script>' : '') + '</head>');
       sendText(res, 200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', ...(notMain ? { 'x-robots-tag': 'noindex, nofollow' } : {}) }, html);
     });
