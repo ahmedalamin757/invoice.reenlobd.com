@@ -1667,7 +1667,9 @@ function visUA(ua) { ua = String(ua || ''); const dev = /iPad|Tablet/i.test(ua) 
 function visChannel(l, br) { const lo = x => String(x || '').toLowerCase(); let rh = ''; try { rh = l.r ? new URL(l.r).hostname.toLowerCase() : ''; } catch (e) { }
   if (rh && HOSTS_OK.includes(rh)) rh = ''; const us = lo(l.us), um = lo(l.um); const paid = /cpc|ppc|paid|^ads?$|cpm|sponsored|paid_social|paidsocial/.test(um);
   let ch;
-  if (l.ttclid || /tiktok/.test(us)) ch = paid || l.ttclid ? 'TikTok Ads' : 'TikTok';
+  if (/chatgpt|openai/.test(us) || /chatgpt\.com|chat\.openai\.com/.test(rh)) ch = 'ChatGPT';
+  else if (/perplexity|gemini|copilot|claude|deepseek/.test(us) || /perplexity\.ai|gemini\.google\.com|copilot\.microsoft\.com|claude\.ai|chat\.deepseek\.com/.test(rh)) ch = 'AI assistants';
+  else if (l.ttclid || /tiktok/.test(us)) ch = paid || l.ttclid ? 'TikTok Ads' : 'TikTok';
   else if (l.gclid || l.gbraid || l.wbraid || (/google|adwords/.test(us) && paid)) ch = 'Google Ads';
   else if (/messenger|^msg$/.test(us) || /messenger\.com|^m\.me$/.test(rh)) ch = 'Messenger';
   else if (/^(ig|instagram)$/.test(us) || (!us && /instagram\.com/.test(rh))) ch = paid || (l.fbclid && us) ? 'Instagram Ads' : 'Instagram';
