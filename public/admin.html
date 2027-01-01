@@ -4482,7 +4482,7 @@ function stkPrint(L){const w=window.open('','_blank');if(!w){toast('Allow pop-up
   return `<section class="stk"><header><img class="br" src="${location.origin}/banners/reenlo-logo-black-v1.png" alt="REENLO"><span>Invoice <b>R${o.id}</b> · ${esc(String(o.date||'').slice(0,10))}</span></header>
   <div class="pid"><span>Parcel ID</span><b>${esc(o.cn||'—')}</b><em>${esc(o.cour||'Steadfast')}</em></div>
   <div class="cus"><div class="nm">${esc(o.name)}</div><div class="ph">${esc(o.phone)}</div><div class="ad">${esc(o.addr||'')}</div></div>
-  <div class="its">${its.slice(0,max).map(c=>`<div><span>${esc(c.name)}${vn(c)?` — <b>${esc(vn(c))}</b>`:''}</span><b>×${c.qty}</b></div>${sku(c)?`<div class="sku">SKU: ${esc(sku(c))}</div>`:''}`).join('')}${its.length>max?`<div class="more">+ ${its.length-max} more item(s)</div>`:''}</div>
+  <div class="its">${its.slice(0,max).map(c=>{const q=`<b class="q">× ${+c.qty||1} পিস</b>`;return `<div class="${sku(c)?'':'nq'}"><span>${esc(c.name)}${vn(c)?` — <b>${esc(vn(c))}</b>`:''}</span>${sku(c)?'':q}</div>${sku(c)?`<div class="sku">SKU: ${esc(sku(c))} ${q}</div>`:''}`}).join('')}${its.length>max?`<div class="more">+ ${its.length-max} more item(s)</div>`:''}</div>
   <footer><div class="cod"><span>COD</span><b>৳${due(o).toLocaleString('en-IN')}</b><small>${qn} item${qn>1?'s':''}</small></div><div class="bc">${c128svg(code,'bcs')}<span>${esc(code)}</span></div></footer></section>`};
  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Stickers (${L.length})</title><style>
 @page{size:100mm 75mm;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#000;font-family:Nunito,'Hind Siliguri',Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -4492,6 +4492,8 @@ header{display:flex;justify-content:space-between;align-items:baseline;font-size
 .pid{display:flex;align-items:baseline;gap:2mm}.pid span{font-size:7.5pt}.pid b{font-size:15pt;letter-spacing:.02em}.pid em{margin-left:auto;font-style:normal;font-size:8pt;border:.3mm solid #000;border-radius:1mm;padding:0 1.5mm}
 .cus .nm{font-size:11pt;font-weight:800;line-height:1.15}.cus .ph{font-size:12pt;font-weight:900;letter-spacing:.03em}.cus .ad{font-size:8pt;line-height:1.2;max-height:2.4em;overflow:hidden}
 .its{flex:1;min-height:0;overflow:hidden;border-top:.3mm dashed #000;padding-top:.8mm;font-size:8.3pt;line-height:1.22}.its>div{display:flex;justify-content:space-between;gap:2mm}.its>div>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.its .more{font-style:italic}.its>.sku{display:block;font-size:11pt;font-weight:800;line-height:1.15;margin:0 0 .6mm;letter-spacing:.02em}
+.its>.nq{justify-content:flex-start;align-items:center}
+.its .q{display:inline-block;flex:none;margin-left:1.5mm;border:.35mm solid #000;border-radius:1mm;padding:0 1.3mm;font-size:11pt;font-weight:900;line-height:1.2;letter-spacing:0;white-space:nowrap;font-family:'Hind Siliguri',Nunito,Arial,sans-serif}
 footer{display:flex;align-items:flex-end;gap:2.5mm;border-top:.3mm solid #000;padding-top:1mm}
 .cod{border:.5mm solid #000;border-radius:1.2mm;padding:.5mm 2mm;display:flex;flex-direction:column;line-height:1.05;min-width:26mm}.cod span{font-size:7pt}.cod b{font-size:13pt}.cod small{font-size:6.5pt}
 .bc{flex:1;display:flex;flex-direction:column;align-items:center}.bcs{width:100%;max-width:52mm;height:9mm;display:block}.bc span{font-size:7pt;letter-spacing:.08em}
