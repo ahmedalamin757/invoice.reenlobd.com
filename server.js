@@ -553,7 +553,7 @@ const ADBUSY = {};
 const PLAT = {
   meta: { n: 'Meta', acc: () => macc(), pub: () => maccPub(), mi: 'mi:', mc: 'mc:', mai: 'mai:', sync: 'msync', busy: () => metaBusy, ready: a => !!a.token, run: (f, t, o) => metaSync(f, t, o) },
   tiktok: { n: 'TikTok', acc: () => tacc(), pub: () => tacc(), mi: 'ti:', mc: 'tc:', mai: 'tai:', sync: 'tsync', busy: () => !!ADBUSY.tiktok, ready: a => !!ttTok(a), run: (f, t, o) => platSync('tiktok', f, t, o), syncAcc: (a, f, t) => ttSyncAcc(a, f, t) },
-  google: { n: 'Google', acc: () => gacc(), pub: () => gacc(), mi: 'gi:', mc: 'gc:', mai: 'gai:', sync: 'gsync', busy: () => !!ADBUSY.google, ready: () => { const c = gcfg(); return !!(c.refresh && c.devToken && c.clientId); }, run: (f, t, o) => platSync('google', f, t, o), syncAcc: (a, f, t) => gSyncAcc(a, f, t) },
+  google: { n: 'Google', acc: () => gacc(), pub: () => gacc(), mi: 'gi:', mc: 'gc:', mai: 'gai:', sync: 'gsync', busy: () => !!ADBUSY.google, ready: () => { const c = gcfg(); return !!(c.refresh && c.clientId); }, run: (f, t, o) => platSync('google', f, t, o), syncAcc: (a, f, t) => gSyncAcc(a, f, t) },
 };
 const addD = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 async function platSync(pk, from, to, only) { const P = PLAT[pk]; if (ADBUSY[pk]) throw new Error('A sync is already running — try again in a minute.'); ADBUSY[pk] = true; const log = { at: bdNow(), from, to, res: [] };
@@ -618,7 +618,7 @@ async function ttInfo(a) { const d = await tReq(ttTok(a), 'advertiser/info/', { 
   const inf = { name: x.name, currency: x.currency, status: x.status, balance: +x.balance || 0, timezone: x.timezone || x.display_timezone, at: bdNow() }; kset(PLAT.tiktok.mai + a.id, inf); return inf; }
 
 /* ---------- Google Ads (Google Ads API, REST) ---------- */
-const GV_LIST = ['v22', 'v23', 'v21', 'v24', 'v20'];
+const GV_LIST = ['v24', 'v25', 'v26', 'v23', 'v22'];
 const gcfg = () => kget('gcfg', {}) || {};
 const gacc = () => kget('gacc', []) || [];
 const gId = x => String(x || '').replace(/\D/g, '');
@@ -639,8 +639,8 @@ function gErr(err, status) { const s = JSON.stringify(err || {});
   if (/SERVICE_DISABLED|has not been used in project|accessNotConfigured/.test(s)) return 'Turn on the “Google Ads API” in your Google Cloud project (APIs & Services → Library), then try again.';
   if (/OAUTH_TOKEN|UNAUTHENTICATED|invalid authentication/i.test(s)) return 'Google sign-in expired — press “Connect with Google” again.';
   const m = (((err || {}).details || []).flatMap(d => d.errors || []).map(e => e.message).filter(Boolean)[0]) || (err && err.message) || ('HTTP ' + status); return 'Google Ads: ' + String(m).slice(0, 220); }
-async function gReq(path, bodyObj, login) { const c = gcfg(); if (!c.devToken) throw new Error('Add your Google Ads developer token in Google Ads → Settings.'); const t = await gAccess();
-  const h = { Authorization: 'Bearer ' + t, 'developer-token': c.devToken, 'Content-Type': 'application/json' }; const lc = gId(login === undefined ? c.loginCid : login); if (lc) h['login-customer-id'] = lc;
+async function gReq(path, bodyObj, login) { const c = gcfg(); const t = await gAccess(); // Google retired developer tokens on 9 Sep 2026: access now comes from the Cloud project, so the header is only sent when an old token is saved
+  const h = { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }; if (c.devToken) h['developer-token'] = c.devToken; const lc = gId(login === undefined ? c.loginCid : login); if (lc) h['login-customer-id'] = lc;
   const cur = kget('gadsVer', GV_LIST[0]); let last;
   for (const v of [cur, ...GV_LIST.filter(x => x !== cur)]) {
     let r; try { r = await fetch('https://googleads.googleapis.com/' + v + '/' + path, { method: bodyObj ? 'POST' : 'GET', headers: h, body: bodyObj ? JSON.stringify(bodyObj) : undefined, signal: AbortSignal.timeout(60000) }); }
